@@ -9,7 +9,7 @@ function note(id: string, date: string): Note {
   return { id, title: id, body: '', createdAt: date + 'T10:00:00.000Z', updatedAt: date + 'T10:00:00.000Z', extraction: null };
 }
 function task(id: string, title: string, assignee: string | null, noteId: string | null, due: string | null, status: Task['status'] = 'todo', createdAt = '2026-12-01T09:00:00.000Z'): Task {
-  return { id, title, status, assignee, due, priority: 'medium', sourceNoteId: noteId, position: 0, notes: '', createdAt };
+  return { id, title, status, assignee, due, priority: 'medium', sourceNoteId: noteId, position: 0, notes: '', createdAt, blockedBy: [] };
 }
 
 const notes = [note('n1', '2026-12-02'), note('n2', '2026-12-09'), note('n3', '2026-12-16')];

@@ -51,8 +51,8 @@ function validState() {
   };
 }
 
-test('SCHEMA_VERSION is 2 and keys are namespaced', () => {
-  assert.equal(SCHEMA_VERSION, 2);
+test('SCHEMA_VERSION is 3 and keys are namespaced', () => {
+  assert.equal(SCHEMA_VERSION, 3);
   assert.equal(KEYS.v1, 'deskmind:workspace:v1');
   assert.equal(KEYS.notePrefix, 'deskmind:note:');
 });
@@ -73,6 +73,7 @@ test('migrateV1 keeps notes and tasks and fills v2 fields', () => {
   assert.equal(s.tasks.length, 3);
   for (const t of s.tasks) {
     assert.equal(t.notes, '');
+    assert.deepEqual(t.blockedBy, []);
     assert.equal(typeof t.createdAt, 'string');
     assert.ok(!Number.isNaN(Date.parse(t.createdAt)));
   }
@@ -146,7 +147,7 @@ test('writeAll writes version, meta without bodies and one key per note', () => 
   const s = migrateV1(fixture);
   assert.ok(s);
   assert.equal(writeAll(kv, s), 'ok');
-  assert.equal(kv.getItem(KEYS.version), '2');
+  assert.equal(kv.getItem(KEYS.version), '3');
   const meta = kv.getItem(KEYS.meta);
   assert.ok(meta);
   for (const n of s.notes) {
@@ -158,13 +159,13 @@ test('writeAll writes version, meta without bodies and one key per note', () => 
   assert.equal([...kv.map.keys()].filter((k) => k.startsWith(KEYS.notePrefix)).length, 2);
 });
 
-test('loadState migrates v1, writes v2 keys and removes v1', () => {
+test('loadState migrates v1, writes v3 keys and removes v1', () => {
   const kv = fakeKV({ [KEYS.v1]: JSON.stringify(fixture) });
   const r = loadState(kv);
   assert.equal(r.issue, null);
   assert.ok(r.state);
   assert.equal(r.state.notes.length, 2);
-  assert.equal(kv.getItem(KEYS.version), '2');
+  assert.equal(kv.getItem(KEYS.version), '3');
   assert.ok(kv.getItem(KEYS.meta));
   assert.ok(kv.getItem(KEYS.notePrefix + 'n1'));
   assert.equal(kv.getItem(KEYS.v1), null);
@@ -227,4 +228,70 @@ test('isQuotaError recognises Firefox names and legacy code 22', () => {
   assert.equal(isQuotaError(coded), true);
   assert.equal(isQuotaError(new DOMException('x', 'SecurityError')), false);
   assert.equal(isQuotaError(new Error('QuotaExceededError')), false);
+});
+
+function v2Store(): Record<string, string> {
+  const raw = validState();
+  return {
+    [KEYS.version]: '2',
+    [KEYS.meta]: JSON.stringify({
+      teamName: raw.teamName,
+      members: raw.members,
+      notes: raw.notes.map((n) => ({ id: n.id, title: n.title, createdAt: n.createdAt, updatedAt: n.updatedAt })),
+      tasks: [...raw.tasks, { ...raw.tasks[0], id: 't2', title: 'Second' }],
+    }),
+    [KEYS.notePrefix + 'a']: JSON.stringify({ id: 'a', body: 'hello', extraction: null }),
+  };
+}
+
+test('loadState upgrades a v2 store: blockedBy [] on every task, rewritten as v3, data kept', () => {
+  const kv = fakeKV(v2Store());
+  const r = loadState(kv);
+  assert.equal(r.issue, null);
+  assert.ok(r.state);
+  assert.deepEqual(r.state.tasks.map((t) => [t.id, t.blockedBy]), [['t', []], ['t2', []]]);
+  assert.equal(r.state.notes[0].body, 'hello');
+  assert.equal(r.state.tasks[0].notes, 'x');
+  assert.equal(kv.getItem(KEYS.version), '3');
+  const meta = JSON.parse(kv.getItem(KEYS.meta) as string) as { tasks: { blockedBy: string[] }[] };
+  assert.deepEqual(meta.tasks.map((t) => t.blockedBy), [[], []]);
+  assert.deepEqual(loadState(kv).state, r.state, 'v3 reload is identical');
+});
+
+test('loadState keeps v2 readable when the v3 rewrite fails', () => {
+  const entries = v2Store();
+  const kv = fakeKV(entries);
+  kv.throwOnSet = () => new DOMException('full', 'QuotaExceededError');
+  const r = loadState(kv);
+  assert.ok(r.state, 'upgraded state still returned in memory');
+  assert.equal(kv.getItem(KEYS.version), '2');
+  assert.equal(kv.getItem(KEYS.meta), entries[KEYS.meta]);
+});
+
+test('loadState never overwrites an unknown newer version', () => {
+  const kv = fakeKV({ [KEYS.version]: '9', [KEYS.meta]: '{"future":true}' });
+  assert.deepEqual(loadState(kv), { state: null, issue: 'migration-failed' });
+  assert.equal(kv.getItem(KEYS.version), '9');
+  assert.equal(kv.getItem(KEYS.meta), '{"future":true}');
+});
+
+test('sanitizeState cleans blockedBy: non-strings, self, unknown ids, duplicates, cap 20', () => {
+  const raw = validState();
+  const base = raw.tasks[0];
+  const others = Array.from({ length: 25 }, (_, i) => ({ ...base, id: 'o' + i, title: 'Other ' + i }));
+  const s = sanitizeState({
+    ...raw,
+    tasks: [
+      { ...base, blockedBy: [42, null, 't', 'o1', 'o1', 'ghost', '', ' o2', 'o2'] },
+      { ...base, id: 'big', blockedBy: others.map((o) => o.id) },
+      { ...base, id: 'bad', blockedBy: 'o1' },
+      ...others,
+    ],
+  });
+  assert.ok(s);
+  const byId = new Map(s.tasks.map((t) => [t.id, t]));
+  assert.deepEqual(byId.get('t')?.blockedBy, ['o1', 'o2']);
+  assert.equal(byId.get('big')?.blockedBy.length, 20);
+  assert.deepEqual(byId.get('bad')?.blockedBy, []);
+  assert.deepEqual(byId.get('o0')?.blockedBy, []);
 });

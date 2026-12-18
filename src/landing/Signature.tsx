@@ -159,6 +159,7 @@ function fixture(): { tasks: Task[]; notes: Note[] } {
     position: 0,
     notes: '',
     createdAt: `${meet[n]}T10:05:00.000Z`,
+    blockedBy: [],
   });
   const tasks = [
     task('t1', 0, 'Send the churn report to finance', 'Maya', addDays(TODAY, -17)),

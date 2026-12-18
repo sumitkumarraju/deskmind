@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { Priority } from '../engine/types.ts';
+import { todayIso } from '../engine/dates.ts';
 import { createDebouncer } from './autosave.ts';
+import { wouldCycle } from './dependencies.ts';
 import {
   loadState,
   removeNoteKey,
@@ -15,9 +17,10 @@ import {
   type Extraction,
   type WriteResult,
 } from './persist.ts';
+import { SAMPLE_NOTE, sampleState } from './sample.ts';
 
 // Browser-local workspace store shaped like the Amplify schema (amplify/data/resource.ts).
-// Persistence lives in persist.ts (schema v2, per-note keys); this module is the React facade.
+// Persistence lives in persist.ts (schema v3, per-note keys); this module is the React facade.
 
 export type { Status, Note, Task, State, Extraction, DecisionRef } from './persist.ts';
 
@@ -28,48 +31,19 @@ export type NewTask = {
   priority: Priority;
   sourceNoteId: string | null;
   notes?: string;
+  blockedBy?: string[];
 };
 export type SaveStatus = 'saving' | 'saved' | 'error';
 export type StorageIssue = null | 'quota' | 'blocked' | 'migration-failed';
 
-const SAMPLE_NOTE = `Weekly product sync, Thursday.
-
-Good energy after the Acorn pilot call. We agreed to keep the free tier at three seats.
-Priya will send the revised pricing deck to Acorn by Friday.
-Tomas: fix the CSV import crash before the demo, it is blocking two customers.
-Marco should book the venue for the January offsite by next week.
-@Amara draft the onboarding email sequence.
-We'll go with Postmark for transactional email.`;
-
 export const SAMPLE_MEETING = SAMPLE_NOTE;
+
 
 const UNDO_MS = 6000;
 const isBrowser = typeof window !== 'undefined';
 
 function seed(): State {
-  const now = new Date().toISOString();
-  const task = (title: string, status: Status, assignee: string, priority: Priority): Task => ({
-    id: crypto.randomUUID(),
-    title,
-    status,
-    assignee,
-    due: null,
-    priority,
-    sourceNoteId: null,
-    position: 1,
-    notes: '',
-    createdAt: now,
-  });
-  return {
-    teamName: 'Northwind Product',
-    members: ['Priya', 'Tomas', 'Marco', 'Amara'],
-    notes: [{ id: crypto.randomUUID(), title: 'Weekly product sync', body: SAMPLE_NOTE, createdAt: now, updatedAt: now, extraction: null }],
-    tasks: [
-      task('Ship billing settings page', 'doing', 'Amara', 'medium'),
-      task('Write Q1 hiring plan', 'todo', 'Marco', 'low'),
-      task('Migrate status page to new domain', 'done', 'Tomas', 'low'),
-    ],
-  };
+  return sampleState(todayIso(), () => crypto.randomUUID(), new Date().toISOString());
 }
 
 // ---------- storage access ----------
@@ -325,6 +299,7 @@ export function addTasks(items: NewTask[]): Task[] {
     position: top - items.length + i,
     notes: item.notes ?? '',
     createdAt: now,
+    blockedBy: item.blockedBy ? [...item.blockedBy] : [],
   }));
   set({ ...state, tasks: [...created, ...state.tasks] });
   writeMetaNow();
@@ -352,6 +327,50 @@ export function reorderColumn(status: Status, orderedIds: string[]): void {
 export function updateTask(id: string, patch: Partial<Omit<Task, 'id'>>): void {
   set({ ...state, tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...patch, id: t.id } : t)) });
   writeMetaNow();
+}
+
+// ---------- blockers ----------
+
+function canBlock(tasks: readonly Task[], taskId: string, blockerId: string): boolean {
+  if (taskId === blockerId) return false;
+  const task = tasks.find((t) => t.id === taskId);
+  if (!task || !tasks.some((t) => t.id === blockerId)) return false;
+  if (task.blockedBy.includes(blockerId)) return false;
+  return !wouldCycle(tasks, taskId, blockerId);
+}
+
+function withBlocker(tasks: readonly Task[], taskId: string, blockerId: string): Task[] {
+  return tasks.map((t) => (t.id === taskId ? { ...t, blockedBy: [...t.blockedBy, blockerId] } : t));
+}
+
+/** Makes taskId wait on blockerId. False on self, duplicate, unknown id or a loop. */
+export function addBlocker(taskId: string, blockerId: string): boolean {
+  if (!canBlock(state.tasks, taskId, blockerId)) return false;
+  set({ ...state, tasks: withBlocker(state.tasks, taskId, blockerId) });
+  writeMetaNow();
+  return true;
+}
+
+export function removeBlocker(taskId: string, blockerId: string): void {
+  const task = state.tasks.find((t) => t.id === taskId);
+  if (!task || !task.blockedBy.includes(blockerId)) return;
+  set({ ...state, tasks: state.tasks.map((t) => (t.id === taskId ? { ...t, blockedBy: t.blockedBy.filter((b) => b !== blockerId) } : t)) });
+  writeMetaNow();
+}
+
+/** Applies detected links with the same checks as addBlocker; one write. Returns how many were added. */
+export function linkDependencies(links: readonly { blocked: string; blocker: string }[]): number {
+  let tasks: Task[] = state.tasks;
+  let added = 0;
+  for (const l of links) {
+    if (!canBlock(tasks, l.blocked, l.blocker)) continue;
+    tasks = withBlocker(tasks, l.blocked, l.blocker);
+    added++;
+  }
+  if (added === 0) return 0;
+  set({ ...state, tasks });
+  writeMetaNow();
+  return added;
 }
 
 export function deleteTask(id: string): Task | null {

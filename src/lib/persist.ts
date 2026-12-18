@@ -1,13 +1,14 @@
 import type { Priority } from '../engine/types.ts';
 
-// Pure persistence layer: schema v2, migrations, validation and quota-safe writes.
+// Pure persistence layer: schema v3, migrations, validation and quota-safe writes.
 // Storage is always injected (KV), so nothing here touches browser globals at import time.
+// v3 only adds Task.blockedBy (task ids); a v2 store loads with blockedBy: [] and is rewritten as v3.
 //
-// deskmind:v           -> "2"
+// deskmind:v           -> "3"
 // deskmind:meta        -> { teamName, members, notes: [{id,title,createdAt,updatedAt}], tasks }
 // deskmind:note:<id>   -> { id, body, extraction }
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const KEYS = {
   version: 'deskmind:v',
   meta: 'deskmind:meta',
@@ -30,6 +31,8 @@ export type Task = {
   position: number;
   notes: string;
   createdAt: string;
+  /** Ids of tasks this one waits on (blocker chains). Never contains itself; unknown ids are dropped on load. */
+  blockedBy: string[];
 };
 export type State = { teamName: string; members: string[]; notes: Note[]; tasks: Task[] };
 export type KV = {
@@ -51,6 +54,7 @@ const MAX_TASK_NOTES = 20_000;
 const MAX_DECISIONS = 500;
 const MAX_DECISION_TEXT = 2000;
 const MAX_RECORDS = 10_000;
+const MAX_BLOCKERS = 20;
 
 const STATUSES: readonly Status[] = ['todo', 'doing', 'done'];
 const PRIORITIES: readonly Priority[] = ['low', 'medium', 'high'];
@@ -128,6 +132,18 @@ function sanitizeNote(raw: unknown, now: string): Note | null {
   return { id: nid, title: title(get(raw, 'title'), 'Untitled note'), body, createdAt, updatedAt, extraction: sanitizeExtraction(get(raw, 'extraction')) };
 }
 
+function blockers(raw: unknown, self: string): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const v of raw.slice(0, MAX_RECORDS)) {
+    const bid = id(v);
+    if (!bid || bid === self || FORBIDDEN.has(bid) || out.includes(bid)) continue;
+    out.push(bid);
+    if (out.length >= MAX_BLOCKERS) break;
+  }
+  return out;
+}
+
 function sanitizeTask(raw: unknown, index: number, now: string): Task | null {
   if (!isRec(raw)) return null;
   const tid = id(get(raw, 'id'));
@@ -148,6 +164,7 @@ function sanitizeTask(raw: unknown, index: number, now: string): Task | null {
     position: num(get(raw, 'position')) ?? index + 1,
     notes: typeof notes === 'string' ? notes.slice(0, MAX_TASK_NOTES) : '',
     createdAt: iso(get(raw, 'createdAt'), now),
+    blockedBy: blockers(get(raw, 'blockedBy'), tid),
   };
 }
 
@@ -192,10 +209,13 @@ export function sanitizeState(raw: unknown): State | null {
     });
   }
 
+  // Blockers may only point at tasks that survived sanitizing.
+  for (const t of tasks) if (t.blockedBy.some((b) => !taskIds.has(b))) t.blockedBy = t.blockedBy.filter((b) => taskIds.has(b));
+
   return { teamName: str(get(raw, 'teamName'), MAX_TEAM) ?? 'My team', members, notes, tasks };
 }
 
-/** v1 (`deskmind:workspace:v1`) → v2 State. updatedAt = createdAt, extraction null, task notes '' and createdAt now. */
+/** v1 (`deskmind:workspace:v1`) → current State (blockedBy []). updatedAt = createdAt, extraction null, task notes '' and createdAt now. */
 export function migrateV1(raw: unknown): State | null {
   if (!isRec(raw)) return null;
   const notes = get(raw, 'notes');
@@ -215,7 +235,8 @@ function pick(o: Rec, keys: string[]): Rec {
   return out;
 }
 
-// Ordered so a future v3 appends one more step.
+// v1 blob steps, in order. v2 -> v3 needs no transform of its own: the v2 key layout is unchanged
+// and sanitizeTask fills blockedBy: [], so loadState reads v2 with loadStore and rewrites it as v3.
 const MIGRATIONS: ((raw: unknown) => State | null)[] = [migrateV1];
 
 export function isQuotaError(e: unknown): boolean {
@@ -265,7 +286,7 @@ export function writeMeta(kv: KV, state: State): WriteResult {
   return safeSet(kv, KEYS.meta, JSON.stringify(meta));
 }
 
-/** Notes first, then meta, then the version marker, so a partial write never looks like a complete v2 store. */
+/** Notes first, then meta, then the version marker, so a partial write never looks like a complete store. */
 export function writeAll(kv: KV, state: State): WriteResult {
   for (const n of state.notes) {
     const r = writeNote(kv, n);
@@ -284,7 +305,7 @@ export function removeNoteKey(kv: KV, noteId: string): void {
   }
 }
 
-function loadV2(kv: KV): State | null {
+function loadStore(kv: KV): State | null {
   const meta = parse(safeGet(kv, KEYS.meta));
   if (!meta.ok || !isRec(meta.value)) return null;
   const metaNotes = get(meta.value, 'notes');
@@ -317,8 +338,16 @@ function loadV2(kv: KV): State | null {
 export function loadState(kv: KV): { state: State | null; issue: 'migration-failed' | null } {
   const version = safeGet(kv, KEYS.version);
   if (version === String(SCHEMA_VERSION)) {
-    const state = loadV2(kv);
+    const state = loadStore(kv);
     return state ? { state, issue: null } : { state: null, issue: 'migration-failed' };
+  }
+  if (version === '2') {
+    // Same key layout; only blockedBy is new. Nothing is removed: writeAll overwrites meta and
+    // note keys in place and bumps the version marker last, so a failed write leaves v2 readable.
+    const state = loadStore(kv);
+    if (!state) return { state: null, issue: 'migration-failed' };
+    writeAll(kv, state);
+    return { state, issue: null };
   }
   if (version !== null) return { state: null, issue: 'migration-failed' }; // unknown (newer) schema: never overwrite it
 
