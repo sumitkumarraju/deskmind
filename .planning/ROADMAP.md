@@ -16,6 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Local Workspace** - A production-quality workspace (notes, import, recording, review, board, search, decisions) running fully in the browser on the engine (completed 2026-12-18)
 - [x] **Phase 3: Landing Experience** - Awwwards-level landing page with a WebGL gradient hero, GSAP scroll story and a live typing-effect extraction demo (completed 2026-12-18)
 - [x] **Phase 3.1: Signature Intelligence** (INSERTED) - Live gap coach, blocker chains and decision drift, all on-device (completed 2026-12-18)
+- [ ] **Phase 3.2: Workspace Polish** (INSERTED) - Desktop window shell, folders and Up next, on-device Summary, Key moments, Talk time and Ask
 - [ ] **Phase 4: Cloud Teams & Deploy** - Cognito auth, teams with join codes, live sync between teammates, guest data migration, and a public Amplify URL
 - [ ] **Phase 5: Submission Package** - README with engine architecture and numbers, demo video, and article ready to submit
 
@@ -88,6 +89,22 @@ Plans:
 - [x] 03.1-01-PLAN.md — Gap, dependency and drift logic (node-tested), schema v3 blockedBy, seed
 - [x] 03.1-02-PLAN.md — Live gap coach, Open questions, blocker linking on add, review drift chip
 - [x] 03.1-03-PLAN.md — Board blockers/critical path, drawer picker, decisions drift view
+**UI hint**: yes
+
+### Phase 3.2: Workspace Polish (INSERTED)
+**Goal**: The workspace looks and reads like a premium meeting app: a desktop window shell with folders and an Up next card, plus an on-device Summary, Key moments, Talk time and Ask for every note
+**Depends on**: Phase 3.1
+**Requirements**: WSP-01, WSP-02, WSP-03
+**Success Criteria** (what must be TRUE):
+  1. On desktop /app sits in a window-like frame with a denser sidebar: counts, Folders (note tags) and an Up next card of the soonest-due open tasks and blockers
+  2. A note has Record / Transcript / Review / Summary / Ask / Search; Summary shows an extractive on-device summary, Decisions and an Action items checklist, with a Key moments and Talk time rail
+  3. Ask returns the best matching note sentences with highlighted terms using our BM25, no LLM and no network
+  4. Works at 375 px, light and dark, reduced motion, and /app stays under 250 KB gzip
+**Plans**: 3 plans
+Plans:
+- [ ] 03.2-01-PLAN.md — Summary, Ask, insights and Up next logic (node-tested), schema v4 note tags, landing placeholder fix
+- [ ] 03.2-02-PLAN.md — Desktop window shell, sidebar Folders and Up next card
+- [ ] 03.2-03-PLAN.md — Note tab bar, Summary and Ask panels, Key moments and Talk time rail, folder filter
 **UI hint**: yes
 
 ### Phase 4: Cloud Teams & Deploy
