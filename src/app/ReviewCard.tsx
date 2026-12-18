@@ -1,0 +1,204 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { CalendarBlank, Check, Warning } from '@phosphor-icons/react';
+import { Checkbox } from '../components/ui/Checkbox.tsx';
+import { Combobox } from '../components/ui/Combobox.tsx';
+import { Segmented } from '../components/ui/Segmented.tsx';
+import { Spotlight } from '../components/ui/Spotlight.tsx';
+import { TypeText, type TypeBatch } from '../components/ui/TypeText.tsx';
+import type { Priority } from '../engine/types.ts';
+import { cn } from '../lib/cn.ts';
+import { formatDue } from '../lib/format.ts';
+import { LOW_CONFIDENCE, type ReviewItem } from '../lib/review.ts';
+
+export type ReviewPatch = Partial<Pick<ReviewItem, 'title' | 'owner' | 'due' | 'priority' | 'include'>>;
+
+const PRIORITIES = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Med' },
+  { value: 'high', label: 'High' },
+] as const;
+
+// Same box for the typing title and the real input, so the swap is invisible (D-15 "Editable fields").
+const TITLE_BOX = 'h-8 w-full min-w-0 rounded-lg border px-2 text-[14px] font-medium leading-5 max-md:text-[16px]';
+
+type Props = {
+  item: ReviewItem;
+  index: number;
+  members: string[];
+  batch: TypeBatch;
+  today: string;
+  onChange(patch: ReviewPatch): void;
+};
+
+/** One extracted task in the review step (D-04, D-05): editable before it is added to the board. */
+export function ReviewCard({ item, index, members, batch, today, onChange }: Props) {
+  const descId = useId();
+  // Typing state lives in the batch (rAF loop, no React state per frame); re-render once this item finishes.
+  const [, setDoneTick] = useState(0);
+  const typing = batch.active && !batch.isDone(index);
+  const [titleError, setTitleError] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const dateInput = useRef<HTMLInputElement>(null);
+  const lastTitle = useRef(item.title);
+  const focusAfterTyping = useRef(false);
+
+  useEffect(() => {
+    if (!typing) return undefined;
+    const bump = () => setDoneTick((t) => t + 1);
+    if (batch.isDone(index)) {
+      queueMicrotask(bump); // finished between render and subscribe
+      return undefined;
+    }
+    return batch.onItemDone((i) => {
+      if (i === index) bump();
+    });
+  }, [batch, index, typing]);
+
+  useEffect(() => {
+    if (typing || !focusAfterTyping.current) return;
+    focusAfterTyping.current = false;
+    input.current?.focus();
+  }, [typing]);
+
+  const pct = Math.round(item.confidence * 100);
+  const low = item.confidence < LOW_CONFIDENCE;
+  const excluded = !item.include && !item.onBoard;
+
+  function openDatePicker() {
+    const el = dateInput.current;
+    if (!el) return;
+    try {
+      el.showPicker();
+    } catch {
+      el.focus();
+    }
+  }
+
+  return (
+    <Spotlight
+      aria-describedby={low ? descId : undefined}
+      className={cn(
+        'rounded-xl border bg-surface p-3 shadow-card transition-opacity duration-150',
+        low ? 'border-dashed border-line-strong' : 'border-line',
+        item.onBoard && 'opacity-60',
+      )}
+    >
+      {low && (
+        <span id={descId} className="sr-only">
+          Low confidence. Check the owner, date and wording.
+        </span>
+      )}
+      <div className={cn('transition-opacity duration-150', excluded && 'opacity-50')}>
+        {/* Row 1: include, title, confidence */}
+        <div className="flex items-start gap-2">
+          <div className="pt-2">
+            <Checkbox
+              checked={item.include && !item.onBoard}
+              disabled={item.onBoard}
+              label={`Include “${item.title}”`}
+              onChange={(include) => onChange({ include })}
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            {typing ? (
+              <div
+                className={cn(TITLE_BOX, 'flex cursor-text items-center overflow-hidden border-transparent text-ink')}
+                onClick={() => {
+                  focusAfterTyping.current = true;
+                  batch.finishAll();
+                }}
+              >
+                <TypeText batch={batch} index={index} text={item.title} className="truncate" />
+              </div>
+            ) : (
+              <input
+                ref={input}
+                aria-label="Task title"
+                aria-invalid={titleError || undefined}
+                value={item.title}
+                onFocus={() => {
+                  if (item.title.trim()) lastTitle.current = item.title;
+                }}
+                onChange={(e) => {
+                  setTitleError(false);
+                  onChange({ title: e.target.value });
+                }}
+                onBlur={() => {
+                  if (item.title.trim()) {
+                    lastTitle.current = item.title;
+                    return;
+                  }
+                  setTitleError(true);
+                  onChange({ title: lastTitle.current });
+                }}
+                className={cn(
+                  TITLE_BOX,
+                  'border-transparent bg-transparent text-ink outline-none transition-colors duration-150 hover:border-line-strong focus:border-line-strong',
+                )}
+              />
+            )}
+            {titleError && <p className="px-2 pt-1 text-[12px] leading-4 text-danger">A task needs a title.</p>}
+            {low && (
+              <p className="flex items-center gap-1 px-2 pt-1 text-[12px] font-medium leading-4 text-ink">
+                <Warning size={14} aria-hidden className="text-accent-text" />
+                Check this
+              </p>
+            )}
+            {item.onBoard && (
+              <p className="flex items-center gap-1 px-2 pt-1 text-[12px] leading-4 text-muted">
+                <Check size={14} aria-hidden />
+                On board
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2 pt-2">
+            <span className="font-mono text-[12px] leading-4 tabular-nums text-muted" aria-hidden>
+              {pct}%
+            </span>
+            <span className="sr-only">Model confidence {pct}%</span>
+            <span aria-hidden className="h-[3px] w-6">
+              <span className={cn('block h-full rounded-full', low ? 'bg-accent' : 'bg-muted')} style={{ width: `${pct}%` }} />
+            </span>
+          </div>
+        </div>
+
+        {/* Row 2: owner, due, priority. Fades in when the title finishes typing. */}
+        <div
+          className={cn('mt-2 flex flex-wrap items-start gap-2 pl-6 transition-opacity duration-150', typing ? 'opacity-0' : 'opacity-100')}
+          aria-hidden={typing || undefined}
+        >
+          <Combobox compact label="Owner" value={item.owner} options={members} onChange={(owner) => onChange({ owner })} />
+          <div className="flex flex-col">
+            <button
+              type="button"
+              onClick={openDatePicker}
+              className="press inline-flex h-8 items-center gap-1 rounded-lg border border-line px-2 text-[12px] leading-4 text-ink hover:bg-sunken [@media(pointer:coarse)]:h-11"
+            >
+              <CalendarBlank size={14} aria-hidden />
+              <span className="sr-only">Due date: </span>
+              {item.due ? formatDue(item.due, today) : 'No date'}
+            </button>
+            <input
+              ref={dateInput}
+              type="date"
+              tabIndex={-1}
+              aria-label="Due date"
+              value={item.due ?? ''}
+              onChange={(e) => onChange({ due: e.target.value || null })}
+              className="sr-only"
+            />
+            {item.duePhrase && <span className="pt-1 text-[12px] leading-4 text-muted">from “{item.duePhrase}”</span>}
+          </div>
+          <Segmented<Priority>
+            label="Priority"
+            size="sm"
+            layoutId={`prio-${item.key}`}
+            value={item.priority}
+            options={PRIORITIES}
+            onChange={(priority) => onChange({ priority })}
+          />
+        </div>
+      </div>
+    </Spotlight>
+  );
+}

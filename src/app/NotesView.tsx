@@ -15,7 +15,6 @@ import type { MeetingResult } from '../engine/types.ts';
 import { todayIso } from '../engine/dates.ts';
 import { cn } from '../lib/cn.ts';
 import { resolveSpan } from '../lib/decisions.ts';
-import { resultsHeader } from '../lib/format.ts';
 import { checkFile, IMPORT_ACCEPT, importMessage, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
 import { navigate, useRoute } from '../lib/router.ts';
@@ -25,6 +24,7 @@ import { toast } from '../lib/toast.ts';
 import { hasRevealed, markRevealed } from '../lib/typing.ts';
 import { consumeAutoExtract, consumeImportRequest, openRecord, requestAutoExtract, useUi } from '../lib/ui.ts';
 import { NoteList } from './NoteList.tsx';
+import { ReviewPanel } from './ReviewPanel.tsx';
 import { focusNoteItem, noteHref, sortNotes } from './noteNav.ts';
 
 type Tab = 'note' | 'review';
@@ -198,7 +198,7 @@ function ReviewSkeleton() {
 // ---------- view ----------
 
 export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
-  const { notes, members } = useWorkspace();
+  const { notes, members, tasks } = useWorkspace();
   const { status: saveStatus } = useSaveStatus();
   const { importPending, autoExtract } = useUi();
   const route = useRoute();
@@ -426,25 +426,19 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         />
       );
     }
-    if (result) {
+    if (result && ex.revealKey) {
       return (
-        <div>
-          {stale && <p className="mb-2 text-[12px] leading-4 text-muted">Note changed since extraction. Extract again to refresh.</p>}
-          <p className="text-[14px] font-medium leading-5">{resultsHeader(result.actions.length, result.decisions.length)}</p>
-          <p className="font-mono text-[12px] leading-4 tabular-nums text-muted">in {Math.round(result.stats.ms)} ms</p>
-          <ul className="mt-4 flex flex-col gap-2">
-            {result.decisions.map((d) => (
-              <li key={d.start}>
-                <button type="button" onClick={() => selectDecision(d)} className="border-l-2 border-line-strong pl-3 text-left text-[14px] leading-5 text-ink">
-                  {d.text}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <Button variant="ghost" onClick={onOpenBoard}>
-            Open board
-          </Button>
-        </div>
+        <ReviewPanel
+          key={n.id}
+          note={n}
+          result={result}
+          revealKey={ex.revealKey}
+          stale={stale}
+          members={members}
+          tasks={tasks}
+          onSelectDecision={selectDecision}
+          onOpenBoard={onOpenBoard}
+        />
       );
     }
     const changed = n.extraction !== null && n.extraction.bodyHash !== currentHash;
@@ -602,7 +596,8 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         </aside>
 
         {/* Mobile sticky action bar */}
-        {!keyboardOpen && (
+        {/* On the Review tab with results, the review panel's sticky footer (Add N tasks) takes this place. */}
+        {!keyboardOpen && !(tab === 'review' && result && result.actions.length > 0) && (
           <div className="border-t border-line bg-bg p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:hidden">
             <Button
               variant="primary"
