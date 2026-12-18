@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Check, ListChecks } from '@phosphor-icons/react';
+import { ArrowsClockwise, Check, ListChecks } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { TypeText, useTypeBatch } from '../components/ui/TypeText.tsx';
 import { todayIso } from '../engine/dates.ts';
+import { findGaps, type GapInput } from '../engine/gaps.ts';
 import type { MeetingResult } from '../engine/types.ts';
 import { cn } from '../lib/cn.ts';
-import { plural, resultsHeader } from '../lib/format.ts';
+import { detectDependencies, stripBlockerClause } from '../lib/dependencies.ts';
+import { driftAgainst, type DriftNote } from '../lib/drift.ts';
+import { formatDay, plural, resultsHeader } from '../lib/format.ts';
 import { buildReviewItems, selectedForAdd, taskKey, type ReviewItem } from '../lib/review.ts';
 import { priorMentions } from '../lib/commitments.ts';
-import { addTasks, getState, useWorkspace, type Note, type Task } from '../lib/store.ts';
+import { navigate } from '../lib/router.ts';
+import { addTasks, getState, linkDependencies, useWorkspace, type Note, type Task } from '../lib/store.ts';
 import { hasRevealed } from '../lib/typing.ts';
+import { GapCoach } from './GapCoach.tsx';
 import { ReviewCard, type ReviewPatch } from './ReviewCard.tsx';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -32,6 +37,10 @@ type Props = {
 
 type AddPhase = 'idle' | 'adding' | 'added' | 'success';
 
+function noteHref(noteId: string, start: number): string {
+  return '/app/notes/' + encodeURIComponent(noteId) + '?d=' + start;
+}
+
 /** Review step (D-04, D-05): edit extracted tasks, see confidence and duplicates, add to the board. */
 export function ReviewPanel({ note, result, revealKey, stale, members, tasks, onSelectDecision, onOpenBoard, onRevealDone }: Props) {
   const reduced = useReducedMotion();
@@ -41,6 +50,7 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
   const [seenResult, setSeenResult] = useState(result);
   const [phase, setPhase] = useState<AddPhase>('idle');
   const [addedCount, setAddedCount] = useState(0);
+  const [linkedCount, setLinkedCount] = useState(0);
   if (seenResult !== result) {
     setSeenResult(result);
     setItems(buildReviewItems(result.actions, note.id, tasks));
@@ -54,7 +64,12 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
     return keys;
   }, [tasks, note.id]);
   const view = useMemo(
-    () => items.map((i) => (i.onBoard || !boardKeys.has(taskKey(note.id, i.title)) ? i : { ...i, onBoard: true, include: false })),
+    () =>
+      items.map((i) =>
+        i.onBoard || !(boardKeys.has(taskKey(note.id, i.title)) || boardKeys.has(taskKey(note.id, stripBlockerClause(i.title))))
+          ? i
+          : { ...i, onBoard: true, include: false },
+      ),
     [items, boardKeys, note.id],
   );
   // Commitment memory (S-04): has this owner promised something similar in an earlier meeting?
@@ -63,6 +78,29 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
     () => items.map((i) => priorMentions(tasks, notes, { owner: i.owner, title: i.title, noteId: note.id })),
     [items, tasks, notes, note.id],
   );
+  // Gap coach (F-1): what is still missing from the tasks not yet on the board and the decisions.
+  const openGaps = useMemo(
+    () =>
+      findGaps([
+        ...view
+          .filter((i) => !i.onBoard)
+          .map((i): GapInput => ({ id: i.key, kind: 'action', title: i.title, owner: i.owner, due: i.due, confidence: i.confidence })),
+        ...result.decisions.map((d): GapInput => ({ id: 'd' + d.start, kind: 'decision', title: d.text, owner: null, due: null, confidence: 1 })),
+      ]),
+    [view, result.decisions],
+  );
+
+  // Decision drift (F-3): does a decision here change one from an earlier meeting?
+  const drift = useMemo(() => {
+    const past: DriftNote[] = [];
+    for (const n of notes) {
+      if (n.id === note.id || !n.extraction) continue;
+      past.push({ noteId: n.id, title: n.title, date: n.createdAt.slice(0, 10), decisions: n.extraction.decisions });
+    }
+    const date = note.createdAt.slice(0, 10);
+    return result.decisions.map((d) => driftAgainst(d.text, date, note.id, past));
+  }, [notes, note.id, note.createdAt, result.decisions]);
+
   const selected = selectedForAdd(view, note.id, tasks);
   const addable = view.filter((i) => !i.onBoard);
   const allIncluded = addable.length > 0 && addable.every((i) => i.include);
@@ -75,6 +113,7 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
   const batch = useTypeBatch(revealKey, lengths, !hasRevealed(revealKey));
   const [washing] = useState(() => batch.active && !reduced);
 
+  const [revealedBatch, setRevealedBatch] = useState<typeof batch | null>(null);
   const onRevealDoneRef = useRef(onRevealDone);
   useEffect(() => {
     onRevealDoneRef.current = onRevealDone;
@@ -84,9 +123,13 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
     const last = lengths.length - 1;
     if (last < 0) return undefined;
     return batch.onItemDone((i) => {
-      if (i === last) onRevealDoneRef.current?.();
+      if (i !== last) return;
+      setRevealedBatch(batch);
+      onRevealDoneRef.current?.();
     });
   }, [batch, lengths]);
+  // Open questions wait for the typing reveal to finish (or show at once when there is none).
+  const revealOver = !batch.active || revealedBatch === batch || lengths.length === 0;
 
   // Announce once per result (after mount, so the live region is already in the tree).
   const [announcement, setAnnouncement] = useState('');
@@ -116,9 +159,24 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
     const chosen = selectedForAdd(view, note.id, getState().tasks); // re-check against the store at add time
     if (chosen.length === 0) return;
     const slow = setTimeout(() => setPhase('adding'), ADDING_LABEL_AFTER_MS);
-    addTasks(chosen.map((i) => ({ title: i.title.trim(), assignee: i.owner, due: i.due, priority: i.priority, sourceNoteId: note.id })));
+    // Blocker chains (F-2): read cue language in each source sentence before adding, so a task that
+    // waits on another is stored without its "once ..." clause; the Blocked-by chip carries it.
+    const tempKey = (i: number) => '\u0000new:' + i;
+    const targets = getState()
+      .tasks.filter((t) => t.status !== 'done')
+      .map((t) => ({ id: t.id, title: t.title }));
+    const found = detectDependencies(
+      chosen.map((c, i) => ({ key: tempKey(i), title: c.title.trim(), text: note.body.slice(c.start, c.end) })),
+      targets,
+    );
+    const blockedNew = new Set(found.map((l) => l.blocked));
+    const titles = chosen.map((c, i) => (blockedNew.has(tempKey(i)) ? stripBlockerClause(c.title.trim()) : c.title.trim()));
+    const created = addTasks(chosen.map((c, i) => ({ title: titles[i], assignee: c.owner, due: c.due, priority: c.priority, sourceNoteId: note.id })));
+    const idOf = new Map(created.map((t, i) => [tempKey(i), t.id]));
+    const linked = linkDependencies(found.map((l) => ({ blocked: idOf.get(l.blocked) ?? l.blocked, blocker: idOf.get(l.blocker) ?? l.blocker })));
     clearTimeout(slow);
     setAddedCount(chosen.length);
+    setLinkedCount(linked);
     setPhase('added');
     timers.current.push(setTimeout(() => setPhase('success'), ADDED_HOLD_MS));
   }
@@ -188,11 +246,15 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
                   >
                     <TypeText batch={batch} index={view.length + j} text={d.text} />
                   </button>
+                  {drift[j] && <DriftChip then={drift[j].then} />}
                 </li>
               ))}
             </ul>
           )}
         </section>
+
+        {revealOver && <GapCoach gaps={openGaps} heading="Open questions" copyable />}
+        <div className="pb-4" />
       </div>
 
       {view.length > 0 && (
@@ -207,7 +269,8 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
             >
               <Check size={16} weight="bold" aria-hidden className="shrink-0 text-ink" />
               <p className="min-w-0 flex-1 text-[14px] font-medium leading-5 text-ink">
-                {addedCount === 1 ? '1 task added to To do' : `${addedCount} tasks added to To do`}
+                {addedCount === 1 ? '1 task added to To do.' : `${addedCount} tasks added to To do.`}
+                {linkedCount > 0 && ` ${linkedCount} linked as blocked.`}
               </p>
               <button type="button" onClick={onOpenBoard} className="press shrink-0 text-[14px] leading-5 text-muted underline underline-offset-4 hover:text-ink">
                 Open board
@@ -237,5 +300,24 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
         </div>
       )}
     </div>
+  );
+}
+
+function DriftChip({ then }: { then: { noteId: string; date: string; text: string; start: number } }) {
+  const href = noteHref(then.noteId, then.start);
+  return (
+    <a
+      href={href}
+      title={then.text}
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        navigate(href);
+      }}
+      className="press ml-3 mt-1 inline-flex items-center gap-1 rounded-lg bg-sunken px-2 py-1 text-[12px] leading-4 text-accent-text hover:underline"
+    >
+      <ArrowsClockwise size={12} aria-hidden />
+      Changes the {formatDay(then.date)} decision
+    </a>
   );
 }

@@ -93,6 +93,23 @@ export function detectDependencies(items: readonly DepItem[], targets: readonly 
   return links;
 }
 
+// Forward cues only: "before we can X" names what the task unblocks, which is worth keeping.
+const LEAD_CLAUSE_RE = /^\s*(?:as soon as|once|after|blocked by|depends on|depending on|waiting on|waiting for)\s+[^,]*,\s*/i;
+const TRAIL_CLAUSE_RE = /,?\s+(?:as soon as|once|after|blocked by|depends on|depending on|waiting on|waiting for)\s+[^,]*$/i;
+
+/**
+ * Drop the blocker clause from a task title once the link carries it as a chip:
+ * "Record the product demo once the CSV import crash is fixed" -> "Record the product demo".
+ * Returns the title unchanged when no clause is found or stripping would leave nothing.
+ */
+export function stripBlockerClause(title: string): string {
+  const t = title.trim();
+  const lead = t.replace(LEAD_CLAUSE_RE, '');
+  if (lead !== t && lead.trim()) return lead.charAt(0).toUpperCase() + lead.slice(1);
+  const trail = t.replace(TRAIL_CLAUSE_RE, '').replace(/[,;:\s]+$/, '');
+  return trail.trim() ? trail : t;
+}
+
 /** True when making taskId wait on blockerId would close a loop (blockerId already waits on taskId). */
 export function wouldCycle(tasks: readonly DepTask[], taskId: string, blockerId: string): boolean {
   if (taskId === blockerId) return true;

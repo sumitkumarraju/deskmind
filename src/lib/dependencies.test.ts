@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockerPhrase, criticalPath, detectDependencies, matchTarget, wouldCycle, type DepTask } from './dependencies.ts';
+import { blockerPhrase, criticalPath, detectDependencies, matchTarget, stripBlockerClause, wouldCycle, type DepTask } from './dependencies.ts';
 
 const DEMO = 'Once the CSV import crash is fixed, Amara will record the product demo.';
 
@@ -110,4 +110,17 @@ test('criticalPath terminates on a corrupt cycle', () => {
   const path = criticalPath([T('A', ['B']), T('B', ['C']), T('C', ['A'])]);
   assert.ok(path.length >= 2 && path.length <= 3);
   assert.equal(new Set(path).size, path.length);
+});
+
+test('stripBlockerClause drops a trailing or leading blocker clause', () => {
+  assert.equal(stripBlockerClause('Record the product demo once the CSV import crash is fixed'), 'Record the product demo');
+  assert.equal(stripBlockerClause('Ship the release, blocked by the security review'), 'Ship the release');
+  assert.equal(stripBlockerClause('once the crash is fixed, record the demo'), 'Record the demo');
+  assert.equal(stripBlockerClause('Update docs after the API ships.'), 'Update docs');
+});
+
+test('stripBlockerClause keeps titles without a forward clause', () => {
+  assert.equal(stripBlockerClause('Fix the CSV import crash'), 'Fix the CSV import crash');
+  assert.equal(stripBlockerClause('Finish QA before we can launch'), 'Finish QA before we can launch');
+  assert.equal(stripBlockerClause('once the crash is fixed'), 'once the crash is fixed');
 });
