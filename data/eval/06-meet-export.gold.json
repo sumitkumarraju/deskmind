@@ -1,0 +1,53 @@
+{
+  "id": "06-meet-export",
+  "file": "06-meet-export.txt",
+  "format": "meet",
+  "asr": false,
+  "meetingDate": "2027-01-29",
+  "locale": "en-US",
+  "roster": ["Isabel Moreno", "Jack Thompson", "Priya Natarajan", "Femi Adeyemi"],
+  "actions": [
+    { "text": "Femi, could you send me the new ad spend split by end of month?",
+      "title": "Send me the new ad spend split",
+      "owner": "Femi Adeyemi", "due": "2027-01-31", "duePhrase": "by end of month",
+      "alsoAt": ["Femi, you're on the ad split."] },
+    { "text": "I'll set up UTM links for every channel before launch",
+      "title": "Set up UTM links for every channel before launch",
+      "owner": "Femi Adeyemi", "due": null, "duePhrase": null },
+    { "text": "I'll draft the launch email by Feb 3",
+      "title": "Draft the launch email",
+      "owner": "Priya Natarajan", "due": "2027-02-03", "duePhrase": "by Feb 3" },
+    { "text": "Jack can pull the active segment.",
+      "title": "Pull the active segment",
+      "owner": "Jack Thompson", "due": null, "duePhrase": null },
+    { "text": "@isabel can you approve the hero images within 5 days?",
+      "title": "Approve the hero images",
+      "owner": "Isabel Moreno", "due": "2027-02-03", "duePhrase": "within 5 days" },
+    { "text": "Priya, can you get a draft to legal by the 5th?",
+      "title": "Get a draft to legal",
+      "owner": "Priya Natarajan", "due": "2027-02-05", "duePhrase": "by the 5th" },
+    { "text": "I'll chase the customer quote from Northwind next Tuesday when I see them.",
+      "title": "Chase the customer quote from Northwind when I see them",
+      "owner": "Jack Thompson", "due": "2027-02-02", "duePhrase": "next Tuesday" },
+    { "text": "I'll double-check with product on Monday.",
+      "title": "Double-check with product",
+      "owner": "Jack Thompson", "due": "2027-02-01", "duePhrase": "on Monday" },
+    { "text": "Jack, could you share the launch budget sheet with finance today?",
+      "title": "Share the launch budget sheet with finance",
+      "owner": "Jack Thompson", "due": "2027-01-29", "duePhrase": "today" },
+    { "text": "let's book a launch retro for the week after we ship.",
+      "title": "Book a launch retro for the week after we ship",
+      "owner": null, "due": null, "duePhrase": null }
+  ],
+  "decisions": [
+    { "text": "Then let's jack up the budget on the two best performers." },
+    { "text": "Just active users, definitely." },
+    { "text": "We'll keep the launch to email, social and the press release." }
+  ],
+  "questions": [
+    { "text": "How much better are we talking?" },
+    { "text": "do we send it to the whole list or just active users?" },
+    { "text": "What about the press release? Are we doing one this time?" },
+    { "text": "Is the pricing page changing for launch?" }
+  ]
+}

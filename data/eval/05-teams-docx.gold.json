@@ -1,0 +1,52 @@
+{
+  "id": "05-teams-docx",
+  "file": "05-teams-docx.txt",
+  "format": "name-timestamp",
+  "asr": false,
+  "meetingDate": "2027-01-12",
+  "locale": "en-US",
+  "roster": ["Natalie Ross", "Ahmed Karim", "Chloe Dubois", "Benjamin Ortiz", "Yuki Tanaka"],
+  "actions": [
+    { "text": "Ben, can you run the system design rounds for all three by 1/20?",
+      "title": "Run the system design rounds for all three",
+      "owner": "Benjamin Ortiz", "due": "2027-01-20", "duePhrase": "by 1/20",
+      "alsoAt": ["Ben has the system design rounds by the 20th"] },
+    { "text": "I'll update the system design rubric by EOD so Ben has it before he books anything.",
+      "title": "Update the system design rubric so Ben has it before he books anything",
+      "owner": "Yuki Tanaka", "due": "2027-01-12", "duePhrase": "by EOD",
+      "alsoAt": ["Yuki the rubric"] },
+    { "text": "Chloé, can you schedule the final round with Sam before end of next week?",
+      "title": "Schedule the final round with Sam",
+      "owner": "Chloe Dubois", "due": "2027-01-22", "duePhrase": "before end of next week",
+      "alsoAt": ["I'll find a slot with the founders.", "Chloé the final round with Sam."] },
+    { "text": "I'll post the data role on our careers page and LinkedIn by COB.",
+      "title": "Post the data role on our careers page and LinkedIn",
+      "owner": "Ahmed Karim", "due": "2027-01-12", "duePhrase": "by COB" },
+    { "text": "I'll ask finance about it this week.",
+      "title": "Ask finance about it",
+      "owner": "Natalie Ross", "due": "2027-01-15", "duePhrase": "this week" },
+    { "text": "Ben, could you update the offer letter template",
+      "title": "Update the offer letter template",
+      "owner": "Benjamin Ortiz", "due": null, "duePhrase": null },
+    { "text": "Ahmed will double-check the bands with HR.",
+      "title": "Double-check the bands with HR",
+      "owner": "Ahmed Karim", "due": null, "duePhrase": null },
+    { "text": "We need to order laptops for both of them by the 5th.",
+      "title": "Order laptops for both of them",
+      "owner": null, "due": "2027-02-05", "duePhrase": "by the 5th" },
+    { "text": "I'll also set up their buddy pairings before they start.",
+      "title": "Set up their buddy pairings before they start",
+      "owner": "Chloe Dubois", "due": null, "duePhrase": null }
+  ],
+  "decisions": [
+    { "text": "Sam goes to the final round." },
+    { "text": "Let's stop using the agency for the data role after this batch." },
+    { "text": "we're freezing new headcount requests until the budget review." }
+  ],
+  "questions": [
+    { "text": "Who's doing the system design interviews for those three?" },
+    { "text": "Do we want to move Sam to the final round?" },
+    { "text": "Are we still paying the agency fee if we hire through them?" },
+    { "text": "Should the referral bonus apply to contractors too?" }
+  ]
+}

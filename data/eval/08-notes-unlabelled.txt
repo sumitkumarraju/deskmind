@@ -1,0 +1,56 @@
+Weekly ops sync, 30 November
+
+Present: Priya, Tomas, Marco, Amara. Notes by Amara.
+Quick round of updates before the holiday crunch. Mostly good news this week, a couple of small fires.
+
+Updates
+- sent invoices to Acme and Brightline, both acknowledged
+- offsite headcount confirmed at 34 people
+- new laptop policy went live on Thursday, no complaints so far
+* support backlog down to 41 tickets from 90 last month
+• Marco finished the vendor security questionnaire
+
+Offsite
+The offsite is the big one. We looked at three venues and the riverside one is the best value even with the catering minimum.
+Decision: we go with Riverside Hall for the offsite.
+@marco book the venue by Dec 4 so we don't lose the date.
+Do we need a backup venue in case they fall through?
+- Amara drafts the FAQ and Tomas reviews it before it goes out
+- agenda needs a facilitator for the afternoon block, nobody volunteered yet
+- who is handling dietary requirements?
+
+Infrastructure
+Tomas: fix the flaky backup job on the reporting server
+TODO: renew the SSL cert before 12/15
+1. Migrate the remaining cron jobs to the scheduler by 2026-12-09
+2) Decommission the old FTP box by end of quarter
+3. Monitoring dashboards were cleaned up last week, nothing left to do there
+Priya asked whether the status page could move to the new provider; parked for now.
+Should we keep paying for the old log archive? Nobody has opened it since spring.
+Agreed: we're dropping the old log archive.
+
+People
+- Priya and Marco interviewed two ops candidates, both decent, second round pending
+- I'll update the wiki with the new on-call rota
+- on-call: we're keeping the weekly rotation through the holidays
+Action: Priya to send the recap tomorrow
+
+Finance
+Expenses are mostly in. Two reports are still overdue from October.
+- Amara to prepare the budget draft in 3 weeks, before the finance review
+- Is the travel freeze still on for December?
+- Marco will chase the two overdue expense reports
+
+Customer support
+Ticket volume spiked after the billing email went out on the 20th, mostly people confused by the new invoice layout.
+- the macro for invoice questions helped, average reply time dropped to under two hours
+- two enterprise customers asked about SSO again; product already knows
+- Tomas thinks the help centre search is broken for anything with an apostrophe, not confirmed yet
+* weekend coverage was fine, nobody got paged
+Marco to add the invoice layout change to the help centre FAQ
+General feeling is the team is stretched but coping. Worth revisiting headcount in January if the backlog creeps back up.
+
+Facilities
+The landlord mentioned a generator test sometime in December, date not confirmed.
+- Tomas to check the generator test date with the landlord
+- the badge readers on floor two were replaced last Tuesday

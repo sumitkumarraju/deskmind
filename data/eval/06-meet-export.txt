@@ -1,0 +1,45 @@
+Spring launch sync
+Attendees: Isabel Moreno, Jack Thompson, Priya Natarajan, Femi Adeyemi
+
+00:00:00
+Isabel Moreno: Hey all, thanks for jumping on. I know Friday afternoons are rough.
+Jack Thompson: No worries. I've got a hard stop at four though.
+Isabel Moreno: Noted. So we're five weeks out from the spring launch and I'd like to lock the plan today.
+Priya Natarajan: Before we start, the landing page copy is in the shared drive. I uploaded the final draft last night.
+Isabel Moreno: Great, I skimmed it this morning. It reads really well.
+
+00:04:37
+Femi Adeyemi: Paid social update: the early test ads did way better than we expected.
+Jack Thompson: How much better are we talking?
+Femi Adeyemi: Click-through was about double the benchmark, and cost per signup came in under four dollars.
+Isabel Moreno: Then let's jack up the budget on the two best performers.
+Jack Thompson: Fine by me, as long as we stay inside the quarter's cap.
+Isabel Moreno: Femi, could you send me the new ad spend split by end of month?
+Femi Adeyemi: Yep. And I'll set up UTM links for every channel before launch, the last campaign was a mess to attribute.
+
+00:11:52
+Priya Natarajan: On the launch email, do we send it to the whole list or just active users?
+Jack Thompson: Just active users, definitely. The last full-list send tanked our deliverability for a month.
+Priya Natarajan: Okay, I'll draft the launch email by Feb 3 and Jack can pull the active segment.
+Jack Thompson: Sure, that's like five minutes of work.
+Priya Natarajan: Oh, and @isabel can you approve the hero images within 5 days? The agency is waiting on us.
+Isabel Moreno: Yes, sorry, that's been sitting in my inbox all week.
+
+00:19:08
+Femi Adeyemi: What about the press release? Are we doing one this time?
+Isabel Moreno: Yes, a small one. Priya, can you get a draft to legal by the 5th?
+Priya Natarajan: Sure. I'll need the customer quote first though.
+Jack Thompson: I'll chase the customer quote from Northwind next Tuesday when I see them.
+Isabel Moreno: Perfect.
+Femi Adeyemi: We could maybe do a launch webinar at some point, if there's ever bandwidth.
+Isabel Moreno: Let's not this time. We'll keep the launch to email, social and the press release.
+Priya Natarajan: Is the pricing page changing for launch?
+Jack Thompson: Not that I know of. I'll double-check with product on Monday.
+Isabel Moreno: Thanks. Jack, could you share the launch budget sheet with finance today? They asked for it twice.
+Jack Thompson: Ha, yes, they did. Fair enough.
+
+00:27:40
+Isabel Moreno: Okay, last bit. Femi, you're on the ad split. Everyone else, you know your stuff.
+Isabel Moreno: And let's book a launch retro for the week after we ship.
+Femi Adeyemi: Sounds good. Have a good weekend, all.
+Priya Natarajan: Bye!

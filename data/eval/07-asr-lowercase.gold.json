@@ -1,0 +1,50 @@
+{
+  "id": "07-asr-lowercase",
+  "file": "07-asr-lowercase.txt",
+  "format": "timestamp-name",
+  "asr": true,
+  "meetingDate": "2027-02-24",
+  "locale": "en-US",
+  "roster": ["Carlos Mendes", "Aisha Bello", "Erik Johansson"],
+  "actions": [
+    { "text": "can you send me the invoice numbers",
+      "title": "Send me the invoice numbers",
+      "owner": "Aisha Bello", "due": null, "duePhrase": null,
+      "alsoAt": ["you get me the invoice numbers first thing"] },
+    { "text": "ill escalate to their account manager",
+      "title": "Escalate to their account manager",
+      "owner": "Carlos Mendes", "due": null, "duePhrase": null },
+    { "text": "ill send them the formal notice by 3/1 just to be safe",
+      "title": "Send them the formal notice just to be safe",
+      "owner": "Carlos Mendes", "due": "2027-03-01", "duePhrase": "by 3/1" },
+    { "text": "ill ask both of them for updated quotes by march 3rd",
+      "title": "Ask both of them for updated quotes",
+      "owner": "Aisha Bello", "due": "2027-03-03", "duePhrase": "by march 3rd" },
+    { "text": "eric will update the runbook once we pick someone",
+      "title": "Update the runbook once we pick someone",
+      "owner": "Erik Johansson", "due": null, "duePhrase": null },
+    { "text": "ill message him after this",
+      "title": "Message him after this",
+      "owner": "Carlos Mendes", "due": null, "duePhrase": null },
+    { "text": "ill have the lease comparison ready by end of month",
+      "title": "Have the lease comparison ready",
+      "owner": "Aisha Bello", "due": "2027-02-28", "duePhrase": "by end of month" },
+    { "text": "lets get legal to look at the new indemnity clause in 10 days",
+      "title": "Get legal to look at the new indemnity clause",
+      "owner": null, "due": "2027-03-06", "duePhrase": "in 10 days" },
+    { "text": "can you book the other three in for march",
+      "title": "Book the other three in for march",
+      "owner": "Aisha Bello", "due": null, "duePhrase": null }
+  ],
+  "decisions": [
+    { "text": "lets not renew" },
+    { "text": "we stay in the current warehouse for at least another year" }
+  ],
+  "questions": [
+    { "text": "did they ever explain the double billing" },
+    { "text": "when does it expire" },
+    { "text": "who replaces them though" },
+    { "text": "does he know about the deadline" },
+    { "text": "didnt we book that already" }
+  ]
+}
