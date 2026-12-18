@@ -1,7 +1,8 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Kanban, UsersThree } from '@phosphor-icons/react';
 import { AssigneeFilter } from './AssigneeFilter.tsx';
 import { BoardColumn } from './BoardColumn.tsx';
+import { useBoardDrag, type DragActive, type DragDrop } from './useBoardDrag.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { Segmented } from '../components/ui/Segmented.tsx';
@@ -15,6 +16,7 @@ import {
   keyMove,
   locate,
   mergeVisible,
+  moveTo,
   toColumns,
   UNASSIGNED,
   type ArrowKey,
@@ -70,6 +72,9 @@ export function BoardView() {
   const lists = useRef<Record<Col, HTMLUListElement | null>>({ todo: null, doing: null, done: null });
   const live = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<PendingFocus>(null);
+  const segments = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<DragActive | null>(null);
+  const [instantId, setInstantId] = useState<string | null>(null);
 
   const tasksById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
   const allCols = useMemo(() => toColumns(tasks), [tasks]);
@@ -138,6 +143,48 @@ export function BoardView() {
 
   function openTask(id: string) {
     navigate('/app/board?task=' + encodeURIComponent(id));
+  }
+
+  function onPointerDrop({ id, to }: DragDrop) {
+    const task = tasksById.get(id);
+    const from = locate(cols, id);
+    if (!task || !from) return;
+    setMobileCol(to.col);
+    if (from.col === to.col && from.index === to.index) return;
+    setInstantId(id);
+    commitCols(moveTo(cols, id, to), [from.col, to.col]);
+    say(announce.pointerDrop(task.title, to.col));
+  }
+
+  const dnd = useBoardDrag({
+    columnEls: () => lists.current,
+    onDrop: onPointerDrop,
+    onActiveChange: setDrag,
+    // Below 768px the column segments are drop targets (hold 400 ms to switch, drop to append).
+    segmentEls: () => {
+      const radios = segments.current?.offsetParent ? segments.current.querySelectorAll<HTMLElement>('[role="radio"]') : null;
+      return radios ? Array.from(radios).map((el, i) => ({ col: COLS[i], el })) : [];
+    },
+    onSegmentHold: setMobileCol,
+    disabled: lift !== null,
+  });
+  const { remeasure } = dnd;
+
+  // A segment switch mid-drag shows another column: measure its cards again.
+  useLayoutEffect(() => {
+    remeasure();
+  }, [mobileCol, remeasure]);
+
+  // The moved card skips its enter/exit animation once, then animates normally again.
+  useEffect(() => {
+    if (!instantId) return;
+    const t = window.setTimeout(() => setInstantId(null), 300);
+    return () => window.clearTimeout(t);
+  }, [instantId]);
+
+  function onCardClick(id: string) {
+    if (dnd.wasDrag()) return;
+    openTask(id);
   }
 
   function removeTask(id: string) {
@@ -233,6 +280,13 @@ export function BoardView() {
     });
   }
 
+  function placeholderFor(col: Col): number | null {
+    if (!drag || drag.overCol !== col) return null;
+    // Over its own slot, the faded origin card already marks the spot.
+    if (drag.origin.col === col && drag.origin.index === drag.index) return null;
+    return drag.index;
+  }
+
   const toolbar = (
     <div className="flex shrink-0 flex-col gap-3 px-4 pt-4 md:px-6 md:pt-6">
       <h1 tabIndex={-1} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink outline-none md:sr-only">
@@ -289,7 +343,7 @@ export function BoardView() {
         Press Space to pick up, Enter to open.
       </p>
       {liveRegion}
-      <div className="shrink-0 px-4 pt-3 md:hidden">
+      <div ref={segments} className="shrink-0 px-4 pt-3 md:hidden">
         <Segmented<Col>
           label="Column"
           layoutId="board-col"
@@ -310,14 +364,14 @@ export function BoardView() {
             filtered={filtered}
             today={today}
             liftedId={lift?.id ?? null}
-            draggingId={null}
-            instantId={null}
-            dropTarget={false}
+            draggingId={dnd.draggingId}
+            instantId={instantId}
+            dropTarget={drag?.overCol === col}
             hiddenOnMobile={col !== mobileCol}
             registerCard={registerCard}
             onCardKeyDown={onCardKeyDown}
-            onCardPointerDown={() => {}}
-            onCardClick={openTask}
+            onCardPointerDown={dnd.onPointerDown}
+            onCardClick={onCardClick}
             onCardBlur={onCardBlur}
             sectionRef={(el) => {
               sections.current[col] = el;
@@ -325,8 +379,8 @@ export function BoardView() {
             listRef={(el) => {
               lists.current[col] = el;
             }}
-            placeholderAt={null}
-            placeholderHeight={0}
+            placeholderAt={placeholderFor(col)}
+            placeholderHeight={drag?.height ?? 0}
           />
         ))}
       </div>
