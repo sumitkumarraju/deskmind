@@ -50,7 +50,7 @@ Plans:
 - [x] 02-03-PLAN.md — Pure logic: shared normalize, review/dedupe, import, decisions, board model, BM25 search
 - [x] 02-04-PLAN.md — On-device Whisper worker + recorder client, dependency boundary and bundle-budget tests
 - [x] 02-05-PLAN.md — Routed responsive shell, Cmd/Ctrl+K command palette, decisions view
-- [ ] 02-06-PLAN.md — Notes: CRUD with autosave, import, editor, extraction flow, review step
+- [x] 02-06-PLAN.md — Notes: CRUD with autosave, import, editor, extraction flow, review step
 - [ ] 02-07-PLAN.md — Board: keyboard + pointer/touch drag, live region, filter, task drawer
 - [ ] 02-08-PLAN.md — Record dialog (lazy), README, full phase verification on port 5180
 **UI hint**: yes
