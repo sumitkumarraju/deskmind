@@ -12,7 +12,7 @@ Deskmind is built engine-first. Phase 1 builds the from-scratch NLP pipeline and
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Extraction Engine** - Our own NLP pipeline and trained model turn any raw transcript into correct tasks in a Web Worker, with published evaluation numbers
+- [x] **Phase 1: Extraction Engine** - Our own NLP pipeline and trained model turn any raw transcript into correct tasks in a Web Worker, with published evaluation numbers (completed 2026-12-18)
 - [ ] **Phase 2: Local Workspace** - A production-quality workspace (notes, import, recording, review, board, search, decisions) running fully in the browser on the engine
 - [ ] **Phase 3: Landing Experience** - Awwwards-level landing page with a WebGL gradient hero, GSAP scroll story and a live typing-effect extraction demo
 - [ ] **Phase 4: Cloud Teams & Deploy** - Cognito auth, teams with join codes, live sync between teammates, guest data migration, and a public Amplify URL
@@ -86,7 +86,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Extraction Engine | 5/6 | In Progress|  |
+| 1. Extraction Engine | 6/6 | Complete    | 2026-12-18 |
 | 2. Local Workspace | 0/TBD | Not started | - |
 | 3. Landing Experience | 0/TBD | Not started | - |
 | 4. Cloud Teams & Deploy | 0/TBD | Not started | - |
