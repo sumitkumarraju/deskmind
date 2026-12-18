@@ -6,7 +6,7 @@
 // Live capture (S-01): while recording, every 8 s the new audio is transcribed on device and the
 // uncommitted transcript tail is re-extracted, so tasks appear before Stop. It is best-effort;
 // the full transcript produced on Stop is authoritative and goes through the normal review.
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Microphone, MicrophoneSlash, Prohibit, WarningCircle, WaveformSlash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
@@ -21,7 +21,8 @@ import { formatRoute } from '../lib/routes.ts';
 import { createNote, getState } from '../lib/store.ts';
 import { todayIso } from '../engine/dates.ts';
 import { extract } from '../engine/client.ts';
-import { appendSlice, createLive, mergeLive, type LiveState } from '../engine/incremental.ts';
+import { findGaps, resolveBackReferences, type GapInput } from '../engine/gaps.ts';
+import { appendSlice, createLive, mergeLive, type LiveItem, type LiveState } from '../engine/incremental.ts';
 import { toast } from '../lib/toast.ts';
 import { closeRecord, requestAutoExtract, requestImport } from '../lib/ui.ts';
 import { MAX_RECORD_SEC, MODEL_MB, WARN_AT_SEC, isSilent, recordingNoteTitle, suspiciousTranscript } from '../speech/audio.ts';
@@ -36,6 +37,7 @@ import {
   type Recorder,
   type SpeechEvents,
 } from '../speech/client.ts';
+import { GapCoach } from './GapCoach.tsx';
 import { LiveCapture } from './LiveCapture.tsx';
 import { initialRecordState, needsDiscardConfirm, recordReducer, stepsFor, type RecordErrorKind } from './recordMachine.ts';
 
@@ -58,6 +60,22 @@ function cleanSlice(text: string): string {
     .replace(/\s*(?:\.{2,}|…)\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** Owner/due filled by a later back-reference ("Marco will do that by Friday"), keyed by live item id. */
+type GapOverrides = ReadonlyMap<string, { owner: string | null; due: string | null }>;
+
+/** A live item as gap-coach input, with any back-reference fill applied over its own fields. */
+function gapInput(item: LiveItem, overrides: GapOverrides): GapInput {
+  const o = overrides.get(item.id);
+  return {
+    id: item.id,
+    kind: item.kind,
+    title: item.title,
+    owner: item.owner ?? o?.owner ?? null,
+    due: item.due ?? o?.due ?? null,
+    confidence: item.confidence,
+  };
 }
 
 /**
@@ -162,6 +180,10 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   const liveBusyRef = useRef(false);
   const liveJobRef = useRef<Promise<void> | null>(null);
   const [live, setLive] = useState<LiveState>(() => createLive());
+  // Gap coach (F-1): back-reference fills live in a ref for the async loop, mirrored to state for render.
+  const overridesRef = useRef<Map<string, { owner: string | null; due: string | null }>>(new Map());
+  const [overrides, setOverrides] = useState<GapOverrides>(() => new Map());
+  const liveGaps = useMemo(() => findGaps(live.items.map((i) => gapInput(i, overrides))), [live, overrides]);
 
   // Live meter nodes (written from rAF, never through React state).
   const timerRef = useRef<HTMLSpanElement>(null);
@@ -311,6 +333,8 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     liveRef.current = createLive();
     liveSampleRef.current = 0;
     setLive(liveRef.current);
+    overridesRef.current = new Map();
+    setOverrides(new Map());
     dispatch({ type: 'granted', at: Date.now() });
   }, [speechEvents, updateBg]);
 
@@ -366,9 +390,29 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         if (!mounted.current) return;
         const cut = liveCut(window);
         const settled = { actions: result.actions.filter((a) => a.end <= cut), decisions: result.decisions.filter((d) => d.end <= cut) };
+        const prevCommitted = liveRef.current.committed;
         const next = mergeLive(liveRef.current, settled, windowStart);
         liveRef.current = next;
         setLive(next);
+        // Later speech can answer an earlier gap: fill owner/due from back-references.
+        const fresh = next.text.slice(prevCommitted, next.committed).trim();
+        if (fresh && next.items.length > 0) {
+          const opts = { roster: getState().members, meetingDate: todayIso() };
+          let inputs: readonly GapInput[] = next.items.map((i) => gapInput(i, overridesRef.current));
+          let changed = false;
+          for (const sentence of fresh.split(/(?<=[.!?])\s+/)) {
+            const resolved = resolveBackReferences(inputs, sentence, opts);
+            if (resolved === inputs) continue;
+            inputs = resolved;
+            changed = true;
+          }
+          if (changed) {
+            const map = new Map(overridesRef.current);
+            for (const g of inputs) if (g.owner || g.due) map.set(g.id, { owner: g.owner, due: g.due });
+            overridesRef.current = map;
+            setOverrides(map);
+          }
+        }
       } catch {
         // Best-effort: the full pass on Stop is authoritative.
       } finally {
@@ -567,6 +611,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         </div>
         <ModelLine bg={bg} />
         <LiveCapture items={live.items} listening={bg.ready} />
+        {live.items.length > 0 && <GapCoach gaps={liveGaps} heading="Before you hang up" />}
         <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
           <Button variant="ink" size="lg" onClick={() => void stop()}>
             Stop and transcribe
