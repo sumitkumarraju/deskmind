@@ -36,11 +36,18 @@ test('engine runtime files use no network APIs and only relative imports', () =>
 
 const FORBIDDEN_DEPS = [
   /^tensorflow$/, /^@tensorflow\//, /^onnxruntime/, /^compromise$/, /^chrono-node$/, /^natural$/, /^wink-/,
-  /^@xenova\/transformers$/, /^@huggingface\/transformers$/, /^brain\.js$/, /^ml-/, /^franc$/, /^nlp\.js$/, /^@nlpjs\//,
+  /^@xenova\/transformers$/, /^brain\.js$/, /^ml-/, /^franc$/, /^nlp\.js$/, /^@nlpjs\//,
 ];
+
+// @huggingface/transformers is allowed ONLY for on-device speech-to-text in src/speech/whisper.worker.ts (D-03). The extraction engine stays ML-library-free: see src/speech/boundary.test.ts.
+// onnxruntime stays forbidden as a DIRECT dependency; it arrives transitively through transformers.
+const ALLOWED_ML_DEPS: Record<string, string> = { '@huggingface/transformers': '4.3.2' };
 
 test('package.json has no ML/NLP dependencies', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as Record<string, Record<string, string> | undefined>;
-  const deps = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})];
-  for (const d of deps) for (const re of FORBIDDEN_DEPS) assert.ok(!re.test(d), `forbidden dependency ${d}`);
+  const all = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+  for (const d of Object.keys(all)) for (const re of FORBIDDEN_DEPS) assert.ok(!re.test(d), `forbidden dependency ${d}`);
+  for (const [d, version] of Object.entries(ALLOWED_ML_DEPS)) {
+    if (all[d] !== undefined) assert.equal(all[d], version, `${d} must be pinned exactly to ${version}`);
+  }
 });
