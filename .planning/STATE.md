@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03.1-01-PLAN.md
-last_updated: "2026-12-18T21:23:23.883Z"
+stopped_at: Completed 03.1-02-PLAN.md
+last_updated: "2026-12-18T21:29:41.307Z"
 last_activity: 2026-12-18
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 21
-  completed_plans: 19
-  percent: 90
+  completed_plans: 20
+  percent: 95
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-18)
 ## Current Position
 
 Phase: 03.1 (signature-intelligence) — EXECUTING
-Plan: 2 of 3
-Status: Plan 03.1-01 complete (logic, schema v3, seed); next 03.1-02
+Plan: 3 of 3
+Status: Plan 03.1-02 complete (gap coach UI, blocker linking, drift chip); next 03.1-03
 Last activity: 2026-12-19
 
-Progress: [█████████░] 90%
+Progress: [██████████] 95%
 
 ## Performance Metrics
 
@@ -67,6 +67,7 @@ Progress: [█████████░] 90%
 | Phase 03 P03 | 40min | 3 tasks | 10 files |
 | Phase 03 P04 | 95min | 3 tasks | 18 files |
 | Phase 03.1 P01 | 35min | 3 tasks | 13 files |
+| Phase 03.1 P02 | 40min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -102,6 +103,8 @@ Recent decisions affecting current work:
 - [Phase 03]: Landing sections mount via Deferred (IntersectionObserver) + React.lazy; placeholders carry section ids
 - [Phase 03.1]: Persistence v3 adds Task.blockedBy; v2 read by same loader and rewritten in place (version last), nothing deleted
 - [Phase 03.1]: Signature algorithms (gaps.ts, dependencies.ts, drift.ts) are pure heuristics, main-thread safe; seed via sample.ts sampleState
+- [Phase 03.1]: Blocker links detected before addTasks via temp keys; blocked new tasks stored with stripBlockerClause title
+- [Phase 03.1]: Review backfills earlier note extractions for drift; drift dates use local calendar day
 
 ### Pending Todos
 
@@ -116,6 +119,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-18T21:23:23.881Z
-Stopped at: Completed 03.1-01-PLAN.md
+Last session: 2026-12-18T21:29:41.305Z
+Stopped at: Completed 03.1-02-PLAN.md
 Resume file: None
