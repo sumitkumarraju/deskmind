@@ -1,0 +1,87 @@
+{"text":"Marco booked the venue last Friday.","label":"info","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"Priya sent the revised deck to the board on Monday.","label":"info","speaker":"Tomas","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"Tomas fixed the memory leak two weeks ago, it hasn't come back.","label":"info","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"I already emailed the vendor yesterday, no reply yet.","label":"info","speaker":"Aisha","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"We shipped the export feature on the 3rd.","label":"info","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"Aisha reviewed the contract over the weekend and found nothing major.","label":"info","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"Kenji migrated the last service to the new cluster in November.","label":"info","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"Legal signed off on the DPA last Thursday.","label":"info","speaker":"Siobhan","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"Yeah, I talked to Femi this morning and he's fine with the plan.","label":"info","speaker":"Olu","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"The team finished the accessibility audit before the holidays.","label":"info","source":"hand:hard-negatives:h01","group":"hand:hard-negatives:h01"}
+{"text":"We could maybe look at caching at some point.","label":"info","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"If legal pushes back we might need to revisit the terms.","label":"info","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"I might look at the flaky test if I have time this week.","label":"info","speaker":"Matteo","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"In an ideal world we'd rewrite the whole billing module.","label":"info","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"It would be nice to have a dark mode eventually.","label":"info","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"If the numbers hold up, we could consider hiring another SRE.","label":"info","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"Maybe one day we'll get rid of the old admin panel.","label":"info","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"I was thinking we could possibly try a different CI provider, but, um, no rush.","label":"info","speaker":"Kwame","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"Hypothetically, if we lost Globex, how bad would that be for the quarter?","label":"question","speaker":"Amara","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"Someone should probably look at that eventually, but it's not urgent.","label":"info","source":"hand:hard-negatives:h02","group":"hand:hard-negatives:h02"}
+{"text":"You should always tag releases before deploying.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"If you look at the dashboard, the numbers are fine.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"You know, you can never have too many backups.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"You have to be careful with timezone math, it bites everyone.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"Whenever you change the schema, you need to run the migration locally first.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"You'd think the vendor would have fixed that by now.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"Good tests should run in under a minute.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"You can export to CSV from the settings page.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"In general, uh, you want to keep PRs small.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"You never really know with enterprise procurement.","label":"info","source":"hand:hard-negatives:h03","group":"hand:hard-negatives:h03"}
+{"text":"Did Priya send the deck?","label":"question","speaker":"Marco","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Priya, could you resend the deck?","label":"action","speaker":"Marco","owner":"Priya","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Has anyone followed up with Hooli yet?","label":"question","speaker":"Amara","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Can someone follow up with Hooli this afternoon?","label":"action","speaker":"Amara","owner":null,"due":"this afternoon","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Did we ever get the signed contract back from Initech?","label":"question","speaker":"Olu","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Tomas, can you get the signed contract back from Initech by Wednesday?","label":"action","speaker":"Olu","owner":"Tomas","due":"by Wednesday","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Who sent the invoice to Vandelay?","label":"question","speaker":"Amara","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Diego, would you mind sending the invoice to Vandelay?","label":"action","speaker":"Amara","owner":"Diego","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Is the demo still Thursday?","label":"question","speaker":"Grace","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"What's blocking the release?","label":"question","speaker":"Sven","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Did anyone check the error logs after the deploy?","label":"question","speaker":"Sven","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Yuki, could you check the error logs after the deploy?","label":"action","speaker":"Sven","owner":"Yuki","source":"hand:hard-negatives:h04","group":"hand:hard-negatives:h04"}
+{"text":"Will can take the migration.","label":"action","speaker":"Rahul","owner":"Will","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"Will that be ready by Friday?","label":"question","speaker":"Rahul","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"May will send the agenda tomorrow.","label":"action","speaker":"Ingrid","owner":"May","due":"tomorrow","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"It may rain on the offsite day, according to the forecast.","label":"info","speaker":"Ingrid","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"Mark, can you mark the duplicates in the sheet by Thursday?","label":"action","speaker":"Ingrid","owner":"Mark","due":"by Thursday","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"Mark mentioned the duplicates are mostly from the import.","label":"info","speaker":"Ingrid","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"Will we have enough budget for the conference?","label":"question","speaker":"Olu","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"Will, please put together the conference budget next week.","label":"action","speaker":"Olu","owner":"Will","due":"next week","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"With grace periods, most customers pay within ten days.","label":"info","speaker":"Amara","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"Grace will own the onboarding checklist from now on.","label":"action","speaker":"Zoë","owner":"Grace","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"Will was out sick yesterday, so the review moved.","label":"info","speaker":"Rahul","source":"hand:hard-negatives:h05","group":"hand:hard-negatives:h05"}
+{"text":"Decided: Postgres.","label":"decision","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"We decided Tomas will migrate us to Postgres.","label":"action","owner":"Tomas","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"Approved.","label":"decision","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"We're going with the annual plan for the design tool.","label":"decision","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"We're going with the annual plan, and Femi will process the purchase next week.","label":"action","owner":"Femi","due":"next week","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"Okay, final answer, no Android beta this quarter.","label":"decision","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"We agreed we'd send the customer survey after the launch.","label":"action","owner":null,"source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"Let's keep the current pricing for now.","label":"decision","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"Let's keep the current pricing, and revisit it end of quarter.","label":"action","owner":null,"due":"end of quarter","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"We'll stick with weekly releases.","label":"decision","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"The consensus is to keep the office open on Fridays.","label":"decision","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"It was agreed that Arjun owns the vendor relationship going forward and will run the quarterly check-ins.","label":"action","owner":"Arjun","source":"hand:hard-negatives:h06","group":"hand:hard-negatives:h06"}
+{"text":"Sure, I'll take it, send me the link.","label":"action","speaker":"Hana","owner":"Hana","prev":"Can someone take the Acme bug?","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Sure.","label":"info","speaker":"Hana","prev":"We're going with Lisbon.","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Sounds good.","label":"info","speaker":"Omar","prev":"Let's do the fifteen minute cap.","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"On it, I'll have them up tonight.","label":"action","speaker":"Omar","owner":"Omar","due":"tonight","prev":"Who can handle the release notes?","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Yeah, leave that one with me.","label":"action","speaker":"Yuki","owner":"Yuki","prev":"Does anyone have time to update the runbook?","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Okay, thanks.","label":"info","speaker":"Yuki","prev":"The demo moved to Thursday.","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Makes sense to me.","label":"info","speaker":"Kwame","prev":"We'll keep weekly releases.","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Yep, happy to own it.","label":"action","speaker":"Kwame","owner":"Kwame","prev":"Kwame, can you own the vendor follow-up?","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Got it, thanks for explaining.","label":"info","speaker":"Leila","prev":"The export runs at midnight UTC.","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Got it, sending them over now.","label":"action","speaker":"Leila","owner":"Leila","prev":"Can you send me the logs?","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Cool.","label":"info","speaker":"Diego","prev":"Legal approved the wording.","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"Yeah, that's fair.","label":"info","speaker":"Diego","prev":"I think the old onboarding flow was confusing.","source":"hand:hard-negatives:h07","group":"hand:hard-negatives:h07"}
+{"text":"The deck is looking good, honestly.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"The migration is about seventy percent done.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"I'm working on the onboarding emails this week.","label":"info","speaker":"Aisha","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"Tomas is out until the 4th.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"I think the invoice template is confusing for customers.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"The roadmap doc is in the shared drive if anyone needs it.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"We usually send the newsletter on Tuesdays.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"Every quarter we do an access review, it's a compliance thing.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"Sven's team owns the payments service.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}
+{"text":"Uh, that ticket has been open since August.","label":"info","source":"hand:hard-negatives:h08","group":"hand:hard-negatives:h08"}

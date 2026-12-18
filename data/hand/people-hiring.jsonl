@@ -1,0 +1,87 @@
+{"text":"Okay, debrief for the senior backend candidate, Lena.","label":"info","speaker":"Ahmed","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Ahmed's candidates always look strong on paper, so let's be careful.","label":"info","speaker":"Liz","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Her system design was excellent, she asked all the right questions.","label":"info","speaker":"Kwame","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Coding was solid but a bit slow, she ran out of time on the second part.","label":"info","speaker":"Chloé","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Was that nerves or a real gap?","label":"question","speaker":"Ahmed","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Honestly I think nerves, her explanation was clear.","label":"info","speaker":"Chloé","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Okay, it's a hire from me, and I'm hearing hire from everyone.","label":"decision","speaker":"Ahmed","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Priya's going to send the offer by Friday.","label":"action","speaker":"Ahmed","owner":"Priya","due":"by Friday","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Kwame, could you do a reference call with her last manager?","label":"action","speaker":"Ahmed","owner":"Kwame","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Yeah, sure, I'll set it up this week.","label":"action","speaker":"Kwame","owner":"Kwame","due":"this week","prev":"Kwame, could you do a reference call with her last manager?","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"What level are we offering, senior or staff?","label":"question","speaker":"Chloé","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"Senior, she's close to staff but not quite there.","label":"info","speaker":"Ahmed","source":"hand:people-hiring:ph01","group":"hand:people-hiring:ph01"}
+{"text":"So how's the new team treating you so far?","label":"question","speaker":"Mike","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"Good, honestly, everyone's been really welcoming.","label":"info","speaker":"José","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"I'm still a bit lost in the deploy process though.","label":"info","speaker":"José","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"Let me pair you with Liz for a deploy next week, she knows it best.","label":"action","speaker":"Mike","owner":"Mike","due":"next week","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"Is there written documentation anywhere?","label":"question","speaker":"José","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"There's a runbook, but it's, um, let's say aspirational.","label":"info","speaker":"Mike","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"I could update it as I learn, if that helps.","label":"info","speaker":"José","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"Yes, please do, that would help everyone.","label":"action","speaker":"Mike","owner":"José","prev":"I could update it as I learn, if that helps.","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"Anything you want to work on that you haven't had a chance to yet?","label":"question","speaker":"Mike","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"I'd love to get into the search stuff eventually.","label":"info","speaker":"José","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"Noted, the search team is hiring internally in the spring.","label":"info","speaker":"Mike","source":"hand:people-hiring:ph02","group":"hand:people-hiring:ph02"}
+{"text":"We've got four new hires starting on the 6th.","label":"info","speaker":"Zoë","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"Are laptops ordered for all of them?","label":"question","speaker":"Zoë","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"Three are ordered, the fourth one is backordered until mid-January.","label":"info","speaker":"Ben","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"Ben, can you get a loaner from the IT closet for the fourth person?","label":"action","speaker":"Zoë","owner":"Ben","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"No problem, I'll sort it out.","label":"action","speaker":"Ben","owner":"Ben","prev":"Ben, can you get a loaner from the IT closet for the fourth person?","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"I'll send the onboarding emails with the first-week schedule by Monday.","label":"action","speaker":"Zoë","owner":"Zoë","due":"by Monday","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"Do they each have a buddy assigned?","label":"question","speaker":"Ben","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"Two do, um, I still need volunteers for the other two.","label":"info","speaker":"Zoë","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"Can someone volunteer to be a buddy for Ines or Paulo before end of week?","label":"action","speaker":"Zoë","owner":null,"due":"before end of week","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"I was a buddy last quarter, happy to do it again.","label":"action","speaker":"Grace","owner":"Grace","prev":"Can someone volunteer to be a buddy for Ines or Paulo before end of week?","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"We'll keep the Friday welcome lunch, people liked it last time.","label":"decision","speaker":"Zoë","source":"hand:people-hiring:ph03","group":"hand:people-hiring:ph03"}
+{"text":"Calibration session for the platform org, H2.","label":"info","speaker":"Ingrid","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"We have eleven people to discuss, so roughly five minutes each.","label":"info","speaker":"Ingrid","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"Alex exceeded expectations, the migration alone justifies it.","label":"info","speaker":"Sven","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"I'd agree, though Alex's documentation was thin.","label":"info","speaker":"Rahul","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"Agreed, exceeds for Alex.","label":"decision","speaker":"Ingrid","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"Any concerns about anyone being rated below meets?","label":"question","speaker":"Ingrid","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"One, but I want to discuss it privately with HR first.","label":"info","speaker":"Sven","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"Sven, please set that up with HR tomorrow.","label":"action","speaker":"Ingrid","owner":"Sven","due":"tomorrow","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"Liz's promotion case is ready, the packet is in the shared folder.","label":"info","speaker":"Rahul","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"Everyone should read Liz's packet by the 10th, we vote at the next session.","label":"action","speaker":"Ingrid","owner":null,"due":"by the 10th","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"The budget for promotions stays at three percent, no exceptions this cycle.","label":"decision","speaker":"Ingrid","source":"hand:people-hiring:ph04","group":"hand:people-hiring:ph04"}
+{"text":"Okay so, team dinner, the eternal question.","label":"info","speaker":"Bea","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Thai or Italian?","label":"question","speaker":"Bea","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"We did Thai last time and half the team couldn't handle the spice.","label":"info","speaker":"Tariq","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Italian it is.","label":"decision","speaker":"Bea","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Tariq, could you book a table for twelve, ideally Thursday the 19th, and confirm tomorrow?","label":"action","speaker":"Bea","owner":"Tariq","due":"tomorrow","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Sure, I know a place near the office that does big groups, I'll call them.","label":"action","speaker":"Tariq","owner":"Tariq","prev":"Tariq, could you book a table for twelve, ideally Thursday the 19th, and confirm tomorrow?","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Is it on the company card or are we splitting?","label":"question","speaker":"Noor","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Company card, it's in the morale budget.","label":"info","speaker":"Bea","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Nice, um, that budget is way bigger than I thought.","label":"info","speaker":"Noor","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Noor, please collect dietary restrictions in the channel.","label":"action","speaker":"Bea","owner":"Noor","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Last time someone showed up and couldn't eat anything, it was awful.","label":"info","speaker":"Bea","source":"hand:people-hiring:ph05","group":"hand:people-hiring:ph05"}
+{"text":"Finance approved two new reqs for the first half.","label":"info","speaker":"Olu","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"Are they both engineering or is one for support?","label":"question","speaker":"Amara","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"One backend engineer and one support lead.","label":"info","speaker":"Olu","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"Amara, write the job description for the support lead this Thursday, I'll review it.","label":"action","speaker":"Olu","owner":"Amara","due":"this Thursday","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"I mean, we can probably reuse a lot from the last support posting.","label":"info","speaker":"Amara","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"The last posting got like four hundred applicants, mostly unqualified.","label":"info","speaker":"Diego","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"Diego, can you add a couple of screening questions to the application form?","label":"action","speaker":"Olu","owner":"Diego","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"Should the backend role be remote or hybrid?","label":"question","speaker":"Diego","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"Remote, but within three hours of Eastern time.","label":"decision","speaker":"Olu","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"Yeah, that's the same rule we used for the last two hires.","label":"info","speaker":"Amara","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"I'll open both reqs in the ATS before end of month.","label":"action","speaker":"Olu","owner":"Olu","due":"before end of month","source":"hand:people-hiring:ph06","group":"hand:people-hiring:ph06"}
+{"text":"ok scheduling the loops for next week","label":"info","speaker":"Liz","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"who can do the Tuesday 2pm panel?","label":"question","speaker":"Liz","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"I can, put me down","label":"action","speaker":"Ben","owner":"Ben","prev":"who can do the Tuesday 2pm panel?","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"Chloé, can you do the portfolio review Wednesday?","label":"action","speaker":"Liz","owner":"Chloé","due":"Wednesday","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"Wednesday's packed, I could maybe do Thursday morning","label":"info","speaker":"Chloé","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"fine, Thursday morning then, I'll move it","label":"action","speaker":"Liz","owner":"Liz","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"José did the last three portfolio reviews, he's probably tired of them","label":"info","speaker":"Mike","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"Zoë should take the next one then, she's been asking for it","label":"action","speaker":"Liz","owner":"Zoë","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"is there a rubric for the portfolio review or is it vibes?","label":"question","speaker":"Zoë","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"there's a rubric, it's pinned in the hiring channel","label":"info","speaker":"Liz","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"I'll send calendar invites to everyone by Monday","label":"action","speaker":"Liz","owner":"Liz","due":"by Monday","source":"hand:people-hiring:ph07","group":"hand:people-hiring:ph07"}
+{"text":"So I wanted to talk about your goals for next year.","label":"info","speaker":"Rosa","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}
+{"text":"Yeah, I've been thinking I want to lead a project, not just contribute.","label":"info","speaker":"Kenji","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}
+{"text":"Is there a specific project you have in mind?","label":"question","speaker":"Rosa","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}
+{"text":"The billing rewrite, if it happens, seems like a good fit.","label":"info","speaker":"Kenji","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}
+{"text":"It's going to happen, it's just not announced yet.","label":"info","speaker":"Rosa","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}
+{"text":"I'll put your name forward to Matteo as the tech lead.","label":"action","speaker":"Rosa","owner":"Rosa","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}
+{"text":"And can you write a one-page proposal for how you'd run it before our next 1:1?","label":"action","speaker":"Rosa","owner":"Kenji","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}
+{"text":"Wow, okay, uh, that's exciting, thank you.","label":"info","speaker":"Kenji","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}
+{"text":"Mike told me you did great work on the queue migration, by the way.","label":"info","speaker":"Rosa","source":"hand:people-hiring:ph08","group":"hand:people-hiring:ph08"}

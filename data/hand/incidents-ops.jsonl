@@ -1,0 +1,92 @@
+{"text":"Okay, this is a P0, checkout is returning 500s for about a third of requests.","label":"info","speaker":"Sven","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Who's incident commander?","label":"question","speaker":"Sven","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"I'll take IC.","label":"action","speaker":"Fatima","owner":"Fatima","prev":"Who's incident commander?","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Kenji, roll back the 14:05 deploy right away.","label":"action","speaker":"Fatima","owner":"Kenji","due":"right away","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Um, the full deploy or just the payments service?","label":"question","speaker":"Kenji","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Just payments, the rest looks healthy.","label":"info","speaker":"Fatima","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Rollback started, should take about four minutes.","label":"info","speaker":"Kenji","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Leila, can you post a status page update saying we're investigating?","label":"action","speaker":"Fatima","owner":"Leila","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Posted, and I pinned it in the support channel too.","label":"info","speaker":"Leila","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Error rate is dropping, uh, we're at two percent now.","label":"info","speaker":"Kenji","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Are we seeing any failed payments that need refunds?","label":"question","speaker":"Fatima","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"A handful, maybe thirty, they show up as pending in Stripe.","label":"info","speaker":"Sven","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Sven, get me the list of those thirty asap so support can reach out.","label":"action","speaker":"Fatima","owner":"Sven","due":"asap","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Okay, I'm calling it mitigated.","label":"decision","speaker":"Fatima","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"We'll do the postmortem on Thursday, same room.","label":"action","speaker":"Fatima","owner":null,"due":"on Thursday","source":"hand:incidents-ops:i01","group":"hand:incidents-ops:i01"}
+{"text":"Handoff notes for the week, mostly quiet.","label":"info","speaker":"Dmitri","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"Two pages on Tuesday night, both the disk alert on db-replica-3.","label":"info","speaker":"Dmitri","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"I bumped the volume to two terabytes, it's been fine since.","label":"info","speaker":"Dmitri","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"Did you figure out why it filled up?","label":"question","speaker":"Yuki","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"Yeah, some long-running analytics query was writing temp files, I killed it.","label":"info","speaker":"Dmitri","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"Yuki, keep an eye on it, and if it pages again, escalate to the data team.","label":"action","speaker":"Dmitri","owner":"Yuki","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"Okay, I'll set a lower threshold alert so we catch it earlier.","label":"action","speaker":"Yuki","owner":"Yuki","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"The certificate for the status page expires in, um, eleven days.","label":"info","speaker":"Dmitri","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"Someone needs to renew that before it expires, it's not automated.","label":"action","speaker":"Dmitri","owner":null,"source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"I'll do the cert renewal Monday.","label":"action","speaker":"Yuki","owner":"Yuki","due":"Monday","prev":"Someone needs to renew that before it expires, it's not automated.","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"Is there anything flaky I should know about?","label":"question","speaker":"Yuki","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"The search indexer restarts itself sometimes, it's harmless.","label":"info","speaker":"Dmitri","source":"hand:incidents-ops:i02","group":"hand:incidents-ops:i02"}
+{"text":"This is the postmortem for the November 30 outage.","label":"info","speaker":"Ingrid","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"Root cause was an expired API key for the email provider.","label":"info","speaker":"Ingrid","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"Nobody owned the key, it was created by someone who left last year.","label":"info","speaker":"Ingrid","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"We should always store vendor keys in the secrets manager with an owner tag.","label":"info","speaker":"Omar","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"Decided: every vendor credential gets a named owner and an expiry alert.","label":"decision","speaker":"Ingrid","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"Omar, please audit all vendor keys and tag owners by end of month.","label":"action","speaker":"Ingrid","owner":"Omar","due":"by end of month","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"Okay, I'll start with email and payments.","label":"action","speaker":"Omar","owner":"Omar","prev":"Omar, please audit all vendor keys and tag owners by end of month.","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"How long were emails actually down?","label":"question","speaker":"Kwame","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"About five hours before anyone noticed, which is the real problem.","label":"info","speaker":"Ingrid","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"Kwame will add a synthetic check for outbound email within a week.","label":"action","speaker":"Ingrid","owner":"Kwame","due":"within a week","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"Honestly, yeah, we got lucky it was a Saturday.","label":"info","speaker":"Kwame","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"I'll publish the postmortem doc to the engineering wiki.","label":"action","speaker":"Ingrid","owner":"Ingrid","source":"hand:incidents-ops:i03","group":"hand:incidents-ops:i03"}
+{"text":"The CDN vendor is raising prices by twenty percent in March.","label":"info","speaker":"Tariq","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"Is that on the whole contract or just bandwidth?","label":"question","speaker":"Hana","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"Bandwidth only, the base fee stays the same.","label":"info","speaker":"Tariq","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"We'd maybe save money moving static assets to S3 plus CloudFront, but it's a big project.","label":"info","speaker":"Hana","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"We'll stay with the current CDN through the end of the contract.","label":"decision","speaker":"Tariq","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"Hana, can you scope the CloudFront move for Q2?","label":"action","speaker":"Tariq","owner":"Hana","due":"for Q2","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"And I'll ask the vendor about a multi-year discount.","label":"action","speaker":"Tariq","owner":"Tariq","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"When does the contract actually end?","label":"question","speaker":"Hana","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"September, so, uh, we have time.","label":"info","speaker":"Tariq","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"Last time we negotiated they gave us ten percent for a two-year term.","label":"info","speaker":"Hana","source":"hand:incidents-ops:i04","group":"hand:incidents-ops:i04"}
+{"text":"heads up, critical CVE in the image library we use","label":"info","speaker":"Kenji","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"are we actually exploitable or is it theoretical?","label":"question","speaker":"Rosa","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"we pass user uploads straight to it, so yeah, exploitable","label":"info","speaker":"Kenji","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"ok patch it today, this is a blocker for everything else","label":"action","speaker":"Rosa","owner":"Kenji","due":"today","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"on it, PR in 30 min","label":"action","speaker":"Kenji","owner":"Kenji","prev":"ok patch it today, this is a blocker for everything else","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"@Matteo can you review Kenji's PR as soon as it's up","label":"action","speaker":"Rosa","owner":"Matteo","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"sure, ping me","label":"action","speaker":"Matteo","owner":"Matteo","prev":"@Matteo can you review Kenji's PR as soon as it's up","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"do we need to notify customers?","label":"question","speaker":"Rosa","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"no evidence of exploitation in the logs so far","label":"info","speaker":"Kenji","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"then no customer notice, but we document it in the security log","label":"action","speaker":"Rosa","owner":null,"source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"thanks all, good catch Kenji","label":"info","speaker":"Rosa","source":"hand:incidents-ops:i05","group":"hand:incidents-ops:i05"}
+{"text":"Ops weekly, starting with capacity.","label":"info","speaker":"Olu","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"Database CPU peaked at eighty-five percent during the Monday import.","label":"info","speaker":"Olu","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"Is that the new customer import or the usual batch?","label":"question","speaker":"Sanjay","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"New customer, they had something like four million rows.","label":"info","speaker":"Olu","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"We could throttle large imports, but customers hate waiting.","label":"info","speaker":"Sanjay","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"Let's throttle imports over a million rows, it's not worth risking the database.","label":"decision","speaker":"Olu","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"Sanjay, put the import throttle in next sprint.","label":"action","speaker":"Olu","owner":"Sanjay","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"What limit do you want, rows per second?","label":"question","speaker":"Sanjay","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"Start with fifty thousand per minute and we'll tune it.","label":"info","speaker":"Olu","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"Backups are fine, last restore test passed on the 2nd.","label":"info","speaker":"Ewa","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"I'll schedule the next restore drill by the 15th.","label":"action","speaker":"Ewa","owner":"Ewa","due":"by the 15th","source":"hand:incidents-ops:i06","group":"hand:incidents-ops:i06"}
+{"text":"So, uh, I got paged at like three a.m. for the queue backlog.","label":"info","speaker":"Femi","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"By the time I looked it had already started draining on its own.","label":"info","speaker":"Femi","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"Do we know what caused the spike?","label":"question","speaker":"Grace","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"I think it was the marketing email blast, it triggered a ton of signups at once.","label":"info","speaker":"Femi","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"Yeah, they sent it to the whole list, not the segment.","label":"info","speaker":"Grace","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"I'll, um, I'll talk to marketing tomorrow about giving us a heads up before big sends.","label":"action","speaker":"Grace","owner":"Grace","due":"tomorrow","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"We should probably autoscale the workers on queue depth, not CPU.","label":"action","speaker":"Femi","owner":null,"source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"Is that a big change in the Helm chart?","label":"question","speaker":"Grace","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"Not really, the metric already exists.","label":"info","speaker":"Femi","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"I'll put up the autoscaling PR before Friday.","label":"action","speaker":"Femi","owner":"Femi","due":"before Friday","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"Thanks for handling it, three a.m. pages are the worst.","label":"info","speaker":"Grace","source":"hand:incidents-ops:i07","group":"hand:incidents-ops:i07"}
+{"text":"The DNS migration to Route 53 is about half done.","label":"info","speaker":"Wei","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"All the internal zones moved last week without any issues.","label":"info","speaker":"Wei","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"What's left, just the customer-facing domains?","label":"question","speaker":"Arjun","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"Those plus the mail records, which are the scary part.","label":"info","speaker":"Wei","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"Let me check the SPF and DKIM records against the old provider first.","label":"action","speaker":"Arjun","owner":"Arjun","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"We'll do the customer domains on a Saturday morning, low traffic.","label":"decision","speaker":"Wei","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"I'll lower the TTLs to five minutes next week so we can roll back quickly.","label":"action","speaker":"Wei","owner":"Wei","due":"next week","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"Good call, last time the TTL was a full day and rollback was painful.","label":"info","speaker":"Arjun","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"Uh, is the urgent ticket about the stale MX record still open?","label":"question","speaker":"Arjun","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}
+{"text":"Closed it this morning, it was a typo in the old zone file.","label":"info","speaker":"Wei","source":"hand:incidents-ops:i08","group":"hand:incidents-ops:i08"}

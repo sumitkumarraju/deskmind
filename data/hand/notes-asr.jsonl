@@ -1,0 +1,97 @@
+{"text":"Weekly sync, Dec 9","label":"info","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"Attendees: Priya, Tomas, Aisha, Kenji","label":"info","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"Next steps:","label":"info","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"- Priya to finish webhook retries, Friday","label":"action","owner":"Priya","due":"Friday","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"- Tomas: fix flaky checkout test + add regression test","label":"action","owner":"Tomas","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"- checkout test root cause was a timezone bug in the fixture","label":"info","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"- Decision: keep nightly staging resets","label":"decision","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"- TODO: post in #eng before each staging reset","label":"action","owner":null,"source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"- Open question: who owns the finance schema now?","label":"question","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"@Kenji write staging reset runbook by next Tuesday","label":"action","owner":"Kenji","due":"by next Tuesday","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"- onboarding email redesign ~60% done","label":"info","source":"hand:notes-asr:n01","group":"hand:notes-asr:n01"}
+{"text":"Call w/ Northwind, 12/11","label":"info","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"Context: scheduled exports failing since Tue","label":"info","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"- Manual exports working fine","label":"info","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"AI: Kenji - root cause on export timeouts","label":"action","owner":"Kenji","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"AI: Nadia - send manual exports daily until fixed","label":"action","owner":"Nadia","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"AI: Rahul - call admin w/ workaround EOD","label":"action","owner":"Rahul","due":"EOD","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"Agreed: no credit unless outage > 72h","label":"decision","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"Q: do they need the data for board mtg Thu?","label":"question","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"- yes, board meeting Thursday","label":"info","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"Notes taken by Nadia","label":"info","source":"hand:notes-asr:n02","group":"hand:notes-asr:n02"}
+{"text":"Q1 planning notes","label":"info","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"- churn at 4.1 target is under 3","label":"info","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"- no new pricing tiers this quarter","label":"decision","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"- Sanjay churn breakdown by plan, end of month","label":"action","owner":"Sanjay","due":"end of month","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"- Noor restart winback campaign 2027-01-15","label":"action","owner":"Noor","due":"2027-01-15","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"- annuals sticky, monthly is the problem","label":"info","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"- do we need legal review again for winback?","label":"question","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"Action: Amara to share Q1 OKR draft w/ leadership Jan 12","label":"action","owner":"Amara","due":"Jan 12","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"Parking lot","label":"info","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"- partner program, revisit later","label":"info","source":"hand:notes-asr:n03","group":"hand:notes-asr:n03"}
+{"text":"Retro - sprint 42","label":"info","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"What went well","label":"info","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"- zero rollbacks","label":"info","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"- pairing on migration","label":"info","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"What didn't","label":"info","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"- standups too long (25 min)","label":"info","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"- standup capped at 15 min starting next sprint","label":"decision","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"TODO Alex: timer bot in standup channel","label":"action","owner":"Alex","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"TODO Aisha: talk to support about rotation","label":"action","owner":"Aisha","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"Next steps: @Diego to merge SSO tickets, @Leila link March ticket","label":"action","owner":"Diego","source":"hand:notes-asr:n04","group":"hand:notes-asr:n04"}
+{"text":"okay so yesterday i mostly worked on the billing export thing","label":"info","speaker":"Hana","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"ill have the pr up today hopefully before lunch","label":"action","speaker":"Hana","owner":"Hana","due":"today","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"did you end up talking to sanjay about the schema","label":"question","speaker":"Wei","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"yeah he said its going to change one more time in january","label":"info","speaker":"Hana","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"can you add that to the ticket so we dont forget","label":"action","speaker":"Wei","owner":"Hana","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"um i dont have much i was in meetings most of the day","label":"info","speaker":"Dmitri","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"ill finish the runbook section tomorrow","label":"action","speaker":"Dmitri","owner":"Dmitri","due":"tomorrow","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"okay we decided to drop the contract tests for now","label":"decision","speaker":"Wei","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"thats it thanks everyone","label":"info","speaker":"Wei","source":"hand:notes-asr:a01","group":"hand:notes-asr:a01"}
+{"text":"so the main thing they care about is that nothing leaves the laptop","label":"info","speaker":"Liz","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"do they have a budget for this year or is it next year","label":"question","speaker":"Marco","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"next year but they want to start the pilot in january","label":"info","speaker":"Liz","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"liz can you send them the pilot agreement","label":"action","speaker":"Marco","owner":"Liz","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"yeah ill send it tomorrow morning","label":"action","speaker":"Liz","owner":"Liz","due":"tomorrow","prev":"liz can you send them the pilot agreement","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"i think the champion there is really good she gets it","label":"info","speaker":"Marco","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"and ill set up the security review call by friday","label":"action","speaker":"Marco","owner":"Marco","due":"by friday","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"should we offer them the annual discount up front","label":"question","speaker":"Liz","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"no lets keep the discount for the negotiation","label":"decision","speaker":"Marco","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"okay makes sense","label":"info","speaker":"Liz","source":"hand:notes-asr:a02","group":"hand:notes-asr:a02"}
+{"text":"uh so the alerts started firing around two fifteen","label":"info","speaker":"Fatima","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"and by two thirty the api was basically down","label":"info","speaker":"Fatima","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"was it the deploy or the database","label":"question","speaker":"Kenji","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"database the connection pool was maxed out","label":"info","speaker":"Fatima","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"kenji restart the workers right now","label":"action","speaker":"Fatima","owner":"Kenji","due":"right now","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"okay doing it","label":"action","speaker":"Kenji","owner":"Kenji","prev":"kenji restart the workers right now","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"workers are back error rate is going down","label":"info","speaker":"Kenji","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"we need to raise the pool size asap this is going to happen again","label":"action","speaker":"Fatima","owner":null,"due":"asap","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"who wants to write the postmortem","label":"question","speaker":"Sven","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"leave that with me ill have it by thursday","label":"action","speaker":"Fatima","owner":"Fatima","due":"by thursday","prev":"who wants to write the postmortem","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"nice work everyone that was fast","label":"info","speaker":"Sven","source":"hand:notes-asr:a03","group":"hand:notes-asr:a03"}
+{"text":"so how did the interview go with the frontend candidate","label":"question","speaker":"Mike","source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"honestly pretty good she knew react really well","label":"info","speaker":"Ben","source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"her take home was a bit rough around the edges","label":"info","speaker":"Ben","source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"okay lets move her to the final round","label":"decision","speaker":"Mike","source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"ben can you schedule the final round for this week","label":"action","speaker":"Mike","owner":"Ben","due":"this week","source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"sure ill reach out to her today","label":"action","speaker":"Ben","owner":"Ben","due":"today","prev":"ben can you schedule the final round for this week","source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"we were burned last time by skipping the reference check","label":"info","speaker":"Mike","source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"lets make sure we do references before the offer this time","label":"action","speaker":"Mike","owner":null,"source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"yeah agreed","label":"info","speaker":"Ben","source":"hand:notes-asr:a04","group":"hand:notes-asr:a04"}
+{"text":"um okay the launch is still january fifteenth as far as i know","label":"info","speaker":"Rosa","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"is the blog post ready or not yet","label":"question","speaker":"Ben","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"its drafted i just need screenshots","label":"info","speaker":"Mei","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"camille send mei the screenshots when the copy is locked","label":"action","speaker":"Rosa","owner":"Camille","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"copy should be locked thursday","label":"info","speaker":"Camille","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"ill brief the sales team next week","label":"action","speaker":"Rosa","owner":"Rosa","due":"next week","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"were not telling customers until the security review is done","label":"decision","speaker":"Rosa","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"i mean we could do a teaser but its probably not worth it","label":"info","speaker":"Ben","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"uh did anyone loop in support on the launch date","label":"question","speaker":"Mei","source":"hand:notes-asr:a05","group":"hand:notes-asr:a05"}
+{"text":"right so the vendor call went okay i guess","label":"info","speaker":"Siobhan","source":"hand:notes-asr:a06","group":"hand:notes-asr:a06"}
+{"text":"they agreed to the sla changes but not the price","label":"info","speaker":"Siobhan","source":"hand:notes-asr:a06","group":"hand:notes-asr:a06"}
+{"text":"what did they come back with on price","label":"question","speaker":"Olu","source":"hand:notes-asr:a06","group":"hand:notes-asr:a06"}
+{"text":"five percent off instead of ten","label":"info","speaker":"Siobhan","source":"hand:notes-asr:a06","group":"hand:notes-asr:a06"}
+{"text":"fine we take the five percent and move on","label":"decision","speaker":"Olu","source":"hand:notes-asr:a06","group":"hand:notes-asr:a06"}
+{"text":"siobhan can you get the signed copy back to legal by the 5th","label":"action","speaker":"Olu","owner":"Siobhan","due":"by the 5th","source":"hand:notes-asr:a06","group":"hand:notes-asr:a06"}
+{"text":"yep ill send it over once they countersign","label":"action","speaker":"Siobhan","owner":"Siobhan","prev":"siobhan can you get the signed copy back to legal by the 5th","source":"hand:notes-asr:a06","group":"hand:notes-asr:a06"}
+{"text":"you know these renewals always drag on longer than you expect","label":"info","speaker":"Olu","source":"hand:notes-asr:a06","group":"hand:notes-asr:a06"}
