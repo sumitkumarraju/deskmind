@@ -225,6 +225,13 @@ test('findAllDues returns sorted non-overlapping matches', () => {
   assert.equal(findDue(text, W)?.iso, '2026-12-17');
 });
 
+test('tomorrow EOD is one phrase resolving to tomorrow', () => {
+  const all = findAllDues('due by tomorrow EOD', W);
+  assert.equal(all.length, 1);
+  assert.equal(all[0].phrase, 'due by tomorrow EOD');
+  assert.equal(all[0].iso, '2026-12-17');
+});
+
 test('invalid meeting date yields no matches', () => {
   assert.deepEqual(findAllDues('tomorrow', 'not-a-date'), []);
 });
@@ -244,3 +251,48 @@ test('200 KB adversarial input stays fast', () => {
     assert.ok(ms < 500, `took ${ms.toFixed(1)} ms for input starting ${JSON.stringify(s.slice(0, 20))}`);
   }
 });
+
+// One registered test per convention row and per guard, so a regression names the exact phrase.
+const TABLE: [string, string, string | null, DateLocale?][] = [
+  ['tonight', W, '2026-12-16'],
+  ['tomorrow', W, '2026-12-17'],
+  ['by Friday', W, '2026-12-18'],
+  ['by Friday', F, '2026-12-25'],
+  ['this Monday', W, '2026-12-21'],
+  ['next Friday', Mo, '2026-12-25'],
+  ['end of week', Su, '2026-12-25'],
+  ['end of next week', W, '2026-12-25'],
+  ['end of month', D31, '2026-12-31'],
+  ['end of quarter', W, '2026-12-31'],
+  ['Q1', W, '2027-03-31'],
+  ['in two weeks', W, '2026-12-30'],
+  ['within 5 days', W, '2026-12-21'],
+  ['by the 5th', W, '2027-01-05'],
+  ['by the 30th', J31, '2027-02-28'],
+  ['the 5th of January', W, '2027-01-05'],
+  ['Dec 3', W, '2027-12-03'],
+  ['1/5', W, '2027-01-05', 'en-US'],
+  ['1/5', W, '2027-05-01', 'en-GB'],
+  ['1/5/27', W, '2027-01-05'],
+  ['Feb 29', F28, null],
+  ['last Monday', W, null],
+  ['yesterday', W, null],
+  ['two days ago', W, null],
+  ['since Friday', W, null],
+  ['we shipped it on Monday', W, null],
+  ['24/7', W, null],
+  ['50/50', W, null],
+  ['n/a', W, null],
+  ['1/2 of the budget', W, null],
+  ['and/or', W, null],
+  ['v1/2', W, null],
+  ['at 10:30', W, null],
+  ['3.30pm', W, null],
+  ['99% done', W, null],
+  ['5k users', W, null],
+];
+for (const [text, m, iso, locale] of TABLE) {
+  test(`table: ${JSON.stringify(text)} @ ${m}${locale ? ` ${locale}` : ''} -> ${iso}`, () => {
+    assert.equal(due(text, m, locale), iso);
+  });
+}
