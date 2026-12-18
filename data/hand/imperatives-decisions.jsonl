@@ -1,0 +1,600 @@
+{"text":"Book the big conference room for the launch review.","label":"action","owner":null,"source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"Kenji: fix the broken redirect on the pricing page before the launch, it is sending people to a 404.","label":"action","owner":"Kenji","source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"Hana should send the press kit to the two journalists tomorrow.","label":"action","owner":"Hana","due":"tomorrow","source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"@Olu draft the launch tweet thread.","label":"action","owner":"Olu","source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"Launch date stays on the 14th.","label":"decision","source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"Final call: we launch without the referral widget.","label":"decision","source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"Priya booked the conference room last week.","label":"info","source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"The launch button is greyed out on the staging site.","label":"info","source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"Kenji fixed the redirect this morning, it was a typo in the config.","label":"info","source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"Ok so just push the announcement to the blog once legal signs off.","label":"action","owner":null,"source":"hand:imperatives-decisions:x01","group":"hand:imperatives-decisions:x01"}
+{"text":"Sven, can you rerun the nightly export and check the row counts?","label":"action","owner":"Sven","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"Update the support macros by Friday.","label":"action","owner":null,"due":"by Friday","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"Fatima needs to renew the SSL certificate before it lapses.","label":"action","owner":"Fatima","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"Wei: chase the vendor about the missing invoice, it has been three weeks.","label":"action","owner":"Wei","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"We're keeping the old export format for now.","label":"decision","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"Billing stays monthly, no annual plans this year.","label":"decision","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"Fatima renewed the certificate on Monday.","label":"info","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"The export job crashed twice over the weekend.","label":"info","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"Send a message is the first option in the menu.","label":"info","source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"Alright, rotate the API keys for the staging account.","label":"action","owner":null,"source":"hand:imperatives-decisions:x02","group":"hand:imperatives-decisions:x02"}
+{"text":"Dmitri has to sign the vendor contract this week.","label":"action","owner":"Dmitri","source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"@Lucía review the Spanish translation files.","label":"action","owner":"Lucía","source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"Schedule a call with the Globex team for next Tuesday.","label":"action","owner":null,"source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"Aisha, could you pull the churn numbers for November?","label":"action","owner":"Aisha","source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"Um, so just close the stale tickets in the support queue.","label":"action","owner":null,"source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"Going with Stripe for invoicing.","label":"decision","source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"Support hours stay nine to five.","label":"decision","source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"Dmitri signed the contract on Friday afternoon.","label":"info","source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"The schedule a call link on the site is broken.","label":"info","source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"You know, ship fast and fix later, that's the startup motto.","label":"info","source":"hand:imperatives-decisions:x03","group":"hand:imperatives-decisions:x03"}
+{"text":"Rahul is going to write the migration guide for the new API.","label":"action","owner":"Rahul","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"Merge the hotfix branch into main once CI is green.","label":"action","owner":null,"source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"Chloé: redo the hero illustration, the colours clash with the new palette.","label":"action","owner":"Chloé","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"Ines should finalize the speaker list by Thursday.","label":"action","owner":"Ines","due":"by Thursday","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"@Paulo set up the demo account for Initech.","label":"action","owner":"Paulo","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"The free trial stays at fourteen days.","label":"decision","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"We're sticking with the current logo.","label":"decision","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"Rahul wrote most of the migration guide already.","label":"info","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"Merge conflicts are the worst part of Fridays.","label":"info","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"Chloé redid the illustration twice before the review.","label":"info","source":"hand:imperatives-decisions:x04","group":"hand:imperatives-decisions:x04"}
+{"text":"Draft the agenda for the board meeting.","label":"action","owner":null,"source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"Arjun, please order the new laptops for the interns.","label":"action","owner":"Arjun","source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"Yuki needs to file the expense report for the Tokyo trip.","label":"action","owner":"Yuki","source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"Ben: call the landlord about the heating tomorrow.","label":"action","owner":"Ben","due":"tomorrow","source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"So yeah, just cancel the duplicate subscription.","label":"action","owner":null,"source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"Final call: no new features until the stability work is done.","label":"decision","source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"Interns get the same laptops as everyone else.","label":"decision","source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"Arjun ordered the laptops but they are backordered.","label":"info","source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"Draft mode is on by default for new posts.","label":"info","source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"The cancel button does nothing on Firefox.","label":"info","source":"hand:imperatives-decisions:x05","group":"hand:imperatives-decisions:x05"}
+{"text":"Siobhan is going to run the customer interviews next week.","label":"action","owner":"Siobhan","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"@Omar clean up the feature flags we no longer use.","label":"action","owner":"Omar","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"Test the checkout flow on a real phone before release.","label":"action","owner":null,"source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"Rosa, can you book flights for the Berlin offsite?","label":"action","owner":"Rosa","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"Tariq has to approve the budget for the new monitors.","label":"action","owner":"Tariq","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"Offsite stays in Berlin.","label":"decision","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"We are going with the cheaper monitors.","label":"decision","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"Siobhan ran six interviews in October.","label":"info","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"Test coverage dropped to sixty percent.","label":"info","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"Book now buttons convert better than learn more buttons, according to the article.","label":"info","source":"hand:imperatives-decisions:x06","group":"hand:imperatives-decisions:x06"}
+{"text":"Ewa: patch the login rate limiter, it is letting bots through.","label":"action","owner":"Ewa","source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"Matteo should update the onboarding docs by end of week.","label":"action","owner":"Matteo","due":"by end of week","source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"Ping the data team about the broken dashboard.","label":"action","owner":null,"source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"@Jonas write up the incident timeline.","label":"action","owner":"Jonas","source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"Okay so just restart the worker and watch the queue.","label":"action","owner":null,"source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"The incident review stays blameless, same as always.","label":"decision","source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"We're keeping the Tuesday release train.","label":"decision","source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"Ewa patched the rate limiter in the spring.","label":"info","source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"The dashboard has been broken since the database upgrade.","label":"info","source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"Restart fixes everything, as my old manager used to say.","label":"info","source":"hand:imperatives-decisions:x07","group":"hand:imperatives-decisions:x07"}
+{"text":"Camille, could you send the signed NDA back to legal?","label":"action","owner":"Camille","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"Sanjay needs to migrate the cron jobs to the new scheduler.","label":"action","owner":"Sanjay","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"Move the retro to Thursday afternoon.","label":"action","owner":null,"source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"Bea: archive the old Slack channels, there are hundreds of them.","label":"action","owner":"Bea","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"@Femi prepare the quarterly numbers for the investor update.","label":"action","owner":"Femi","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"The retro stays on Thursdays.","label":"decision","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"Going with the new scheduler for all cron jobs.","label":"decision","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"Sanjay migrated half the cron jobs before he left for vacation.","label":"info","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"The NDA template lives in the legal wiki.","label":"info","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"Archive is the folder where old projects go to die.","label":"info","source":"hand:imperatives-decisions:x08","group":"hand:imperatives-decisions:x08"}
+{"text":"Noor is going to set up the analytics events for the new signup flow.","label":"action","owner":"Noor","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"Fix the typo on the homepage by Monday.","label":"action","owner":null,"due":"by Monday","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"Lena should invite the new hires to the all-hands.","label":"action","owner":"Lena","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"Gavin, can you reach out to the Hooli procurement contact?","label":"action","owner":"Gavin","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"Yeah ok, just ship the patch tonight.","label":"action","owner":null,"source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"Pricing stays at $49 per seat.","label":"decision","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"We're keeping annual billing as the default option.","label":"decision","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"Noor set up analytics for the old flow last year.","label":"info","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"The homepage typo has been there for months and nobody noticed.","label":"info","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"Ship it is our team's favourite emoji.","label":"info","source":"hand:imperatives-decisions:x09","group":"hand:imperatives-decisions:x09"}
+{"text":"Petra: rebuild the search index, results are stale since Tuesday.","label":"action","owner":"Petra","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"@Sofia translate the release notes into Portuguese.","label":"action","owner":"Sofia","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"Anika has to present the roadmap to sales in two weeks.","label":"action","owner":"Anika","due":"in two weeks","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"Prepare a short demo for the Acme renewal call.","label":"action","owner":null,"source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"Rohan, please double-check the tax rates on the invoices.","label":"action","owner":"Rohan","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"Final call: the roadmap review moves to quarterly.","label":"decision","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"Tax handling stays with the finance team.","label":"decision","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"Petra rebuilt the index after the last outage.","label":"info","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"The demo environment is slow in the mornings.","label":"info","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"Double-check everything is printed on the poster in the kitchen.","label":"info","source":"hand:imperatives-decisions:x10","group":"hand:imperatives-decisions:x10"}
+{"text":"Emeka needs to write tests for the payment webhook.","label":"action","owner":"Emeka","source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"Book a table for the team dinner on Friday.","label":"action","owner":null,"source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"Astrid: follow up with the designer about the icon licences, they expire soon.","label":"action","owner":"Astrid","source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"@Hiroshi profile the dashboard queries.","label":"action","owner":"Hiroshi","source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"So um, just revert the last deploy and we'll look tomorrow.","label":"action","owner":null,"source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"The team dinner stays at the Italian place.","label":"decision","source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"Going with Postgres for the new reporting service.","label":"decision","source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"Emeka wrote tests for the old webhook in March.","label":"info","source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"The dashboard queries take about four seconds each.","label":"info","source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"Book clubs are big at our company.","label":"info","source":"hand:imperatives-decisions:x11","group":"hand:imperatives-decisions:x11"}
+{"text":"Ngozi, can you collect the feedback forms from the workshop?","label":"action","owner":"Ngozi","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"Bjorn is going to configure the new VPN for the remote team.","label":"action","owner":"Bjorn","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"Send the updated contract to Initech.","label":"action","owner":null,"source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"Carmen should publish the job posting on our careers page.","label":"action","owner":"Carmen","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"Farah: submit the grant application by the 20th.","label":"action","owner":"Farah","due":"by the 20th","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"VPN stays mandatory for anyone off the office network.","label":"decision","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"We're keeping the job posting internal for one more week.","label":"decision","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"Bjorn configured the VPN for the Lisbon office already.","label":"info","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"Send updated contract is a step in the sales checklist.","label":"info","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"Carmen published three job postings last month.","label":"info","source":"hand:imperatives-decisions:x12","group":"hand:imperatives-decisions:x12"}
+{"text":"@Luca refactor the pricing calculator.","label":"action","owner":"Luca","source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"Thandiwe needs to call the bank about the wire transfer.","label":"action","owner":"Thandiwe","source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"Check the backups actually restore before Monday.","label":"action","owner":null,"source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"Oskar: rename the staging buckets, the old names confuse everyone.","label":"action","owner":"Oskar","source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"Right, so just add a retry around the upload call.","label":"action","owner":null,"source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"The calculator stays server-side.","label":"decision","source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"Final call: we drop support for Internet Explorer.","label":"decision","source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"Luca refactored the calculator in the summer and broke rounding.","label":"info","source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"The bank called back yesterday.","label":"info","source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"Check out is two words when it's a verb, apparently.","label":"info","source":"hand:imperatives-decisions:x13","group":"hand:imperatives-decisions:x13"}
+{"text":"Mariam, could you write the FAQ for the price change?","label":"action","owner":"Mariam","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"Javier is going to benchmark the new image pipeline.","label":"action","owner":"Javier","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"Escalate the outage to the vendor's on-call team.","label":"action","owner":null,"source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"Ayesha should demo the new reports this Thursday.","label":"action","owner":"Ayesha","due":"this Thursday","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"@Kofi update the status page.","label":"action","owner":"Kofi","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"The price change goes live in January.","label":"decision","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"Going with the cheaper storage tier.","label":"decision","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"Javier benchmarked the old pipeline at forty images a second.","label":"info","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"The status page was updated an hour ago.","label":"info","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"Escalate is the button in the top right of the ticket view.","label":"info","source":"hand:imperatives-decisions:x14","group":"hand:imperatives-decisions:x14"}
+{"text":"Elif: reproduce the crash on Android 12, three customers reported it.","label":"action","owner":"Elif","source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Dev has to approve the vendor invoices before payroll runs.","label":"action","owner":"Dev","source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Turn off the old feature flag for search.","label":"action","owner":null,"source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Sakura, can you schedule interviews with the two finalists?","label":"action","owner":"Sakura","source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Oh and also just tidy up the README.","label":"action","owner":null,"source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"We're keeping both finalists in the process.","label":"decision","source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Android 11 stays supported until spring.","label":"decision","source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Elif reproduced the crash on an older phone.","label":"info","source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Turn off notifications if you want any peace at all.","label":"info","source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Dev approved last month's invoices late.","label":"info","source":"hand:imperatives-decisions:x15","group":"hand:imperatives-decisions:x15"}
+{"text":"Ravi is going to draft the new expense policy.","label":"action","owner":"Ravi","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"@Hamid set up the shared calendar for the support rota.","label":"action","owner":"Hamid","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"Finish the security questionnaire for Umbrella by end of month.","label":"action","owner":null,"due":"by end of month","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"Will needs to hand off the billing tickets before his leave.","label":"action","owner":"Will","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"Grace: order the swag for the conference, the shipping takes two weeks.","label":"action","owner":"Grace","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"The expense limit stays at $500 without approval.","label":"decision","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"Final call: conference booth is a go.","label":"decision","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"Ravi drafted the old policy in 2023.","label":"info","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"Finish strong is the theme of this quarter.","label":"info","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"The swag from last year is still in the cupboard.","label":"info","source":"hand:imperatives-decisions:x16","group":"hand:imperatives-decisions:x16"}
+{"text":"Mei, please tag the release once the notes are merged.","label":"action","owner":"Mei","source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"Kwame should rotate the database passwords this week.","label":"action","owner":"Kwame","source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"Pull the logs for the failed jobs and attach them to the ticket.","label":"action","owner":null,"source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"Ingrid: renew the domain, it expires on the 3rd.","label":"action","owner":"Ingrid","source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"Ok, so someone has to chase the design review approvals.","label":"action","owner":null,"source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"Release cadence stays every two weeks.","label":"decision","source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"We're going with the managed database.","label":"decision","source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"Kwame rotated the passwords after the audit.","label":"info","source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"Pull requests need two approvals here.","label":"info","source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"The domain auto-renewed last year without anyone noticing.","label":"info","source":"hand:imperatives-decisions:x17","group":"hand:imperatives-decisions:x17"}
+{"text":"@Zoë proofread the newsletter before it goes out.","label":"action","owner":"Zoë","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"José is going to investigate the memory spike on the API servers.","label":"action","owner":"José","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"Invite the Globex champions to the beta.","label":"action","owner":null,"source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"Ahmed has to reconcile the October accounts.","label":"action","owner":"Ahmed","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"Diego, can you get me the slides by tomorrow?","label":"action","owner":"Diego","due":"by tomorrow","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"The beta stays invite-only.","label":"decision","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"Going with the October numbers as the baseline.","label":"decision","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"José investigated a similar spike in June.","label":"info","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"Invite only betas tend to get better feedback.","label":"info","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"The newsletter went out to four thousand people.","label":"info","source":"hand:imperatives-decisions:x18","group":"hand:imperatives-decisions:x18"}
+{"text":"Leila: cancel the unused design tool seats, we pay for twelve and use five.","label":"action","owner":"Leila","source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"Mike needs to book the movers for the office move.","label":"action","owner":"Mike","source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"Move the standup to ten for the rest of December.","label":"action","owner":null,"source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"@Liz write the customer story for the Wonka rollout.","label":"action","owner":"Liz","source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"I mean, just update the pricing table and we're done.","label":"action","owner":null,"source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"Standup stays at ten from now on.","label":"decision","source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"We're keeping the five design seats.","label":"decision","source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"Mike booked movers for the last office move too.","label":"info","source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"Move fast and break things was a Facebook motto.","label":"info","source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"Liz wrote three customer stories this year.","label":"info","source":"hand:imperatives-decisions:x19","group":"hand:imperatives-decisions:x19"}
+{"text":"Alex, can you check whether the refund went through?","label":"action","owner":"Alex","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"Diego is going to label the support tickets from the last week.","label":"action","owner":"Diego","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"Write the changelog for version 4.2.","label":"action","owner":null,"source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"Nadia should confirm the catering numbers with the venue.","label":"action","owner":"Nadia","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"Arjun: hotfix the timezone bug, it is breaking reminders for Australia.","label":"action","owner":"Arjun","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"Version 4.2 ships without dark mode.","label":"decision","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"Final call: catering is vegetarian only.","label":"decision","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"Alex checked the refund and it was pending.","label":"info","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"Write once, run anywhere never really worked.","label":"info","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"The timezone bug only shows up after midnight UTC.","label":"info","source":"hand:imperatives-decisions:x20","group":"hand:imperatives-decisions:x20"}
+{"text":"@Mateus draft the partner agreement for Vandelay.","label":"action","owner":"Mateus","source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"Amara has to review the security exceptions before the audit.","label":"action","owner":"Amara","source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"Confirm the hotel block for the sales kickoff.","label":"action","owner":null,"source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"Priya, could you share the hiring scorecard with the panel?","label":"action","owner":"Priya","source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"Okay just add the new hires to the payroll export.","label":"action","owner":null,"source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"The audit stays in February.","label":"decision","source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"We're going with the Lisbon hotel.","label":"decision","source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"Amara reviewed the exceptions last quarter.","label":"info","source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"Confirm your email is the subject line of the signup message.","label":"info","source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"The hiring scorecard has six categories.","label":"info","source":"hand:imperatives-decisions:x21","group":"hand:imperatives-decisions:x21"}
+{"text":"Tomas: migrate the remaining customers to the new billing system, the old one goes away in March.","label":"action","owner":"Tomas","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"Marco is going to plan the holiday coverage rota.","label":"action","owner":"Marco","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"Clean up the unused S3 buckets.","label":"action","owner":null,"source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"Priya needs to send the offer letter by next Monday.","label":"action","owner":"Priya","due":"by next Monday","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"@Amara record the onboarding walkthrough video.","label":"action","owner":"Amara","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"Old billing stays read-only after March.","label":"decision","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"Going with a two-week holiday freeze.","label":"decision","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"Tomas migrated the first batch of customers smoothly.","label":"info","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"Clean desk policy applies to everyone in the office.","label":"info","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"The contractor agreement was updated in the spring.","label":"info","source":"hand:imperatives-decisions:x22","group":"hand:imperatives-decisions:x22"}
+{"text":"Marco, can you run the soak test against the new cluster?","label":"action","owner":"Marco","source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"Tomas should write the runbook for the new alerting setup.","label":"action","owner":"Tomas","source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"Deploy the fix to the EU region first.","label":"action","owner":null,"source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"Amara: reply to the Tyrell support thread, they have been waiting two days.","label":"action","owner":"Amara","source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"So, um, just disable the flaky test for now.","label":"action","owner":null,"source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"EU stays the first region for every rollout.","label":"decision","source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"We're keeping the flaky test disabled until the rewrite.","label":"decision","source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"Marco ran a soak test in November and it held up.","label":"info","source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"Deploy Friday is a running joke on this team.","label":"info","source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"The Tyrell thread is about a billing question.","label":"info","source":"hand:imperatives-decisions:x23","group":"hand:imperatives-decisions:x23"}
+{"text":"@Priya prepare the onboarding checklist for the two new engineers.","label":"action","owner":"Priya","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Marco has to approve the final budget.","label":"action","owner":"Marco","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Email the attendees the parking instructions.","label":"action","owner":null,"source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Tomas, please upgrade the Node version on the build servers.","label":"action","owner":"Tomas","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Amara is going to circulate the meeting minutes by end of day.","label":"action","owner":"Amara","due":"by end of day","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Budget stays flat for next year.","label":"decision","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Final call: Node 22 everywhere.","label":"decision","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Priya prepared the checklist for the previous hire.","label":"info","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Email is still the main way customers reach us.","label":"info","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"The build servers run an old Node version.","label":"info","source":"hand:imperatives-decisions:x24","group":"hand:imperatives-decisions:x24"}
+{"text":"Kenji: investigate why signups dropped on Tuesday, marketing is asking.","label":"action","owner":"Kenji","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"@Hana compile the survey responses into one sheet.","label":"action","owner":"Hana","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"Reserve the training room for the new-hire session.","label":"action","owner":null,"source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"Olu needs to update the pricing FAQ after the change.","label":"action","owner":"Olu","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"Fatima, can you loop in legal on the data request?","label":"action","owner":"Fatima","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"We're keeping the survey anonymous.","label":"decision","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"Training stays in person.","label":"decision","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"Signups dropped because of the holiday, most likely.","label":"info","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"Reserve the right to change your mind, as my coach used to say.","label":"info","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"Hana compiled last year's responses in a single afternoon.","label":"info","source":"hand:imperatives-decisions:x25","group":"hand:imperatives-decisions:x25"}
+{"text":"Sven is going to triage the new bug reports from the beta.","label":"action","owner":"Sven","source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"Bump the SDK version in the mobile app.","label":"action","owner":null,"source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"Wei should finish the accessibility audit next week.","label":"action","owner":"Wei","due":"next week","source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"@Dmitri reset the demo data before the sales call.","label":"action","owner":"Dmitri","source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"Alright, so just push the config change and monitor it.","label":"action","owner":null,"source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"The SDK stays pinned to version 3.","label":"decision","source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"Going with a monthly accessibility review.","label":"decision","source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"Sven triaged forty bug reports yesterday.","label":"info","source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"Bump stock is what forum people say when nobody answers.","label":"info","source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"The demo data was reset two days ago.","label":"info","source":"hand:imperatives-decisions:x26","group":"hand:imperatives-decisions:x26"}
+{"text":"Lucía: email the customer success team about the outage, they keep getting tickets.","label":"action","owner":"Lucía","source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"Aisha has to collect the signed consent forms.","label":"action","owner":"Aisha","source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"Organize the files in the shared design folder.","label":"action","owner":null,"source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"Rahul, could you estimate the effort for the SSO work?","label":"action","owner":"Rahul","source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"Uh, just log a ticket for the broken image upload.","label":"action","owner":null,"source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"Design files stay in the shared folder, not on laptops.","label":"decision","source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"We're going with SAML for SSO.","label":"decision","source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"Rahul estimated the SSO work at three weeks last time.","label":"info","source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"Organize your inbox is one of those productivity tips nobody follows.","label":"info","source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"The image upload broke after the CDN switch.","label":"info","source":"hand:imperatives-decisions:x27","group":"hand:imperatives-decisions:x27"}
+{"text":"@Chloé update the brand guidelines with the new colours.","label":"action","owner":"Chloé","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Ines is going to interview the candidates for the support role.","label":"action","owner":"Ines","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Add the new region to the status page.","label":"action","owner":null,"source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Paulo needs to ask finance about the travel budget.","label":"action","owner":"Paulo","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Omar: rewrite the empty states, the copy is confusing users.","label":"action","owner":"Omar","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"The brand colours stay as they are.","label":"decision","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Final call: support role is remote-friendly.","label":"decision","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Ines interviewed five candidates last week.","label":"info","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Add salt to taste and simmer for twenty minutes.","label":"info","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Paulo asked finance about this last quarter.","label":"info","source":"hand:imperatives-decisions:x28","group":"hand:imperatives-decisions:x28"}
+{"text":"Yuki, can you spin up a sandbox for the partner?","label":"action","owner":"Yuki","source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Ben should audit the admin permissions.","label":"action","owner":"Ben","source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Remove the deprecated endpoints from the API docs.","label":"action","owner":null,"source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Arjun: verify the DNS records for the new domain, email is bouncing.","label":"action","owner":"Arjun","source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Yep, so just merge it and we'll test on staging.","label":"action","owner":null,"source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Admin permissions stay limited to three people.","label":"decision","source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"We're keeping the deprecated endpoints alive until June.","label":"decision","source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Yuki built a sandbox for the previous partner too.","label":"info","source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Remove before flight is printed on the tags.","label":"info","source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Email has been bouncing since the migration.","label":"info","source":"hand:imperatives-decisions:x29","group":"hand:imperatives-decisions:x29"}
+{"text":"Siobhan is going to coordinate the volunteer day.","label":"action","owner":"Siobhan","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"@Rosa fix the broken links in the help center.","label":"action","owner":"Rosa","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Send the invoice reminder to the overdue accounts.","label":"action","owner":null,"source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Tariq has to finish the data retention policy.","label":"action","owner":"Tariq","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Ewa: renew the office lease by the 15th, the property manager is waiting on us.","label":"action","owner":"Ewa","due":"by the 15th","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Volunteer day stays in April.","label":"decision","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Going with a twelve-month retention window.","label":"decision","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Rosa fixed most of the links already.","label":"info","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Send in the clowns is my favourite song.","label":"info","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Tariq finished a draft of the policy on Tuesday.","label":"info","source":"hand:imperatives-decisions:x30","group":"hand:imperatives-decisions:x30"}
+{"text":"Reserve the rooftop for the end-of-year party.","label":"action","owner":null,"source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"Order more badges for the front desk.","label":"action","owner":null,"source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"Kenji, call the printer and confirm the poster sizes.","label":"action","owner":"Kenji","source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"Yeah, so just book the shuttle for the airport pickups.","label":"action","owner":null,"source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"Let's keep the party on a Thursday.","label":"decision","source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"The guest list stays at sixty people.","label":"decision","source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"We go with the taco truck again.","label":"decision","source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"Hmm, that matches what the venue told us in October.","label":"info","source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"Kenji: the printer is closed until Monday anyway.","label":"info","source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"On the badges, we ran out during the last event and nobody noticed until noon.","label":"info","source":"hand:imperatives-decisions:x31","group":"hand:imperatives-decisions:x31"}
+{"text":"Renew the Figma licences before they lapse.","label":"action","owner":null,"source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"Write a short note to the board about the delay.","label":"action","owner":null,"source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"@Aisha pull the usage numbers for the renewal deck.","label":"action","owner":"Aisha","source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"So just tell the client we need one more week.","label":"action","owner":null,"source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"Let's leave the renewal price where it is.","label":"decision","source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"The client portal goes behind SSO.","label":"decision","source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"Weekly reports stay on Mondays.","label":"decision","source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"Aisha: the usage numbers are in the shared dashboard already.","label":"info","source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"Hmm, that would explain why the numbers looked low in November.","label":"info","source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"On the renewal, they told us last year they were happy with the price.","label":"info","source":"hand:imperatives-decisions:x32","group":"hand:imperatives-decisions:x32"}
+{"text":"Book the photographer for the team headshots.","label":"action","owner":null,"source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"Fix the footer links before we send the newsletter.","label":"action","owner":null,"source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"Olu should email the speakers their time slots.","label":"action","owner":"Olu","source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"Okay, just print the name cards for the panel.","label":"action","owner":null,"source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"Let's stick with one photographer for both days.","label":"decision","source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"The panel stays at four speakers.","label":"decision","source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"Headshots go on the website, not in the deck.","label":"decision","source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"Olu: the speakers already have their slots from last week.","label":"info","source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"The footer links point at the old domain.","label":"info","source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"On the panel, two of the speakers know each other from university.","label":"info","source":"hand:imperatives-decisions:x33","group":"hand:imperatives-decisions:x33"}
+{"text":"Set up a shared inbox for the partnerships team.","label":"action","owner":null,"source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Clear the old test data out of the staging database.","label":"action","owner":null,"source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Fatima, draft a reply to the auditor's questions.","label":"action","owner":"Fatima","source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Uh, just forward the auditor's email to finance.","label":"action","owner":null,"source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Let's keep the auditor on the same scope as last year.","label":"decision","source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"The partnerships inbox stays separate from support.","label":"decision","source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Test data gets wiped every Sunday night.","label":"decision","source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Fatima: the auditor replied while we were in the meeting.","label":"info","source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Hmm, the audit last year had a similar timeline.","label":"info","source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Clear communication is the top value on our careers page.","label":"info","source":"hand:imperatives-decisions:x34","group":"hand:imperatives-decisions:x34"}
+{"text":"Order a replacement monitor for Sven's desk.","label":"action","owner":null,"source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"Ask procurement for the updated vendor list.","label":"action","owner":null,"source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"@Wei book the venue for the hackathon.","label":"action","owner":"Wei","source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"Right then, just grab the keys from reception and lock up.","label":"action","owner":null,"source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"Let's keep the hackathon to one day.","label":"decision","source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"The prize money stays at five hundred dollars.","label":"decision","source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"Procurement owns the vendor list from now on.","label":"decision","source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"Wei: the venue holds about eighty people.","label":"info","source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"Order of operations matters in spreadsheets too.","label":"info","source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"On the hackathon, last year's winner built a coffee bot.","label":"info","source":"hand:imperatives-decisions:x35","group":"hand:imperatives-decisions:x35"}
+{"text":"Rerun the failed payroll job.","label":"action","owner":null,"source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Turn the old marketing site off at the end of the month.","label":"action","owner":null,"source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Dmitri: write the release checklist for the mobile apps.","label":"action","owner":"Dmitri","source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Hmm ok, just pin the dependency and move on.","label":"action","owner":null,"source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Let's keep the old marketing site redirecting for a year.","label":"decision","source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Mobile releases go out on Wednesdays.","label":"decision","source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Payroll stays with the current provider.","label":"decision","source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Dmitri: the payroll job failed because the bank file was late.","label":"info","source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Hmm, that's the same error we saw back in the spring.","label":"info","source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Pin the tail on the donkey was a party game at my cousin's wedding.","label":"info","source":"hand:imperatives-decisions:x36","group":"hand:imperatives-decisions:x36"}
+{"text":"Collect the laptops from the people who left.","label":"action","owner":null,"source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Prepare the tax documents for the accountant.","label":"action","owner":null,"source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Lucía, set up the onboarding sessions for January.","label":"action","owner":"Lucía","source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Ok so first, just wipe the returned laptops.","label":"action","owner":null,"source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Let's keep the accountant we have.","label":"decision","source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Returned laptops go to the intern pool.","label":"decision","source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Onboarding stays remote for the first week.","label":"decision","source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Lucía: the January sessions are mostly full.","label":"info","source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Prepare to be amazed is written on the old demo slide.","label":"info","source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"On the laptops, three of them still have the old OS.","label":"info","source":"hand:imperatives-decisions:x37","group":"hand:imperatives-decisions:x37"}
+{"text":"Draft a reply to the angry customer from Globex.","label":"action","owner":null,"source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"Call the insurance company about the claim.","label":"action","owner":null,"source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"@Rahul migrate the wiki to the new tool.","label":"action","owner":"Rahul","source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"So yeah, just mute the noisy alert until Monday.","label":"action","owner":null,"source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"Let's keep the wiki read-only during the move.","label":"decision","source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"Customer replies go through the support lead.","label":"decision","source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"The noisy alert stays muted until the fix lands.","label":"decision","source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"Rahul: the wiki has about two thousand pages.","label":"info","source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"Hmm, that would explain the timeouts on Friday.","label":"info","source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"Call me Ishmael is the first line of the book.","label":"info","source":"hand:imperatives-decisions:x38","group":"hand:imperatives-decisions:x38"}
+{"text":"Archive last year's project boards.","label":"action","owner":null,"source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"Send the vendor our updated security policy.","label":"action","owner":null,"source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"Chloé should mock up the new settings screen.","label":"action","owner":"Chloé","source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"Alright, just swap the hero image and redeploy.","label":"action","owner":null,"source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"Let's keep the settings screen as one page.","label":"decision","source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"Project boards get archived every January.","label":"decision","source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"The hero image stays the photo of the team.","label":"decision","source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"Chloé: the settings mockups are in the design file already.","label":"info","source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"Send it is a climbing term for finishing a route.","label":"info","source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"On the settings screen, users mostly change their password and nothing else.","label":"info","source":"hand:imperatives-decisions:x39","group":"hand:imperatives-decisions:x39"}
+{"text":"Plan the agenda for the January kickoff.","label":"action","owner":null,"source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Get quotes from three caterers for the kickoff.","label":"action","owner":null,"source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Ines, can you write the welcome email for the kickoff?","label":"action","owner":"Ines","source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Um, just put the kickoff on everyone's calendar.","label":"action","owner":null,"source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Let's keep the kickoff to a half day.","label":"decision","source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Kickoff is in the Lisbon office.","label":"decision","source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Everyone travels on the Monday, nobody flies Sunday.","label":"decision","source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Ines: the welcome email from last year is a good starting point.","label":"info","source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Plan for the worst, hope for the best, as my dad says.","label":"info","source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"On the caterers, the one we used before has closed.","label":"info","source":"hand:imperatives-decisions:x40","group":"hand:imperatives-decisions:x40"}
+{"text":"Upgrade the billing library before the API change.","label":"action","owner":null,"source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"Remind the team to submit their timesheets.","label":"action","owner":null,"source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"@Paulo test the new invoice template with real data.","label":"action","owner":"Paulo","source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"Ok, just roll back the change and we'll regroup.","label":"action","owner":null,"source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"Let's keep the old invoice template as a fallback.","label":"decision","source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"Timesheets are due every Friday.","label":"decision","source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"The billing library goes to version 5.","label":"decision","source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"Paulo: the invoice template breaks on long company names.","label":"info","source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"Hmm, that's weird, the tests passed locally.","label":"info","source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"Remind me never to fly through that airport again.","label":"info","source":"hand:imperatives-decisions:x41","group":"hand:imperatives-decisions:x41"}
+{"text":"Move the design review to the bigger room.","label":"action","owner":null,"source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"Open a ticket with the hosting provider about the outage.","label":"action","owner":null,"source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"Omar, write a script to clean up the orphaned files.","label":"action","owner":"Omar","source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"Yep, just kill the stuck job and rerun it.","label":"action","owner":null,"source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"Let's keep the design review weekly.","label":"decision","source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"Orphaned files get deleted after thirty days.","label":"decision","source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"We stay on the current hosting plan.","label":"decision","source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"Omar: the orphaned files take up about two terabytes.","label":"info","source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"Open source is how most of us learned to code.","label":"info","source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"On the outage, the provider says it was a power issue.","label":"info","source":"hand:imperatives-decisions:x42","group":"hand:imperatives-decisions:x42"}
+{"text":"Write down the steps to reproduce the bug.","label":"action","owner":null,"source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"Ship the dark mode toggle behind a flag.","label":"action","owner":null,"source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"Yuki needs to translate the app store listing into Japanese.","label":"action","owner":"Yuki","source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"So just stash your changes and pull main.","label":"action","owner":null,"source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"Let's keep dark mode behind the flag until January.","label":"decision","source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"The app store listing stays English-first.","label":"decision","source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"We go with weekly mobile builds.","label":"decision","source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"Yuki: the Japanese listing is already half done.","label":"info","source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"Ship of Theseus is a fun thought experiment.","label":"info","source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"Hmm, that's close to what the beta testers said.","label":"info","source":"hand:imperatives-decisions:x43","group":"hand:imperatives-decisions:x43"}
+{"text":"Sign up for the AWS summit before tickets run out.","label":"action","owner":null,"source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"Check the contract for an auto-renewal clause.","label":"action","owner":null,"source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"@Ben update the travel policy with the new per diem.","label":"action","owner":"Ben","source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"Okay so just cc legal on the reply.","label":"action","owner":null,"source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"Let's keep the per diem the same for Europe.","label":"decision","source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"Travel stays economy for flights under six hours.","label":"decision","source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"Legal gets copied on every contract email.","label":"decision","source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"Ben: the per diem changed in October.","label":"info","source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"Check mate in three moves, that was a good game.","label":"info","source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"On the contract, it renews every year unless we cancel.","label":"info","source":"hand:imperatives-decisions:x44","group":"hand:imperatives-decisions:x44"}
+{"text":"Write up the decision on the database choice.","label":"action","owner":null,"source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Grab the latest numbers from the finance dashboard.","label":"action","owner":null,"source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Arjun, set up alerts for the payment failures.","label":"action","owner":"Arjun","source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Right, just ping me when the build is green.","label":"action","owner":null,"source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Let's keep the alerts in the on-call channel.","label":"decision","source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Payment failures page the on-call engineer.","label":"decision","source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Finance numbers come from the dashboard, not spreadsheets.","label":"decision","source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Arjun: the alerts fired twice last night.","label":"info","source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Grab and go lunches are on the second floor.","label":"info","source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Hmm, that's the third payment failure this week.","label":"info","source":"hand:imperatives-decisions:x45","group":"hand:imperatives-decisions:x45"}
+{"text":"Pay the overdue invoice from the cleaning company.","label":"action","owner":null,"source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"Back up the design files before the migration.","label":"action","owner":null,"source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"Siobhan should run the quarterly survey in January.","label":"action","owner":"Siobhan","source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"Yeah ok, just bump the price on the enterprise plan.","label":"action","owner":null,"source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"Let's keep the survey to ten questions.","label":"decision","source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"The enterprise plan goes to $99 per seat.","label":"decision","source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"Design files move to the new drive.","label":"decision","source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"Siobhan: the last survey had a forty percent response rate.","label":"info","source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"Back up the truck is something people say when there's a lot to unpack.","label":"info","source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"On the enterprise plan, most customers pay annually.","label":"info","source":"hand:imperatives-decisions:x46","group":"hand:imperatives-decisions:x46"}
+{"text":"Clean up the branch list in the main repo.","label":"action","owner":null,"source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"Get legal approval on the new terms of service.","label":"action","owner":null,"source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"@Rosa book the meeting rooms for the interview day.","label":"action","owner":"Rosa","source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"Uh, ok, just delete the duplicate accounts.","label":"action","owner":null,"source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"Let's keep the interview day in person.","label":"decision","source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"The terms of service change goes live with the next release.","label":"decision","source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"Stale branches get deleted after ninety days.","label":"decision","source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"Rosa: the rooms are mostly free that week.","label":"info","source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"Get rich quick schemes never work.","label":"info","source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"Hmm, that matches the number of duplicates support reported.","label":"info","source":"hand:imperatives-decisions:x47","group":"hand:imperatives-decisions:x47"}
+{"text":"Set a reminder to renew the trademark.","label":"action","owner":null,"source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"Write the job description for the data engineer role.","label":"action","owner":null,"source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"Tariq, can you pull the access logs for the audit?","label":"action","owner":"Tariq","source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"Okay, just lock the main branch until the release is out.","label":"action","owner":null,"source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"Let's keep the data engineer role at senior level.","label":"decision","source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"The main branch stays locked during releases.","label":"decision","source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"Audit logs are kept for two years.","label":"decision","source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"Tariq: the access logs only go back ninety days.","label":"info","source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"Set it and forget it was an old infomercial slogan.","label":"info","source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"On the trademark, the filing was approved in the spring.","label":"info","source":"hand:imperatives-decisions:x48","group":"hand:imperatives-decisions:x48"}
+{"text":"Draft the holiday schedule for the support team.","label":"action","owner":null,"source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"Book a slot with the security consultant.","label":"action","owner":null,"source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"@Ewa prepare the handover notes before your leave.","label":"action","owner":"Ewa","source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"So just merge the two docs into one.","label":"action","owner":null,"source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"Let's keep support coverage through the holidays.","label":"decision","source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"The consultant goes on a monthly retainer.","label":"decision","source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"Handover notes live in the team wiki.","label":"decision","source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"Ewa: the handover notes are mostly done.","label":"info","source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"Draft picks are the only part of football I follow.","label":"info","source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"Hmm, that sounds like the same issue from last quarter.","label":"info","source":"hand:imperatives-decisions:x49","group":"hand:imperatives-decisions:x49"}
+{"text":"Follow up with the three leads from the conference.","label":"action","owner":null,"source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"Replace the broken chair in the meeting room.","label":"action","owner":null,"source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"Matteo needs to finish the pricing experiment write-up.","label":"action","owner":"Matteo","source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"Alright, just send the leads a short thank-you note.","label":"action","owner":null,"source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"Let's keep the pricing experiment running another month.","label":"decision","source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"Conference leads go straight to the sales team.","label":"decision","source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"We stay with the current CRM.","label":"decision","source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"Matteo: the experiment results are inconclusive so far.","label":"info","source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"Follow the leader was my favourite game as a kid.","label":"info","source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"On the leads, two of them already have a vendor.","label":"info","source":"hand:imperatives-decisions:x50","group":"hand:imperatives-decisions:x50"}
+{"text":"Jonas: fix the PDF export before Friday's call, it is cutting off the last page.","label":"action","owner":"Jonas","source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"Book the car for the client visit.","label":"action","owner":null,"source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"Camille should update the partner list by next week.","label":"action","owner":"Camille","due":"by next week","source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"Reserve two desks for the visiting auditors.","label":"action","owner":null,"source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"Sanjay: restart the ingestion service, it's been stuck since lunch.","label":"action","owner":"Sanjay","source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"The client visit stays on the Wednesday.","label":"decision","source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"We're keeping the partner list private.","label":"decision","source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"Jonas: the PDF export works fine on Chrome.","label":"info","source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"The export button is broken on the old Android app.","label":"info","source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"Camille updated the partner list in October.","label":"info","source":"hand:imperatives-decisions:x51","group":"hand:imperatives-decisions:x51"}
+{"text":"Bea: send the contract to Hooli today, they are waiting to sign.","label":"action","owner":"Bea","source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Book a meeting room for the vendor demo.","label":"action","owner":null,"source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Femi should draft the incident summary for the customers.","label":"action","owner":"Femi","source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Order catering for the Thursday workshop.","label":"action","owner":null,"source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Noor: chase the missing W-9 forms, finance can't close the month without them.","label":"action","owner":"Noor","source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Vendor demos stay at thirty minutes.","label":"decision","source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Final call: the workshop is in person only.","label":"decision","source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Bea sent the contract on Monday morning.","label":"info","source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Noor: finance closed the month early this time.","label":"info","source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"The meeting room screen is broken again.","label":"info","source":"hand:imperatives-decisions:x52","group":"hand:imperatives-decisions:x52"}
+{"text":"Lena: update the pricing page copy, it still mentions the old plans.","label":"action","owner":"Lena","source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"Schedule the security training for the new hires.","label":"action","owner":null,"source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"Gavin should finish the vendor comparison by Thursday.","label":"action","owner":"Gavin","due":"by Thursday","source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"Book flights for the London trip.","label":"action","owner":null,"source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"@Petra add the new logos to the website footer.","label":"action","owner":"Petra","source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"Security training stays mandatory every year.","label":"decision","source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"Going with the second vendor on the list.","label":"decision","source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"Lena updated the pricing copy before the launch.","label":"info","source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"The book a demo form is broken on mobile.","label":"info","source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"Gavin compared five vendors in the spring.","label":"info","source":"hand:imperatives-decisions:x53","group":"hand:imperatives-decisions:x53"}
+{"text":"Sofia: fix the broken signup email, people are not getting their codes.","label":"action","owner":"Sofia","source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"Renew the support contract with the hosting company.","label":"action","owner":null,"source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"Anika should book the hotel for the Madrid conference.","label":"action","owner":"Anika","source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"Cancel the trial accounts that never logged in.","label":"action","owner":null,"source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"Rohan: merge the translation PR, it's blocking the release.","label":"action","owner":"Rohan","source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"The support contract stays on the premium tier.","label":"decision","source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"We're keeping trial accounts for ninety days.","label":"decision","source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"Sofia fixed a similar email bug last year.","label":"info","source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"Anika booked the Madrid hotel for last year's conference.","label":"info","source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"Signup emails go out through Postmark.","label":"info","source":"hand:imperatives-decisions:x54","group":"hand:imperatives-decisions:x54"}
+{"text":"Emeka: roll back the search change, it's returning empty results for some users.","label":"action","owner":"Emeka","source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"Book the interview panel for the senior designer role.","label":"action","owner":null,"source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"Astrid should call the Initech champion tomorrow.","label":"action","owner":"Astrid","due":"tomorrow","source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"Update the onboarding deck with the new org chart.","label":"action","owner":null,"source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"@Hiroshi write the postmortem for the search outage.","label":"action","owner":"Hiroshi","source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"Search changes go through a feature flag from now on.","label":"decision","source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"The org chart stays out of the customer deck.","label":"decision","source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"Emeka rolled back two changes last week.","label":"info","source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"The search box is broken on the help center.","label":"info","source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"Astrid called the champion after the demo.","label":"info","source":"hand:imperatives-decisions:x55","group":"hand:imperatives-decisions:x55"}
+{"text":"Ngozi: renew the domain for the docs site, it expires at the end of the month.","label":"action","owner":"Ngozi","source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"Book the sound engineer for the town hall.","label":"action","owner":null,"source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"Bjorn should test the backup restore on the new server.","label":"action","owner":"Bjorn","source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"Send the agenda to the town hall speakers.","label":"action","owner":null,"source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"Carmen: email the candidates who did not make the shortlist, they have been waiting a while.","label":"action","owner":"Carmen","source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"The town hall stays on the last Friday of the month.","label":"decision","source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"We're keeping the shortlist at five.","label":"decision","source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"Bjorn tested the restore on the old server in June.","label":"info","source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"Carmen emailed the shortlisted candidates on Tuesday.","label":"info","source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"The microphone in the main room is broken.","label":"info","source":"hand:imperatives-decisions:x56","group":"hand:imperatives-decisions:x56"}
+{"text":"Farah: fix the date picker, it shows the wrong month for European users.","label":"action","owner":"Farah","source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"Book a slot with the accessibility consultant.","label":"action","owner":null,"source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"Luca should prepare the demo for the board meeting.","label":"action","owner":"Luca","source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"Write a quick guide for the new expense tool.","label":"action","owner":null,"source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"@Thandiwe check the contract dates for the renewals.","label":"action","owner":"Thandiwe","source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"The date format stays day first for Europe.","label":"decision","source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"Final call: the board demo is live, not recorded.","label":"decision","source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"Farah fixed the date picker for American users.","label":"info","source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"The expense tool is broken for anyone on the old browser.","label":"info","source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"Luca prepared the last board demo too.","label":"info","source":"hand:imperatives-decisions:x57","group":"hand:imperatives-decisions:x57"}
+{"text":"Oskar: update the customer list in the CRM, half the contacts have left.","label":"action","owner":"Oskar","source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"Book the cabins for the team retreat.","label":"action","owner":null,"source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"Mariam should send the survey results by end of week.","label":"action","owner":"Mariam","due":"by end of week","source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"Clean up the shared drive before the audit.","label":"action","owner":null,"source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"Javier: deploy the fix to production, it has been sitting in staging since Monday.","label":"action","owner":"Javier","source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"The team retreat stays in the mountains.","label":"decision","source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"We're keeping the CRM for another year.","label":"decision","source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"Mariam sent the survey results to the leadership team.","label":"info","source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"Javier deployed the fix to staging on Monday.","label":"info","source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"The shared drive search is broken.","label":"info","source":"hand:imperatives-decisions:x58","group":"hand:imperatives-decisions:x58"}
+{"text":"Ayesha: set up the payment plan for the Soylent account, they asked twice.","label":"action","owner":"Ayesha","source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"Book the meeting with the bank for next Tuesday.","label":"action","owner":null,"source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"Kofi should review the new hire paperwork.","label":"action","owner":"Kofi","source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"Draft the thank-you note for the conference sponsors.","label":"action","owner":null,"source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"@Elif rotate the keys for the analytics account.","label":"action","owner":"Elif","source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"Payment plans stay capped at twelve months.","label":"decision","source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"Going with the local bank for payroll.","label":"decision","source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"Ayesha set up a payment plan for another account last year.","label":"info","source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"Kofi reviewed the paperwork for the last batch of hires.","label":"info","source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"The payment form is broken in Safari.","label":"info","source":"hand:imperatives-decisions:x59","group":"hand:imperatives-decisions:x59"}
+{"text":"Dev: patch the session timeout bug, users are getting logged out every ten minutes.","label":"action","owner":"Dev","source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"Book the projector for the training session.","label":"action","owner":null,"source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"Sakura should finalize the hiring plan with finance.","label":"action","owner":"Sakura","source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"Write the welcome message for the community forum.","label":"action","owner":null,"source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"Ravi: update the API docs, the auth section is out of date.","label":"action","owner":"Ravi","source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"Session timeout stays at one hour.","label":"decision","source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"We're keeping the community forum moderated.","label":"decision","source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"Dev patched the timeout bug in the old app.","label":"info","source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"Sakura finalized last year's hiring plan in January.","label":"info","source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
+{"text":"The projector in the training room is broken.","label":"info","source":"hand:imperatives-decisions:x60","group":"hand:imperatives-decisions:x60"}
