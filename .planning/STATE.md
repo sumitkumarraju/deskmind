@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-12-18T15:29:15.111Z"
+stopped_at: Completed 02-05-PLAN.md
+last_updated: "2026-12-18T15:35:57.583Z"
 last_activity: 2026-12-18
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 14
-  completed_plans: 10
-  percent: 71
+  completed_plans: 11
+  percent: 79
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-12-18)
 ## Current Position
 
 Phase: 2 (local-workspace) — EXECUTING
-Plan: 5 of 8
+Plan: 6 of 8
 Status: Ready to execute
 Last activity: 2026-12-18
 
@@ -56,6 +56,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02 P02 | 25min | 3 tasks | 13 files |
 | Phase 02 P03 | 15min | 3 tasks | 17 files |
 | Phase 02 P04 | 20min | 3 tasks | 12 files |
+| Phase 02 P05 | 35min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -74,6 +75,8 @@ Recent decisions affecting current work:
 - [Phase 02]: Shared normalize.ts (zero imports) for engine and app; main-thread code never imports extract/classifier
 - [Phase 02]: Search: own BM25 index, per-type N/avgdl, title boost 2.0, last-token prefix 0.7 plus stemmed exact match 1.0
 - [Phase 02]: Speech: @huggingface/transformers 4.3.2 only in src/speech/whisper.worker.ts (whisper-tiny.en q8 WASM, pinned rev, self-hosted ORT wasm); boundary test enforces
+- [Phase 02]: Search index syncs lazily by object identity (live.ts); palette and decisions render highlights as <mark> nodes
+- [Phase 02]: Shell: nav-pill layoutId only in desktop sidebar; /app redirects to most recent note at >=768px
 
 ### Pending Todos
 
@@ -88,6 +91,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-18T15:29:15.109Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-12-18T15:35:57.581Z
+Stopped at: Completed 02-05-PLAN.md
 Resume file: None
