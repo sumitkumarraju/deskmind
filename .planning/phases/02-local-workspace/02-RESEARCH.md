@@ -429,17 +429,21 @@ const cached = await ModelRegistry.is_pipeline_cached('automatic-speech-recognit
 | A8 | Per-note localStorage keys noticeably reduce autosave cost vs one blob | Pattern 4 | Minor; design still valid |
 | A9 | 30 min recording cap | Pitfall 8 | Product choice; adjust freely |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should WebGPU be offered when available?**
    - What we know: about 2.2x faster on M5, but a 120 MB download and a separate cache set. fp16 failed.
    - Recommendation: ship WASM q8 only in Phase 2. Revisit only if demo timing needs it.
+   - RESOLVED: WASM q8 only in Phase 2 (no WebGPU path). Implemented in 02-04.
 2. **Aceternity redistribution terms for free components**
    - Recommendation: ask the user or Aceternity. Meanwhile rewrite and credit.
+   - RESOLVED: Aceternity patterns are re-authored (no verbatim copy) in src/components/ui/ and credited in THIRD_PARTY_NOTICES.md (02-01, 02-04).
 3. **Amplify asset size and compression for a 26.9 MB wasm**
    - Not verifiable without AWS (Phase 4). If it is a problem, fall back to the jsdelivr default, which reveals no meeting content, and document it.
+   - RESOLVED: Amplify hosting of the wasm is deferred to Phase 4 (deploy).
 4. **Safari real-device behaviour** (MediaRecorder mp4 decode + WASM speed)
    - Needs a manual check on the user's Mac Safari. It cannot be automated here.
+   - RESOLVED: Safari is a manual check during the orchestrator's browser pass (noted in 02-08 verification).
 
 ## Environment Availability
 
