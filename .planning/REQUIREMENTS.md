@@ -34,14 +34,14 @@
 
 ### Interface
 
-- [ ] **UI-01**: Landing hero has a live WebGL gradient background that reacts to the pointer, theme aware, static under reduced motion
+- [x] **UI-01**: Landing hero has a live WebGL gradient background that reacts to the pointer, theme aware, static under reduced motion
 - [ ] **UI-02**: Landing demo types a transcript in, then types out the extracted tasks with owners and dates (typing effect, not static highlights)
 - [ ] **UI-03**: Landing has a GSAP-pinned scroll story showing capture, extract and board
 - [x] **UI-04**: UI uses Aceternity-derived components restyled to one design system; nothing reads as a stock template
 - [x] **SIG-01**: While recording, tasks and decisions appear live from on-device transcription (incremental engine with stable ids, final pass reconciles)
 - [x] **SIG-02**: Commitment memory links the same promise across meetings and flags repeated, slipped and done, shown in review, board and decisions view
-- [ ] **BR-01**: Original Deskmind brand mark used as logo, app mark and favicon
-- [ ] **UI-05**: Light and dark themes pass WCAG AA; animations hold 60 fps; Lighthouse performance score at least 90 on the landing page
+- [x] **BR-01**: Original Deskmind brand mark used as logo, app mark and favicon
+- [x] **UI-05**: Light and dark themes pass WCAG AA; animations hold 60 fps; Lighthouse performance score at least 90 on the landing page
 - [x] **UI-06**: Every view has designed empty, loading and error states
 
 ### Ship
@@ -92,14 +92,14 @@
 | WS-09 | Phase 2 | Complete |
 | WS-10 | Phase 2 | Complete |
 | WS-11 | Phase 4 | Pending |
-| UI-01 | Phase 3 | Pending |
+| UI-01 | Phase 3 | Complete |
 | UI-02 | Phase 3 | Pending |
 | UI-03 | Phase 3 | Pending |
 | UI-04 | Phase 2 | Complete |
-| UI-05 | Phase 3 | Pending |
+| UI-05 | Phase 3 | Complete |
 | SIG-01 | Phase 3 | Complete |
 | SIG-02 | Phase 3 | Complete |
-| BR-01 | Phase 3 | Pending |
+| BR-01 | Phase 3 | Complete |
 | UI-06 | Phase 2 | Complete |
 | SHIP-01 | Phase 4 | Pending |
 | SHIP-02 | Phase 5 | Pending |
