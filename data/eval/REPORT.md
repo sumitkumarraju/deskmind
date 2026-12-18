@@ -7,33 +7,33 @@ Weights: `src/engine/weights/classifier.v1.json` (classifier.v1), reloaded from 
 
 | target | value | result |
 |---|---|---|
-| e2e action F1 >= 0.8 | 0.9068 | PASS |
-| e2e owner accuracy >= 0.85 | 0.9315 | PASS |
+| e2e action F1 >= 0.8 | 0.8916 | PASS |
+| e2e owner accuracy >= 0.85 | 0.9324 | PASS |
 | e2e due accuracy >= 0.85 | 1.0000 | PASS |
-| dev action F1 >= 0.85 | 0.9425 | PASS |
+| dev action F1 >= 0.85 | 0.9209 | PASS |
 
 ## End-to-end results on held-out transcripts
 
-The full pipeline (`extractMeeting`) runs on each of the 8 transcripts in data/eval with that file's meeting date, roster and locale. Overall action precision 0.8690, recall 0.9481, F1 0.9068; owner accuracy 0.9315 and due-date accuracy 1.0000 over 73 matched actions.
+The full pipeline (`extractMeeting`) runs on each of the 8 transcripts in data/eval with that file's meeting date, roster and locale. Overall action precision 0.8315, recall 0.9610, F1 0.8916; owner accuracy 0.9324 and due-date accuracy 1.0000 over 74 matched actions.
 
 | kind | precision | recall | F1 | TP | FP | FN |
 |---|---|---|---|---|---|---|
-| action | 0.8690 | 0.9481 | 0.9068 | 73 | 11 | 4 |
-| decision | 0.8000 | 0.6957 | 0.7442 | 16 | 4 | 7 |
-| question | 0.8889 | 0.9412 | 0.9143 | 32 | 4 | 2 |
+| action | 0.8315 | 0.9610 | 0.8916 | 74 | 15 | 3 |
+| decision | 0.7917 | 0.8261 | 0.8085 | 19 | 5 | 4 |
+| question | 0.8421 | 0.9412 | 0.8889 | 32 | 6 | 2 |
 
 Per transcript:
 
 | transcript | format | action P | action R | action F1 | owner acc | due acc | decision F1 | question F1 | ms |
 |---|---|---|---|---|---|---|---|---|---|
-| 01-zoom-standup | vtt | 0.8182 | 1.0000 | 0.9000 | 1.0000 | 1.0000 | 0.8000 | 0.7273 | 12.6 |
-| 02-teams-planning | vtt | 0.9167 | 1.0000 | 0.9565 | 0.9091 | 1.0000 | 0.7500 | 1.0000 | 2.7 |
-| 03-design-review | srt | 0.7273 | 1.0000 | 0.8421 | 0.8750 | 1.0000 | 0.5000 | 1.0000 | 2.1 |
+| 01-zoom-standup | vtt | 0.8182 | 1.0000 | 0.9000 | 1.0000 | 1.0000 | 0.8000 | 0.7273 | 12.4 |
+| 02-teams-planning | vtt | 0.9167 | 1.0000 | 0.9565 | 0.9091 | 1.0000 | 1.0000 | 1.0000 | 3.9 |
+| 03-design-review | srt | 0.7273 | 1.0000 | 0.8421 | 0.8750 | 1.0000 | 0.8000 | 0.8000 | 2.3 |
 | 04-zoom-live-captions (ASR) | zoom-live | 0.8750 | 0.8750 | 0.8750 | 0.8571 | 1.0000 | 0.8000 | 0.8571 | 1.9 |
 | 05-teams-docx | name-timestamp | 0.9000 | 1.0000 | 0.9474 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.9 |
-| 06-meet-export | meet | 0.8333 | 1.0000 | 0.9091 | 1.0000 | 1.0000 | 0.4000 | 0.8889 | 1.9 |
-| 07-asr-lowercase (ASR) | timestamp-name | 0.8750 | 0.7778 | 0.8235 | 0.8571 | 1.0000 | 0.5000 | 0.8889 | 1.7 |
-| 08-notes-unlabelled | plain | 1.0000 | 0.9231 | 0.9600 | 0.9167 | 1.0000 | 1.0000 | 1.0000 | 24.4 |
+| 06-meet-export | meet | 0.7692 | 1.0000 | 0.8696 | 1.0000 | 1.0000 | 0.3333 | 0.8889 | 1.9 |
+| 07-asr-lowercase (ASR) | timestamp-name | 0.6667 | 0.8889 | 0.7619 | 0.8750 | 1.0000 | 1.0000 | 0.8889 | 1.9 |
+| 08-notes-unlabelled | plain | 1.0000 | 0.9231 | 0.9600 | 0.9167 | 1.0000 | 0.7500 | 1.0000 | 23.6 |
 
 Matching rule (data/LABELING.md section 9): a predicted action matches a gold action when their raw character spans overlap (the gold first occurrence or any `alsoAt` restatement) and title token-F1 >= 0.5 after lowercasing, stripping punctuation and removing stopwords; greedy one-to-one by highest token-F1. Owner and due accuracy are over matched pairs (null equals null). Decisions and questions match by span overlap.
 
@@ -47,8 +47,8 @@ Published action-item extraction results on real meeting corpora (ICSI, AMI) are
 
 | set | size |
 |---|---|
-| train sentences (data/train.jsonl) | 1991 |
-| dev sentences (data/dev.jsonl) | 540 |
+| train sentences (data/train.jsonl) | 2243 |
+| dev sentences (data/dev.jsonl) | 890 |
 | eval transcripts (data/eval) | 8 (4416 words) |
 | gold actions / decisions / questions | 77 / 23 / 34 |
 
@@ -69,12 +69,12 @@ Speed: 2,000-word transcript median 6.1 ms on this machine (budget 200 ms).
 
 | class | precision | recall | F1 | support |
 |---|---|---|---|---|
-| action | 0.9348 | 0.9503 | 0.9425 | 181 |
-| decision | 0.8393 | 0.9038 | 0.8704 | 52 |
-| question | 0.9432 | 0.9651 | 0.9540 | 86 |
-| info | 0.9528 | 0.9140 | 0.9330 | 221 |
+| action | 0.9094 | 0.9327 | 0.9209 | 312 |
+| decision | 0.8789 | 0.9227 | 0.9003 | 181 |
+| question | 0.9551 | 0.9659 | 0.9605 | 88 |
+| info | 0.9072 | 0.8544 | 0.8800 | 309 |
 
-Macro-F1 0.9250, accuracy 0.9333, ECE 0.0272 (calibrated). Dev drove early stopping and temperature fitting, so it is not fully held out; data/eval is.
+Macro-F1 0.9154, accuracy 0.9067, ECE 0.0092 (calibrated). Dev drove early stopping and temperature fitting, so it is not fully held out; data/eval is.
 
 ## Errors (for inspection)
 
@@ -91,8 +91,6 @@ Macro-F1 0.9250, accuracy 0.9333, ECE 0.0272 (calibrated). Dev drove early stopp
 
 - extra (FP): "Next up, the onboarding checklist" (owner null) <- "Next up, the onboarding checklist."
 - owner: "Deliver SSO for the enterprise customers": predicted Dana Whitfield, gold Will Turner
-- decision missed (FN): "Design QA stays mandatory before every release."
-- decision extra (FP): "Not until the second week though"
 
 ### 03-design-review
 
@@ -101,7 +99,8 @@ Macro-F1 0.9250, accuracy 0.9333, ECE 0.0272 (calibrated). Dev drove early stopp
 - extra (FP): "Keep the label next to it" (owner null) <- "And keep the label next to it."
 - owner: "Prototype the responsive table": predicted null, gold Ravi Menon
 - decision missed (FN): "And the export button stays top-right, like we said last time."
-- decision missed (FN): "the filter bar goes on the left and collapses on tablet."
+- question extra (FP): "Lena, do you want to share first?"
+- question extra (FP): "Ravi, you're doing the table prototype Monday, yes?"
 
 ### 04-zoom-live-captions
 
@@ -117,27 +116,31 @@ Macro-F1 0.9250, accuracy 0.9333, ECE 0.0272 (calibrated). Dev drove early stopp
 
 ### 06-meet-export
 
+- extra (FP): "Hey all, thanks for jumping on" (owner null) <- "Hey all, thanks for jumping on."
 - extra (FP): "Jack up the budget on the two best performers" (owner null) <- "Then let's jack up the budget on the two best performers."
 - extra (FP): "Need the customer quote first though" (owner Priya Natarajan) <- "I'll need the customer quote first though."
 - decision missed (FN): "Then let's jack up the budget on the two best performers."
 - decision missed (FN): "Just active users, definitely."
+- decision extra (FP): "Fine by me, as long as we stay inside the quarter's cap"
 - decision extra (FP): "Let's not this time"
 - question extra (FP): "Are we doing one this time?"
 
 ### 07-asr-lowercase
 
 - missed (FN): "Escalate to their account manager" (owner Carlos Mendes) <- "ill escalate to their account manager"
-- missed (FN): "Get legal to look at the new indemnity clause" (owner null) <- "lets get legal to look at the new indemnity clause in 10 days"
+- extra (FP): "No just a template reply saying its under review" (owner null) <- "no just a template reply saying its under review"
+- extra (FP): "The landlord wants an answer pretty soon" (owner null) <- "right the landlord wants an answer pretty soon"
 - extra (FP): "Thats a bit tight but fine" (owner null) <- "thats a bit tight but fine"
+- extra (FP): "You get me the invoice numbers first thing" (owner null) <- "great so you get me the invoice numbers first thing"
 - owner: "Update the runbook once we pick someone": predicted null, gold Erik Johansson
-- decision missed (FN): "we stay in the current warehouse for at least another year"
-- decision extra (FP): "agreed the service has been bad since the fall"
 - question missed (FN): "did they ever explain the double billing"
 
 ### 08-notes-unlabelled
 
 - missed (FN): "Draft the FAQ" (owner Amara) <- "Amara drafts the FAQ"
 - owner: "Review it before it goes out": predicted Amara, gold Tomas
+- decision extra (FP): "Priya asked whether the status page could move to the new provider; parked for now"
+- decision extra (FP): "The landlord mentioned a generator test sometime in December, date not confirmed"
 
 ## Gold changes
 
