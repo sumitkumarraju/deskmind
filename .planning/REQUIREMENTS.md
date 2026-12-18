@@ -1,0 +1,77 @@
+# Requirements: Deskmind
+
+**Defined:** 2026-12-18
+**Core Value:** Paste or record a meeting and get a correct, ready-to-assign task list in under a second, with nothing leaving the device.
+
+## v1 Requirements
+
+### Engine (built and trained from scratch)
+
+- [ ] **ENG-01**: User can paste a raw transcript from Zoom, Google Meet, Teams (.vtt/.srt/plain "Name: text" with or without timestamps) and the engine splits it into speaker turns and sentences correctly
+- [ ] **ENG-02**: When a speaker says "I'll / I will / let me", the action is assigned to that speaker; "you" is assigned to the person addressed by name in the same or previous turn
+- [ ] **ENG-03**: Due phrases (today, tonight, tomorrow, weekdays, next week, end of week/month, "in 3 days", "by the 5th", "Jan 5", "5/1") resolve to correct ISO dates relative to the meeting date
+- [ ] **ENG-04**: Owner names resolve to team roster members, including case, possessives, @mentions and near-miss spellings
+- [ ] **ENG-05**: Each sentence is classified as action, decision, question or info by our own trained model, with a confidence score shown in the UI
+- [ ] **ENG-06**: A single command trains the model from our dataset using our own code (no ML libraries) and writes a versioned weights file the app loads
+- [ ] **ENG-07**: The repo includes a labelled dataset of at least 2,000 sentences that we wrote or that is permissively licensed, with its license documented
+- [ ] **ENG-08**: An evaluation command reports precision, recall and F1 per class on a held-out set; action F1 is at least 0.85
+- [ ] **ENG-09**: Extraction runs in a Web Worker; a 2,000-word transcript is processed in under 200 ms and the UI never freezes
+- [ ] **ENG-10**: One sentence containing two actions yields two tasks, and near-duplicate actions in one meeting are merged
+
+### Workspace
+
+- [ ] **WS-01**: User can sign up and sign in with email (Cognito) and stays signed in across reloads
+- [ ] **WS-02**: User can create a team, share a join code, and a teammate can join with it
+- [ ] **WS-03**: User can create, edit and delete notes; edits autosave
+- [ ] **WS-04**: User can import a transcript file (.txt, .vtt, .srt) into a new note
+- [ ] **WS-05**: User can review extracted actions and edit title, owner, due date and priority before adding them to the board
+- [ ] **WS-06**: User can move tasks between columns by drag and drop or keyboard, open a task to edit details, and filter the board by assignee
+- [ ] **WS-07**: Task and note changes by one teammate appear for other teammates without reloading
+- [ ] **WS-08**: User can search notes and tasks with ranked results from our own search index
+- [ ] **WS-09**: User can record a meeting in the browser and get an on-device transcript in a new note
+- [ ] **WS-10**: Each note shows its decisions log, and the workspace has a decisions view across notes
+- [ ] **WS-11**: A visitor can try the full workspace without signing up, stored only in their browser, and can later sign up and keep their data
+
+### Interface
+
+- [ ] **UI-01**: Landing hero has a live WebGL gradient background that reacts to the pointer, theme aware, static under reduced motion
+- [ ] **UI-02**: Landing demo types a transcript in, then types out the extracted tasks with owners and dates (typing effect, not static highlights)
+- [ ] **UI-03**: Landing has a GSAP-pinned scroll story showing capture, extract and board
+- [ ] **UI-04**: UI uses Aceternity-derived components restyled to one design system; nothing reads as a stock template
+- [ ] **UI-05**: Light and dark themes pass WCAG AA; animations hold 60 fps; Lighthouse performance score at least 90 on the landing page
+- [ ] **UI-06**: Every view has designed empty, loading and error states
+
+### Ship
+
+- [ ] **SHIP-01**: App is deployed on AWS Amplify free tier at a public URL, with SPA routing working on refresh
+- [ ] **SHIP-02**: README explains the engine architecture, training, evaluation numbers and how to run everything
+- [ ] **SHIP-03**: Demo video under 3 minutes and an article of 500+ words are ready to submit
+- [ ] **SHIP-04**: Proof that the Amplify skill from the AWS Agent Toolkit was installed and used is captured
+
+## v2 Requirements
+
+- **V2-01**: Ask-your-workspace answers from a local open-weight LLM
+- **V2-02**: Full offline mode (PWA)
+- **V2-03**: Slack, Jira and calendar integrations
+- **V2-04**: Weekly digest email
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Third-party AI APIs | Core promise: no AI provider sees meeting data |
+| Training a general LLM | Not feasible in timeline; our model is task-specific |
+| Generated background video | WebGL gradient is smoother and free |
+| Native mobile apps | Responsive web covers phones |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| (filled by roadmapper) | | |
+
+**Coverage:**
+- v1 requirements: 31 total
+
+---
+*Requirements defined: 2026-12-18*
