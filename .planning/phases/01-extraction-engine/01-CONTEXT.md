@@ -40,6 +40,16 @@ Deliver the core algorithm: a TypeScript engine, written and trained by us with 
 - D-17 2,000-word transcript extracts in under 200 ms in Node and in the worker (add a benchmark test with a generated 2,000-word transcript asserting < 200 ms).
 - D-18 Engine makes zero network requests; weights are bundled.
 
+### Resolved after research (locked)
+- D-19: Mixed sentences like "We agreed Priya will send the deck" get ONE label; action wins over decision. Write all tie-break rules in `data/LABELING.md` before creating any data.
+- D-20: `startSec` for wall-clock timestamp formats (Zoom live captions) is measured from the first timestamp in the file.
+- D-21: At least 2 of the 8 eval transcripts are unpunctuated or all lowercase, to mimic speech-to-text output.
+- D-22: Split train/dev by whole template (no template appears in both); dev is mostly hand-written; a test asserts no sentence text appears in more than one of train, dev, eval.
+- D-23: All date math uses UTC year/month/day integers, never `new Date('YYYY-MM-DD')` in local time. Tests run under `TZ=America/Los_Angeles` and `TZ=Asia/Kolkata`.
+- D-24: Quote the test glob in package.json (`node --test "src/**/*.test.ts" "scripts/**/*.test.ts"`) and add a tsconfig that type-checks `scripts/`.
+- D-25: Report metrics only from the saved, reloaded weights file. `data/eval/REPORT.md` states honestly that published meeting action-item F1 on real corpora is about 0.3 to 0.45 and our numbers are on our own labelling scheme, leading with end-to-end eval transcript results.
+- D-26: Split actions must have non-overlapping highlight spans (HighlightEditor drops overlaps).
+
 ### Claude's Discretion
 - Exact feature set tuning, learning rate, epochs, hashing size.
 - Internal module boundaries beyond the files named above.
