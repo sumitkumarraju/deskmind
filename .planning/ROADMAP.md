@@ -45,7 +45,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans:** 8 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Design tokens and shared UI primitive kit (Aceternity-derived, typing reveal, states)
+- [x] 02-01-PLAN.md — Design tokens and shared UI primitive kit (Aceternity-derived, typing reveal, states)
 - [ ] 02-02-PLAN.md — Persistence v2 with per-note autosave, v1 migration, undo, routes/router, UI bus
 - [ ] 02-03-PLAN.md — Pure logic: shared normalize, review/dedupe, import, decisions, board model, BM25 search
 - [ ] 02-04-PLAN.md — On-device Whisper worker + recorder client, dependency boundary and bundle-budget tests

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Roadmap and state initialized
-last_updated: "2026-12-18T15:06:24.886Z"
-last_activity: 2026-12-18 -- Phase 2 execution started
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-12-18T15:12:48.850Z"
+last_activity: 2026-12-18
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 14
-  completed_plans: 6
-  percent: 43
+  completed_plans: 7
+  percent: 50
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-12-18)
 ## Current Position
 
 Phase: 2 (local-workspace) — EXECUTING
-Plan: 1 of 8
-Status: Executing Phase 2
-Last activity: 2026-12-18 -- Phase 2 execution started
+Plan: 2 of 8
+Status: Ready to execute
+Last activity: 2026-12-18
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -52,6 +52,7 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: -
 
 *Updated after each plan completion*
+| Phase 02 P01 | 30min | 3 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -63,6 +64,8 @@ Recent decisions affecting current work:
 - [Roadmap]: Engine first (Phase 1), UI built on top of it (Phases 2-3), AWS-dependent work last (Phase 4) because no AWS account exists yet
 - [Roadmap]: WS-11 (guest mode + keep data on sign-up) sits in Phase 4; Phase 2 is local-only by design, so guest storage arrives naturally there and Phase 4 adds the migration
 - [Roadmap]: SHIP-04 (Amplify skill proof) sits in Phase 4 because it is captured while deploying
+- [Phase 02]: UI primitives: overlays use native dialog.showModal with focus restore; pop shadow utility is shadow-popover
+- [Phase 02]: Per-frame UI work (typing, sheet drag, spotlight) writes DOM via refs in rAF, never React state
 
 ### Pending Todos
 
@@ -77,6 +80,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-18
-Stopped at: Roadmap and state initialized
+Last session: 2026-12-18T15:12:48.848Z
+Stopped at: Completed 02-01-PLAN.md
 Resume file: None

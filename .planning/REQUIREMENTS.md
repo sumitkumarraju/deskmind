@@ -37,9 +37,9 @@
 - [ ] **UI-01**: Landing hero has a live WebGL gradient background that reacts to the pointer, theme aware, static under reduced motion
 - [ ] **UI-02**: Landing demo types a transcript in, then types out the extracted tasks with owners and dates (typing effect, not static highlights)
 - [ ] **UI-03**: Landing has a GSAP-pinned scroll story showing capture, extract and board
-- [ ] **UI-04**: UI uses Aceternity-derived components restyled to one design system; nothing reads as a stock template
+- [x] **UI-04**: UI uses Aceternity-derived components restyled to one design system; nothing reads as a stock template
 - [ ] **UI-05**: Light and dark themes pass WCAG AA; animations hold 60 fps; Lighthouse performance score at least 90 on the landing page
-- [ ] **UI-06**: Every view has designed empty, loading and error states
+- [x] **UI-06**: Every view has designed empty, loading and error states
 
 ### Ship
 
@@ -92,9 +92,9 @@
 | UI-01 | Phase 3 | Pending |
 | UI-02 | Phase 3 | Pending |
 | UI-03 | Phase 3 | Pending |
-| UI-04 | Phase 2 | Pending |
+| UI-04 | Phase 2 | Complete |
 | UI-05 | Phase 3 | Pending |
-| UI-06 | Phase 2 | Pending |
+| UI-06 | Phase 2 | Complete |
 | SHIP-01 | Phase 4 | Pending |
 | SHIP-02 | Phase 5 | Pending |
 | SHIP-03 | Phase 5 | Pending |
