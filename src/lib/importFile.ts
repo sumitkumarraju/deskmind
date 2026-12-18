@@ -1,0 +1,56 @@
+// Import validation (D-02). Callers must call checkFile before reading the file so a huge
+// file is never read into memory. MIME types are unreliable for transcripts; only the
+// extension is checked.
+
+export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+export const IMPORT_EXTS = ['.txt', '.md', '.vtt', '.srt'] as const;
+export const MAX_IMPORT_FILES = 5;
+export const IMPORT_ACCEPT = '.txt,.md,.vtt,.srt,text/plain,text/vtt';
+
+export type ImportProblem = 'type' | 'size' | 'empty' | 'read' | 'too-many';
+
+function extOf(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot < 0 ? '' : name.toLowerCase().slice(dot);
+}
+
+export function checkFile(name: string, size: number): { ok: true } | { ok: false; problem: 'type' | 'size' } {
+  if (!(IMPORT_EXTS as readonly string[]).includes(extOf(name))) return { ok: false, problem: 'type' };
+  if (!(size <= MAX_IMPORT_BYTES)) return { ok: false, problem: 'size' };
+  return { ok: true };
+}
+
+export function prepareBody(text: string): { ok: true; body: string } | { ok: false; problem: 'empty' } {
+  const body = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (body.trim() === '') return { ok: false, problem: 'empty' };
+  return { ok: true, body };
+}
+
+export function titleFromFile(name: string): string {
+  const dot = name.lastIndexOf('.');
+  const base = dot < 0 ? name : name.slice(0, dot);
+  const t = base.replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return 'Untitled note';
+  return (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 120);
+}
+
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function importMessage(problem: ImportProblem, name: string, size?: number): string {
+  switch (problem) {
+    case 'type':
+      return `Can't import “${name}”. Use a .txt, .md, .vtt or .srt file.`;
+    case 'size':
+      return `“${name}” is ${formatBytes(size ?? 0)}. The limit is 2 MB.`;
+    case 'empty':
+      return `“${name}” is empty. Nothing to import.`;
+    case 'read':
+      return `Couldn't read “${name}”. Save it as plain text and try again.`;
+    case 'too-many':
+      return `Imported the first ${MAX_IMPORT_FILES} files. Drop the rest separately.`;
+  }
+}
