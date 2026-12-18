@@ -12,6 +12,7 @@ import { prepareInput } from './features.ts';
 import { getClassifier } from './classifier.ts';
 import type { Classifier } from './model.ts';
 import { ACTION_VERBS, COMMIT_CUES, DECISION_CUES, FILLERS, REQUEST_CUES, URGENCY_CUES } from './lexicon.ts';
+import { stem, TITLE_STOP } from './normalize.ts';
 
 export type ExtractDeps = { classifier?: Classifier };
 
@@ -178,24 +179,10 @@ export function makeTitle(clause: string, cut: Cut[], names: readonly string[] =
 // ---------------------------------------------------------------------------
 // Dedupe (D-09)
 
-const DEDUPE_STOP = new Set([
-  'a', 'an', 'the', 'to', 'of', 'for', 'and', 'or', 'on', 'in', 'at', 'by', 'with', 'from', 'this', 'that', 'these',
-  'those', 'it', 'its', 'is', 'be', 'are', 'i', 'me', 'my', 'we', 'us', 'our', 'you', 'your', 'he', 'she', 'they',
-  'them', 'their', 'his', 'her', 'will', 'would', 'can', 'could', 'should', 'shall', 'must', 'might', 'may', 'need',
-  'needs', 'have', 'has', 'going', 'gonna', 'please', 'also', 'then', 'just', 'over', 'up', 'out', 'again', 'still',
-  'so', 'okay', 'ok', 'yeah', 'all',
-]);
-
-function stem(t: string): string {
-  if (t.length <= 4) return t;
-  for (const suf of ['ing', 'ed', 'es', 's']) if (t.endsWith(suf) && t.length - suf.length >= 3) return t.slice(0, -suf.length);
-  return t;
-}
-
 function tokenSet(title: string): Set<string> {
   const out = new Set<string>();
   for (const raw of title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{N}]+/u)) {
-    if (!raw || DEDUPE_STOP.has(raw)) continue;
+    if (!raw || TITLE_STOP.has(raw)) continue;
     out.add(stem(raw));
   }
   return out;
