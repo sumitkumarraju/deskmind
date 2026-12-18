@@ -12,7 +12,8 @@ import {
 } from '@phosphor-icons/react';
 import { Logo } from '../components/Logo.tsx';
 import { TaskCard } from '../components/TaskCard.tsx';
-import { HeroDemo } from './HeroDemo.tsx';
+import { Glass } from './Glass.tsx';
+import { Intro } from './Intro.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -38,64 +39,25 @@ function PrimaryCta({ className = '' }: { className?: string }) {
 
 function Nav() {
   return (
-    <header className="sticky top-0 z-20 border-b border-line/60 bg-bg/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
+    <Glass
+      as="header"
+      className="fixed inset-x-3 top-3 z-50 rounded-full md:inset-x-auto md:left-1/2 md:-translate-x-1/2"
+    >
+      <div className="flex h-14 items-center justify-between gap-8 pl-5 pr-2">
         <Logo />
-        <nav aria-label="Main" className="hidden items-center gap-7 text-[14px] text-muted md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-6 text-[14px] text-muted md:flex">
           <a href="#how" className="transition-colors duration-150 hover:text-ink">How it works</a>
           <a href="#features" className="transition-colors duration-150 hover:text-ink">Features</a>
-          <a href="#privacy" className="transition-colors duration-150 hover:text-ink">Privacy</a>
+          <a href="#try" className="transition-colors duration-150 hover:text-ink">Try it</a>
         </nav>
-        <a href="/app" className="press rounded-full border border-line px-4 py-1.5 text-[14px] hover:border-ink">
-          Sign in
+        <a
+          href="/app"
+          className="press inline-flex h-10 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-bg hover:opacity-90"
+        >
+          Open workspace
         </a>
       </div>
-    </header>
-  );
-}
-
-function Hero() {
-  return (
-    <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-20 pt-12 md:px-8 md:pt-20 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
-      <div>
-        <motion.h1
-          initial={{ opacity: 0, transform: 'translateY(12px)' }}
-          animate={{ opacity: 1, transform: 'translateY(0px)' }}
-          transition={{ duration: 0.7, ease: EASE }}
-          className="text-[clamp(2.5rem,4.4vw,4rem)] font-semibold leading-[1.02] tracking-[-0.035em]"
-        >
-          Meeting notes in.
-          <br />
-          <span className="text-muted">Assigned tasks out.</span>
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, transform: 'translateY(12px)' }}
-          animate={{ opacity: 1, transform: 'translateY(0px)' }}
-          transition={{ duration: 0.7, delay: 0.08, ease: EASE }}
-          className="mt-6 max-w-[44ch] text-[17px] leading-relaxed text-muted"
-        >
-          Deskmind finds every action, owner and deadline in your notes, with AI that never leaves your browser.
-        </motion.p>
-        <motion.div
-          initial={{ opacity: 0, transform: 'translateY(12px)' }}
-          animate={{ opacity: 1, transform: 'translateY(0px)' }}
-          transition={{ duration: 0.7, delay: 0.16, ease: EASE }}
-          className="mt-9 flex flex-wrap items-center gap-5"
-        >
-          <PrimaryCta />
-          <a href="#how" className="text-[15px] text-muted underline decoration-line underline-offset-4 transition-colors duration-150 hover:text-ink">
-            How it works
-          </a>
-        </motion.div>
-      </div>
-      <motion.div
-        initial={{ opacity: 0, transform: 'translateY(24px)' }}
-        animate={{ opacity: 1, transform: 'translateY(0px)' }}
-        transition={{ duration: 0.8, delay: 0.2, ease: EASE }}
-      >
-        <HeroDemo />
-      </motion.div>
-    </section>
+    </Glass>
   );
 }
 
@@ -104,7 +66,7 @@ function Statement() {
     <section className="mx-auto max-w-5xl px-4 py-28 md:px-8 md:py-40">
       <ScrollWords
         className="text-[28px] font-medium leading-[1.25] tracking-[-0.02em] md:text-[44px]"
-        text="Most AI tools send your meeting notes to someone else's servers. Deskmind runs its models inside your browser tab, so the only copy of your notes is the one your team chooses to keep."
+        text="Every meeting ends with promises. Most of them are forgotten by Friday."
       />
     </section>
   );
@@ -325,7 +287,7 @@ export function Landing() {
     <>
       <Nav />
       <main>
-        <Hero />
+        <Intro />
         <Statement />
         <HowItWorks />
         <Features />
