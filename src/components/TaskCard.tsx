@@ -1,5 +1,7 @@
 import { CalendarBlank, Flag } from '@phosphor-icons/react';
 import type { Priority } from '../engine/types.ts';
+import type { Status } from '../lib/store.ts';
+import { formatDue as formatRelativeDue, isOverdue } from '../lib/format.ts';
 
 function formatDue(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
@@ -8,13 +10,17 @@ function formatDue(iso: string): string {
 
 const PRIORITY_LABEL: Record<Priority, string> = { high: 'High priority', medium: 'Medium priority', low: 'Low priority' };
 
+/** Theme-aware initial avatar (UI-SPEC Color > Avatars): hue from the name, chroma at or below 0.08. */
 export function Avatar({ name }: { name: string }) {
   const hue = [...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
   return (
     <span
       aria-hidden
-      className="grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold"
-      style={{ background: `oklch(0.9 0.05 ${hue})`, color: `oklch(0.32 0.08 ${hue})` }}
+      className="grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-medium leading-4"
+      style={{
+        background: `light-dark(oklch(0.9 0.05 ${hue}), oklch(0.36 0.06 ${hue}))`,
+        color: `light-dark(oklch(0.32 0.08 ${hue}), oklch(0.92 0.04 ${hue}))`,
+      }}
     >
       {name.slice(0, 1).toUpperCase()}
     </span>
@@ -29,35 +35,44 @@ type Props = {
   muted?: boolean;
   /** Model confidence 0..1, shown for extracted (not yet committed) tasks. */
   confidence?: number;
+  /** ISO day. Enables `Today`/`Tomorrow` labels and the overdue state. */
+  today?: string;
+  /** Board status. `done` mutes the title and never shows overdue. */
+  status?: Status;
 };
 
-export function TaskCard({ title, assignee, due, priority, muted, confidence }: Props) {
+export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status }: Props) {
+  const done = status === 'done';
+  const dim = muted || done;
+  const overdue = today !== undefined && isOverdue(due, today, done);
   return (
     <div className="rounded-xl border border-line bg-surface p-3 shadow-card">
-      <p className={`text-[14px] leading-snug ${muted ? 'text-muted line-through decoration-line' : 'text-ink'}`}>{title}</p>
-      <div className="mt-3 flex items-center gap-2 text-[12px] text-muted">
+      <p className={`text-[14px] leading-5 ${dim ? 'text-muted line-through decoration-line' : 'text-ink'}`}>{title}</p>
+      <div className="mt-3 flex items-center gap-2 text-[12px] leading-4 text-muted">
         {assignee ? (
-          <span className="flex items-center gap-1.5">
+          <span className="flex min-w-0 items-center gap-2">
             <Avatar name={assignee} />
             <span className="sr-only">Assigned to</span>
-            {assignee}
+            <span className="truncate">{assignee}</span>
           </span>
         ) : (
           <span>Unassigned</span>
         )}
         {due && (
-          <span className="flex items-center gap-1 rounded-md bg-sunken px-1.5 py-0.5">
+          <span className={`flex shrink-0 items-center gap-1 rounded-lg bg-sunken px-2 py-1 ${overdue ? 'text-danger' : ''}`}>
             <CalendarBlank size={12} weight="bold" aria-hidden />
-            {formatDue(due)}
+            {overdue && <span className="sr-only">Overdue</span>}
+            {today !== undefined ? formatRelativeDue(due, today) : formatDue(due)}
           </span>
         )}
         {confidence !== undefined && (
-          <span className="font-mono text-[11px] tabular-nums text-muted" title="Model confidence">
+          <span className="font-mono text-[12px] tabular-nums text-muted">
+            <span className="sr-only">Model confidence </span>
             {Math.round(confidence * 100)}%
           </span>
         )}
         {priority === 'high' && (
-          <span className="ml-auto flex items-center gap-1 text-accent" title={PRIORITY_LABEL.high}>
+          <span className="ml-auto flex items-center gap-1 text-accent-text">
             <Flag size={12} weight="fill" aria-hidden />
             <span className="sr-only">{PRIORITY_LABEL.high}</span>
           </span>

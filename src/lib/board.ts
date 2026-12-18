@@ -98,3 +98,19 @@ export const announce = {
   pointerDrop: (title: string, col: Col) => `Moved ${title} to ${COL_LABEL[col]}.`,
   deleted: (title: string, mod: string) => `Deleted ${title}. Press ${mod} Z to undo.`,
 };
+
+/**
+ * Full column order after a reorder done on a filtered view. Hidden ids keep their
+ * slots; visible slots are refilled in `visibleOrder` order; extra visible ids (a card
+ * that came from another column) go after the last slot.
+ */
+export function mergeVisible(full: readonly string[], visibleOrder: readonly string[], isVisible: (id: string) => boolean): string[] {
+  const out: string[] = [];
+  let v = 0;
+  for (const id of full) {
+    if (!isVisible(id)) out.push(id);
+    else if (v < visibleOrder.length) out.push(visibleOrder[v++]);
+  }
+  while (v < visibleOrder.length) out.push(visibleOrder[v++]);
+  return out;
+}

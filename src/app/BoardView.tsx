@@ -1,127 +1,335 @@
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { CaretLeft, CaretRight, Trash } from '@phosphor-icons/react';
-import { TaskCard } from '../components/TaskCard.tsx';
-import { deleteTask, moveTask, useWorkspace, type Status, type Task } from '../lib/store.ts';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Kanban, UsersThree } from '@phosphor-icons/react';
+import { AssigneeFilter } from './AssigneeFilter.tsx';
+import { BoardColumn } from './BoardColumn.tsx';
+import { Button } from '../components/ui/Button.tsx';
+import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { Segmented } from '../components/ui/Segmented.tsx';
+import { todayIso } from '../engine/dates.ts';
+import {
+  announce,
+  COL_LABEL,
+  COLS,
+  filterTasks,
+  keyFocus,
+  keyMove,
+  locate,
+  mergeVisible,
+  toColumns,
+  UNASSIGNED,
+  type ArrowKey,
+  type Col,
+  type Columns,
+  type Loc,
+} from '../lib/board.ts';
+import { modLabel } from '../lib/platform.ts';
+import { navigate } from '../lib/router.ts';
+import { deleteTask, getState, reorderColumn, restoreDeleted, useWorkspace } from '../lib/store.ts';
+import { toast } from '../lib/toast.ts';
 
-const COLUMNS: { id: Status; label: string }[] = [
-  { id: 'todo', label: 'To do' },
-  { id: 'doing', label: 'In progress' },
-  { id: 'done', label: 'Done' },
-];
+const FILTER_KEY = 'deskmind:board-filter';
+const MAX_FILTER = 50;
 
-function positionBefore(list: Task[], beforeId: string | null): number {
-  if (!list.length) return 0;
-  if (!beforeId) return list[list.length - 1].position + 1;
-  const i = list.findIndex((t) => t.id === beforeId);
-  if (i <= 0) return list[0].position - 1;
-  return (list[i - 1].position + list[i].position) / 2;
+/** T-02-29: only an array of at most 50 short strings is accepted; anything else is ignored. */
+function readFilter(): Set<string> {
+  try {
+    const raw = window.sessionStorage.getItem(FILTER_KEY);
+    if (!raw) return new Set();
+    const v: unknown = JSON.parse(raw);
+    if (!Array.isArray(v) || v.length > MAX_FILTER || !v.every((x) => typeof x === 'string' && x.length <= 100)) return new Set();
+    return new Set(v as string[]);
+  } catch {
+    return new Set();
+  }
 }
+
+function writeFilter(s: Set<string>): void {
+  try {
+    if (s.size) window.sessionStorage.setItem(FILTER_KEY, JSON.stringify([...s]));
+    else window.sessionStorage.removeItem(FILTER_KEY);
+  } catch {
+    // Storage blocked: the filter lasts until the view unmounts.
+  }
+}
+
+const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+type Lift = { id: string; origin: Loc; preview: Columns };
+type PendingFocus = { kind: 'card'; id: string } | { kind: 'col'; col: Col } | null;
 
 export function BoardView() {
-  const { tasks } = useWorkspace();
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [over, setOver] = useState<Status | null>(null);
+  const { tasks, members } = useWorkspace();
+  const today = todayIso();
 
-  const byColumn = (s: Status) => tasks.filter((t) => t.status === s).sort((a, b) => a.position - b.position);
+  const [selected, setSelected] = useState<Set<string>>(readFilter);
+  const [lift, setLift] = useState<Lift | null>(null);
+  const [mobileCol, setMobileCol] = useState<Col>('todo');
 
-  function drop(status: Status, beforeId: string | null) {
-    if (!dragId) return;
-    const list = byColumn(status).filter((t) => t.id !== dragId);
-    moveTask(dragId, status, positionBefore(list, beforeId));
-    setDragId(null);
-    setOver(null);
+  const cards = useRef(new Map<string, HTMLElement>());
+  const sections = useRef<Record<Col, HTMLElement | null>>({ todo: null, doing: null, done: null });
+  const lists = useRef<Record<Col, HTMLUListElement | null>>({ todo: null, doing: null, done: null });
+  const live = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<PendingFocus>(null);
+
+  const tasksById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+  const allCols = useMemo(() => toColumns(tasks), [tasks]);
+  const visibleTasks = useMemo(() => filterTasks(tasks, selected), [tasks, selected]);
+  const visibleIds = useMemo(() => new Set(visibleTasks.map((t) => t.id)), [visibleTasks]);
+  const cols = useMemo(() => toColumns(visibleTasks), [visibleTasks]);
+  const shown = lift ? lift.preview : cols;
+  const filtered = selected.size > 0;
+
+  const say = useCallback((msg: string) => {
+    const el = live.current;
+    if (!el) return;
+    // T-02-31: textContent only. Identical text is cleared first so it is announced again.
+    if (el.textContent === msg) {
+      el.textContent = '';
+      window.setTimeout(() => {
+        el.textContent = msg;
+      }, 50);
+    } else el.textContent = msg;
+  }, []);
+
+  const registerCard = useCallback((id: string, el: HTMLElement) => {
+    cards.current.set(id, el);
+    return () => {
+      if (cards.current.get(id) === el) cards.current.delete(id);
+    };
+  }, []);
+
+  // The lifted card keeps its React key; when it changes column it remounts, so refocus it.
+  useLayoutEffect(() => {
+    if (!lift) return;
+    const el = cards.current.get(lift.id);
+    if (el && document.activeElement !== el) el.focus();
+  }, [lift]);
+  // Deferred focus (after delete, or after a mobile segment switch made the target visible).
+  useLayoutEffect(() => {
+    const p = pendingFocus.current;
+    if (!p) return;
+    pendingFocus.current = null;
+    if (p.kind === 'card') cards.current.get(p.id)?.focus();
+    else sections.current[p.col]?.focus();
+  });
+
+  function updateFilter(next: Set<string>) {
+    setSelected(next);
+    writeFilter(next);
   }
 
-  function shift(task: Task, dir: -1 | 1) {
-    const next = COLUMNS[COLUMNS.findIndex((c) => c.id === task.status) + dir];
-    if (next) moveTask(task.id, next.id, positionBefore(byColumn(next.id), null));
+  function focusLoc(at: Loc | null, fallbackCol: Col) {
+    const col = at ? at.col : fallbackCol;
+    setMobileCol(col);
+    const id = at ? cols[at.col][at.index] : undefined;
+    const el = id ? cards.current.get(id) : undefined;
+    // Below 768px the target column may be hidden until the segment switches.
+    if (el && el.offsetParent !== null) el.focus();
+    else pendingFocus.current = id ? { kind: 'card', id } : { kind: 'col', col };
   }
 
-  return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-auto p-4 md:grid-cols-3 md:p-6">
-      {COLUMNS.map((col, ci) => {
-        const list = byColumn(col.id);
-        return (
-          <section
-            key={col.id}
-            aria-label={col.label}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setOver(col.id);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null);
-            }}
-            onDrop={() => drop(col.id, null)}
-            className={`flex min-h-48 flex-col rounded-2xl border p-3 transition-colors duration-150 ${
-              over === col.id ? 'border-accent bg-accent-soft' : 'border-line bg-sunken'
-            }`}
-          >
-            <header className="mb-3 flex items-baseline justify-between px-1">
-              <h2 className="text-[13px] font-medium text-ink">{col.label}</h2>
-              <span className="font-mono text-[12px] text-muted">{list.length}</span>
-            </header>
-            <ul className="flex flex-col gap-2">
-              <AnimatePresence initial={false}>
-                {list.map((task) => (
-                  <motion.li
-                    key={task.id}
-                    layout
-                    initial={{ opacity: 0, transform: 'translateY(6px)' }}
-                    animate={{ opacity: dragId === task.id ? 0.4 : 1, transform: 'translateY(0px)' }}
-                    exit={{ opacity: 0, transform: 'scale(0.97)', transition: { duration: 0.12 } }}
-                    transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                    draggable
-                    onDragStartCapture={() => setDragId(task.id)}
-                    onDragEndCapture={() => {
-                      setDragId(null);
-                      setOver(null);
-                    }}
-                    onDropCapture={(e) => {
-                      e.stopPropagation();
-                      drop(col.id, task.id);
-                    }}
-                    className="group relative cursor-grab active:cursor-grabbing"
-                  >
-                    <TaskCard title={task.title} assignee={task.assignee} due={task.due} priority={task.priority} muted={task.status === 'done'} />
-                    <div className="absolute right-2 top-2 flex gap-0.5 rounded-lg border border-line bg-surface p-0.5 opacity-0 shadow-card transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
-                      <IconButton label={`Move ${task.title} left`} disabled={ci === 0} onClick={() => shift(task, -1)}>
-                        <CaretLeft size={14} weight="bold" />
-                      </IconButton>
-                      <IconButton label={`Move ${task.title} right`} disabled={ci === COLUMNS.length - 1} onClick={() => shift(task, 1)}>
-                        <CaretRight size={14} weight="bold" />
-                      </IconButton>
-                      <IconButton label={`Delete ${task.title}`} onClick={() => deleteTask(task.id)}>
-                        <Trash size={14} weight="bold" />
-                      </IconButton>
-                    </div>
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-            </ul>
-            {list.length === 0 && (
-              <p className="grid flex-1 place-items-center rounded-xl border border-dashed border-line px-4 py-8 text-center text-[13px] text-muted">
-                {col.id === 'todo' ? 'Extract tasks from a note to fill this column.' : 'Drag a task here.'}
-              </p>
-            )}
-          </section>
-        );
-      })}
+  /** Persist column orders computed on the visible (possibly filtered) ids. */
+  function commitCols(next: Columns, changed: Col[]) {
+    const full = toColumns(getState().tasks);
+    for (const col of new Set(changed)) {
+      reorderColumn(col, mergeVisible(full[col], next[col], (id) => visibleIds.has(id)));
+    }
+  }
+
+  function openTask(id: string) {
+    navigate('/app/board?task=' + encodeURIComponent(id));
+  }
+
+  function removeTask(id: string) {
+    const at = locate(cols, id);
+    const t = deleteTask(id);
+    if (!t) return;
+    if (at) {
+      const rest = cols[at.col].filter((x) => x !== id);
+      const nextId = rest[at.index] ?? rest[at.index - 1];
+      pendingFocus.current = nextId ? { kind: 'card', id: nextId } : { kind: 'col', col: at.col };
+    }
+    toast({ text: 'Deleted “' + t.title + '”', action: { label: 'Undo', onClick: restoreDeleted } });
+    say(announce.deleted(t.title, modLabel() === '⌘' ? '⌘' : 'Control'));
+  }
+
+  function cancelLift() {
+    if (!lift) return;
+    const task = tasksById.get(lift.id);
+    setLift(null);
+    setMobileCol(lift.origin.col);
+    if (task) say(announce.cancel(task.title, lift.origin.col, lift.origin.index + 1));
+  }
+
+  function onCardKeyDown(e: KeyboardEvent<HTMLElement>, id: string) {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    const key = e.key;
+    const task = tasksById.get(id);
+    if (!task) return;
+
+    if (lift && lift.id === id) {
+      if (ARROWS.has(key)) {
+        e.preventDefault();
+        const next = keyMove(lift.preview, id, key as ArrowKey);
+        if (next === lift.preview) return;
+        const at = locate(next, id);
+        if (!at) return;
+        setLift({ ...lift, preview: next });
+        setMobileCol(at.col);
+        say(announce.move(at.col, at.index + 1, next[at.col].length));
+      } else if (key === ' ' || key === 'Enter') {
+        e.preventDefault();
+        const at = locate(lift.preview, id);
+        if (!at) return;
+        commitCols(lift.preview, [lift.origin.col, at.col]);
+        setLift(null);
+        say(announce.drop(task.title, at.col, at.index + 1, lift.preview[at.col].length));
+      } else if (key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        cancelLift();
+      } else if (key === 'Tab') {
+        cancelLift();
+      }
+      return;
+    }
+
+    const from = locate(cols, id);
+    if (!from) return;
+    if (ARROWS.has(key) || key === 'Home' || key === 'End') {
+      e.preventDefault();
+      const to = keyFocus(cols, from, key as ArrowKey | 'Home' | 'End');
+      if (to && to.col === from.col && to.index === from.index) return;
+      const side = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
+      focusLoc(to, COLS[COLS.indexOf(from.col) + side] ?? from.col);
+    } else if (key === 'Enter') {
+      e.preventDefault();
+      openTask(id);
+    } else if (key === ' ') {
+      e.preventDefault();
+      setLift({ id, origin: from, preview: cols });
+      say(announce.pickUp(task.title, from.col, from.index + 1, cols[from.col].length));
+    } else if (key === 'Delete' || key === 'Backspace') {
+      e.preventDefault();
+      removeTask(id);
+    }
+  }
+
+  function onCardBlur(id: string) {
+    if (!lift || lift.id !== id) return;
+    // Moving across columns remounts the card; only cancel when focus really left it.
+    window.setTimeout(() => {
+      const el = cards.current.get(id);
+      if (el && document.activeElement !== el) cancelLiftById(id);
+    }, 0);
+  }
+
+  function cancelLiftById(id: string) {
+    setLift((cur) => {
+      if (!cur || cur.id !== id) return cur;
+      const task = tasksById.get(id);
+      if (task) say(announce.cancel(task.title, cur.origin.col, cur.origin.index + 1));
+      return null;
+    });
+  }
+
+  const toolbar = (
+    <div className="flex shrink-0 flex-col gap-3 px-4 pt-4 md:px-6 md:pt-6">
+      <h1 tabIndex={-1} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink outline-none md:sr-only">
+        Board
+      </h1>
+      {tasks.length > 0 && <AssigneeFilter members={members} tasks={tasks} selected={selected} onChange={updateFilter} />}
     </div>
   );
-}
+  const liveRegion = <div ref={live} aria-live="assertive" aria-atomic="true" className="sr-only" />;
 
-function IconButton({ label, children, ...rest }: { label: string; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  if (tasks.length === 0) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+        {toolbar}
+        {liveRegion}
+        <EmptyState
+          icon={Kanban}
+          heading="The board is empty"
+          body="Extract tasks from a note and add them here."
+          actions={
+            <Button variant="ink" onClick={() => navigate('/app')}>
+              Open notes
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (filtered && visibleTasks.length === 0) {
+    const names = [...selected].map((s) => (s === UNASSIGNED ? 'Unassigned' : s)).join(', ');
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+        {toolbar}
+        {liveRegion}
+        <EmptyState
+          icon={UsersThree}
+          heading={`No tasks for ${names}`}
+          body="Try another teammate or clear the filter."
+          actions={
+            <Button variant="secondary" onClick={() => updateFilter(new Set())}>
+              Clear filter
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className="press grid size-7 place-items-center rounded-md text-muted hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-      {...rest}
-    >
-      {children}
-    </button>
+    <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+      {toolbar}
+      <p id="board-instructions" className="sr-only">
+        Press Space to pick up, Enter to open.
+      </p>
+      {liveRegion}
+      <div className="shrink-0 px-4 pt-3 md:hidden">
+        <Segmented<Col>
+          label="Column"
+          layoutId="board-col"
+          value={mobileCol}
+          onChange={setMobileCol}
+          options={COLS.map((c) => ({ value: c, label: COL_LABEL[c], count: shown[c].length }))}
+          className="flex w-full"
+        />
+      </div>
+      <div className="grid flex-1 grid-cols-1 content-start gap-4 p-4 pb-6 md:grid-cols-3 md:px-6 md:pt-4">
+        {COLS.map((col) => (
+          <BoardColumn
+            key={col}
+            col={col}
+            ids={shown[col]}
+            tasksById={tasksById}
+            total={allCols[col].length}
+            filtered={filtered}
+            today={today}
+            liftedId={lift?.id ?? null}
+            draggingId={null}
+            instantId={null}
+            dropTarget={false}
+            hiddenOnMobile={col !== mobileCol}
+            registerCard={registerCard}
+            onCardKeyDown={onCardKeyDown}
+            onCardPointerDown={() => {}}
+            onCardClick={openTask}
+            onCardBlur={onCardBlur}
+            sectionRef={(el) => {
+              sections.current[col] = el;
+            }}
+            listRef={(el) => {
+              lists.current[col] = el;
+            }}
+            placeholderAt={null}
+            placeholderHeight={0}
+          />
+        ))}
+      </div>
+    </div>
   );
 }

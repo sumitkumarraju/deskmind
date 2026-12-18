@@ -1,9 +1,9 @@
 // Adapted from https://ui.aceternity.com/components/card-spotlight (gradient only:
 // a CSS radial tint on ::before following the pointer, nothing else).
-import { useEffect, useRef, useState, type HTMLAttributes, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type HTMLAttributes, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { cn } from '../../lib/cn.ts';
 
-type Props = { children: ReactNode; className?: string; disabled?: boolean } & HTMLAttributes<HTMLDivElement>;
+type Props = { children: ReactNode; className?: string; disabled?: boolean; ref?: Ref<HTMLDivElement> } & HTMLAttributes<HTMLDivElement>;
 
 const FINE_HOVER = '(hover: hover) and (pointer: fine)';
 

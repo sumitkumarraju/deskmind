@@ -97,3 +97,18 @@ test('announcements', () => {
   assert.equal(announce.pointerDrop('Fix bug', 'doing'), 'Moved Fix bug to Doing.');
   assert.equal(announce.deleted('Fix bug', '⌘'), 'Deleted Fix bug. Press ⌘ Z to undo.');
 });
+
+test('mergeVisible keeps hidden ids in place', async () => {
+  const { mergeVisible } = await import('./board.ts');
+  const vis = (s: string) => (id: string) => s.includes(id);
+  // No filter: the visible order is the result.
+  assert.deepEqual(mergeVisible(['a', 'b', 'c'], ['c', 'a', 'b'], () => true), ['c', 'a', 'b']);
+  // a and c visible, b hidden: swapping a and c keeps b in the middle.
+  assert.deepEqual(mergeVisible(['a', 'b', 'c'], ['c', 'a'], vis('ac')), ['c', 'b', 'a']);
+  // A visible card left the column: its slot disappears.
+  assert.deepEqual(mergeVisible(['a', 'b', 'c'], ['c'], vis('ac')), ['c', 'b']);
+  // A card arrived from another column at the top of the visible list.
+  assert.deepEqual(mergeVisible(['a', 'b', 'c'], ['x', 'a', 'c'], vis('acx')), ['x', 'b', 'a', 'c']);
+  // Empty column.
+  assert.deepEqual(mergeVisible([], ['x'], () => true), ['x']);
+});
