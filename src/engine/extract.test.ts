@@ -180,21 +180,26 @@ test('an invalid or missing meeting date falls back to today', () => {
 
 test('an injected classifier is used instead of the bundled one', () => {
   const kinds: SentenceKind[] = ['action', 'decision', 'question', 'info'];
-  let calls = 0;
-  const fake: Classifier = {
-    version: 'fake',
-    predict() {
-      calls++;
-      const probs = { action: 0, decision: 0, question: 1, info: 0 };
-      return { kind: 'question', probs, confidence: 1 };
-    },
-    predictRaw: () => new Float64Array(kinds.length),
+  const make = (kind: SentenceKind): Classifier & { calls: number } => {
+    const c = {
+      version: 'fake',
+      calls: 0,
+      predict() {
+        c.calls++;
+        const probs = { action: 0, decision: 0, question: 0, info: 0, [kind]: 1 } as Record<SentenceKind, number>;
+        return { kind, probs, confidence: 1 };
+      },
+      predictRaw: () => new Float64Array(kinds.length),
+    };
+    return c;
   };
-  const r = extractMeeting('The deck looks good.', opts, { classifier: fake });
-  assert.equal(calls, 1);
-  assert.equal(r.sentences[0].kind, 'question');
-  assert.equal(r.questions.length, 1);
-  assert.equal(r.actions.length, 0);
+  const text = "We're going with Postgres for the reporting database.";
+  const asDecision = make('decision');
+  const asInfo = make('info');
+  assert.equal(extractMeeting(text, opts, { classifier: asDecision }).decisions.length, 1);
+  assert.equal(extractMeeting(text, opts, { classifier: asInfo }).decisions.length, 0);
+  assert.equal(asDecision.calls, 1);
+  assert.equal(asInfo.calls, 1);
 });
 
 test('rule cues promote clear requests the classifier is unsure about, and skip hedges', () => {
@@ -238,4 +243,89 @@ test('dedupeActions merges by Jaccard >= 0.6 with compatible owners only', () =>
   assert.equal(out[0].priority, 'high');
   assert.equal(out[0].confidence, 0.9);
   assert.equal(out[1].owner, 'Tomas');
+});
+
+// ---- post-classifier refinement (general fixes found by end-to-end evaluation) ----
+
+const two = (a: string, b: string) => `Dana: ${a}\nLee: ${b}`;
+
+test('bare acknowledgements and interjections are neither actions nor decisions', () => {
+  const r = extractMeeting(
+    'Priya: Tomas, can you send the logs?\nTomas: Sure.\nPriya: Great.\nTomas: Yep, no problem.\nMarco: Makes sense.\nAmara: Sounds good, talk soon.',
+    opts,
+  );
+  assert.equal(r.actions.length, 1);
+  assert.equal(r.decisions.length, 0);
+});
+
+test('in-meeting asks are not tasks; requests with a task verb are', () => {
+  assert.equal(extractMeeting('Priya: Can you all hear me okay?', opts).actions.length, 0);
+  assert.equal(extractMeeting('Priya: Will you need someone from support for the call?', opts).actions.length, 0);
+  const r = extractMeeting('Priya: Tomas, can you get a draft to legal by the 21st?', opts);
+  assert.equal(r.actions.length, 1);
+  assert.equal(r.actions[0].owner, 'Tomas');
+  assert.equal(r.actions[0].due, '2026-12-21');
+});
+
+test('headings are not questions; unpunctuated ASR questions are', () => {
+  const r = extractMeeting('Customer support\nFacilities\nThe office move is on track.', opts);
+  assert.equal(r.questions.length, 0);
+  const a = extractMeeting(two('who owns the rollout then', 'not sure yet'), { meetingDate: M });
+  assert.equal(a.questions.length, 1);
+});
+
+test('policy statements are decisions, not actions', () => {
+  const r = extractMeeting('Marco: Okay, going forward we roll back first and debug second.', opts);
+  assert.equal(r.actions.length, 0);
+  assert.equal(r.decisions.length, 1);
+});
+
+test('hedged, past and past-intent sentences are not actions', () => {
+  for (const t of [
+    'Someone should probably look at the search page eventually.',
+    'It was never going to fit anyway.',
+    'Nobody has opened that dashboard since spring.',
+    'The vendor fixed it on Monday finally.',
+  ]) {
+    assert.equal(extractMeeting(`Priya: ${t}`, opts).actions.length, 0, t);
+  }
+});
+
+test('a recap restates earlier actions instead of adding new ones', () => {
+  const r = extractMeeting(
+    'Priya: Tomas will fix the login crash.\nMarco: I will book the venue.\nPriya: Okay, to recap: Tomas has the login crash and Marco has the venue.',
+    opts,
+  );
+  assert.equal(r.actions.length, 2);
+});
+
+test('attendee lines are not actions', () => {
+  assert.equal(extractMeeting('Present: Priya, Tomas, Marco, Amara.\nPriya will send the deck.', opts).actions.length, 1);
+});
+
+test('ASR first person and possessive "going to" resolve owners', () => {
+  const r = extractMeeting(two('ill send the invoice today', 'thanks'), { meetingDate: M, roster: ['Dana Price', 'Lee Wong'] });
+  assert.equal(r.actions[0].owner, 'Dana Price');
+  const o = extractMeeting("Priya: Omar's going to redo the empty-state icons.", { meetingDate: M, roster: [...ROSTER, 'Omar Haddad'] });
+  assert.equal(o.actions[0].owner, 'Omar Haddad');
+  assert.equal(o.actions[0].title, 'Redo the empty-state icons');
+});
+
+test('titles drop lowercase names, leading chatter and third-person inflection', () => {
+  const roster = ['Dana Price', 'Lee Wong'];
+  const r = extractMeeting(two('lee will review the doc', 'yeah thats easy ill do the export tomorrow'), { meetingDate: M, roster });
+  assert.deepEqual(r.actions.map((a) => a.title), ['Review the doc', 'Do the export']);
+  assert.deepEqual(r.actions.map((a) => a.owner), ['Lee Wong', 'Lee Wong']);
+  const n = extractMeeting('Launch prep\nAmara drafts the FAQ.\nDecommission the old FTP server by Friday.', opts);
+  assert.deepEqual(n.actions.map((a) => [a.title, a.owner]), [['Draft the FAQ', 'Amara'], ['Decommission the old FTP server', null]]);
+});
+
+test('generic one-word titles never merge in dedupe', () => {
+  const r = extractMeeting('Priya: Tomas, can you review it?\nTomas: Sure.\nPriya: And Marco will review it.', opts);
+  assert.equal(r.actions.length, 2);
+});
+
+test('"recap" as a noun does not suppress actions; a give/get request is a task', () => {
+  const r = extractMeeting('Priya: Marco will send the recap tomorrow.\nTomas: Amara, can you give Northwind a heads-up by email today?', opts);
+  assert.deepEqual(r.actions.map((a) => a.owner), ['Marco', 'Amara']);
 });

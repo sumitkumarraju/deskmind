@@ -2,7 +2,7 @@
 // owner / due / title / priority -> dedupe -> span hygiene. Pure and synchronous; the Web Worker
 // (worker.ts) and the Node tests call it directly.
 
-import type { Action, Decision, ExtractOptions, MeetingResult, Priority, Question, Sentence, Turn } from './types.ts';
+import type { Action, Decision, ExtractOptions, MeetingResult, Priority, Question, Sentence, SentenceKind, Turn } from './types.ts';
 import { MAX_INPUT_CHARS } from './types.ts';
 import { ingest, toRaw } from './ingest.ts';
 import { splitClauses, splitSentences } from './segment.ts';
@@ -94,12 +94,48 @@ const PRONOUN_PREFIX_RE = new RegExp(
 );
 const TRAILING_TAG_RE = /[\s,]*(?:right|ok|okay|yeah|please|thanks|thank you|if you can|if possible)[\s?.!]*$/i;
 
-export function makeTitle(clause: string, cut: Cut[]): string {
+/** Lowercase-tolerant "name + modal" prefix for known names (ASR transcripts write "dana will review it"). */
+function stripKnownNameModal(t: string, names: readonly string[]): string {
+  const m = /^@?([\p{L}'’-]+)(?:\s+[\p{L}'’-]+)?(?=['’]ll\b|['’]s\s+going\s+to\b|\s+(?:will|can|could|should|must|needs?\s+to|has\s+to|have\s+to|is\s+going\s+to|is\s+gonna|is\s+to|to)\s)/u.exec(t);
+  if (!m || !names.includes(m[1].toLowerCase())) return t;
+  return t.slice(m[0].length).replace(/^(?:['’]ll|['’]s\s+going\s+to|\s+(?:will|can|could|should|must|needs?\s+to|has\s+to|have\s+to|is\s+going\s+to|is\s+gonna|is\s+to|to))\s+/u, '');
+}
+
+/** Notes-style third person ("Amara drafts the FAQ") -> "draft the FAQ". */
+function deinflectNamedVerb(t: string, names: readonly string[]): string {
+  const m = /^@?([\p{L}'’-]+)\s+([a-z]+?)(es|s)\s/u.exec(t);
+  if (!m || !names.includes(m[1].toLowerCase())) return t;
+  const stem = ACTION_VERB_SET.has(m[2]) ? m[2] : ACTION_VERB_SET.has(m[2] + 'e') && m[3] === 's' ? m[2] + 'e' : ACTION_VERB_SET.has(m[2] + m[3].slice(0, -1)) ? m[2] + m[3].slice(0, -1) : null;
+  return stem ? `${stem} ${t.slice(m[0].length)}` : t;
+}
+
+/**
+ * Chatter before a commitment ("yeah thats easy ill do it", "Will do, I'll find a slot") is not part of
+ * the task. When a commitment/request cue appears within the first few words and the words before it
+ * contain no action verb, the title starts at the cue.
+ */
+const FOCUS_CUE_RE = /(?:^|[\s,;:.!-])((?:i['’]ll|ill|i will|i can|i['’]m going to|let me|can you|could you|would you|will you|please|we need to|we should|let['’]?s)\s)/giu;
+
+function focusOnCue(t: string): string {
+  FOCUS_CUE_RE.lastIndex = 0;
+  for (let m = FOCUS_CUE_RE.exec(t); m; m = FOCUS_CUE_RE.exec(t)) {
+    const at = m.index + m[0].length - m[1].length;
+    if (at === 0) return t;
+    const before = t.slice(0, at).toLowerCase().split(/[^\p{L}'’]+/u).filter(Boolean);
+    if (before.length > 6) return t;
+    if (before.some((w) => ACTION_VERB_SET.has(w))) return t;
+    return t.slice(at);
+  }
+  return t;
+}
+
+export function makeTitle(clause: string, cut: Cut[], names: readonly string[] = []): string {
   const src = String(clause ?? '');
   // Remove cut spans (due phrase, trailing vocative) right to left so earlier offsets stay valid.
   let t = src;
   const cuts = cut.filter((c) => c.start >= 0 && c.end > c.start && c.end <= src.length).sort((a, b) => b.start - a.start);
   for (const c of cuts) t = `${t.slice(0, c.start)} ${t.slice(c.end)}`;
+  t = focusOnCue(t);
 
   for (let guard = 0; guard < 10; guard++) {
     const before = t;
@@ -108,6 +144,8 @@ export function makeTitle(clause: string, cut: Cut[]): string {
     t = t.replace(LABEL_PREFIX_RE, '');
     t = t.replace(MENTION_RE, '');
     t = t.replace(NAME_MODAL_PREFIX_RE, '');
+    t = stripKnownNameModal(t, names);
+    t = deinflectNamedVerb(t, names);
     t = t.replace(NAME_LABEL_RE, '');
     t = t.replace(PRONOUN_PREFIX_RE, '');
     t = stripFillers(t);
@@ -163,8 +201,9 @@ export function dedupeActions(actions: Action[]): Action[] {
   const kept: { a: Action; toks: Set<string> }[] = [];
   for (const b of actions) {
     const tb = tokenSet(b.title);
-    const hit = kept.find(
-      (k) => jaccard(k.toks, tb) >= 0.6 && (k.a.owner === b.owner || k.a.owner === null || b.owner === null),
+    // Generic titles ("Review it") carry too little to prove a restatement, so they never merge.
+    const hit = tb.size < 2 ? undefined : kept.find(
+      (k) => k.toks.size >= 2 && jaccard(k.toks, tb) >= 0.6 && (k.a.owner === b.owner || k.a.owner === null || b.owner === null),
     );
     if (!hit) {
       kept.push({ a: { ...b }, toks: tb });
@@ -251,7 +290,7 @@ export function isBareImperative(sentence: string): boolean {
 // Agent + modal + action verb ("Marco should book the venue", "I'll send it", "can you fix the crash",
 // "Priya needs to email legal"). Hedged ("could maybe", "might"), generic ("you should always"),
 // conditional ("if ...") and past ("was going to") forms are excluded.
-const AGENT_WORDS = new Set(['i', 'we', 'you', 'someone', 'somebody', 'he', 'she', 'they', '<name>']);
+const AGENT_WORDS = new Set(['i', 'we', 'you', 'someone', 'somebody', 'he', 'she', '<name>']);
 const MODAL_SEQS: string[][] = [
   ['will'], ["'ll"], ['should'], ['must'], ['can'], ['needs', 'to'], ['need', 'to'], ['has', 'to'], ['have', 'to'],
   ['is', 'going', 'to'], ['are', 'going', 'to'], ['am', 'going', 'to'], ["'m", 'going', 'to'], ["'s", 'going', 'to'],
@@ -319,6 +358,208 @@ export function hasAgentModalVerb(text: string, roster: readonly string[]): bool
   return false;
 }
 
+// ---------------------------------------------------------------------------
+// Post-classifier refinement. The classifier labels sentences; these deterministic checks fix its
+// known systematic errors (bare acknowledgements and interjections called action/decision, in-meeting
+// questions called action, policy statements called action, clear requests it is unsure about).
+
+const ACK_WORDS = new Set([
+  'sure', 'yes', 'yep', 'yeah', 'yup', 'ok', 'okay', 'no', 'problem', 'worries', 'thanks', 'thank', 'great', 'perfect',
+  'cool', 'nice', 'awesome', 'amazing', 'fine', 'good', 'agreed', 'right', 'totally', 'absolutely', 'definitely',
+  'noted', 'got', 'it', 'makes', 'sense', 'sounds', 'happy', 'to', 'bye', 'hi', 'hello', 'hey', 'ha', 'hmm', 'um',
+  'uh', 'oh', 'ouch', 'ugh', 'wow', 'classic', 'fair', 'true', 'exactly', 'me', 'too', 'same', 'all', 'everyone',
+]);
+const CLOSED_FIRST = new Set([
+  'after', 'before', 'since', 'because', 'when', 'while', 'if', 'once', 'until', 'otherwise', 'meanwhile', 'overall',
+  'plus', 'also', 'both', 'either', 'neither', 'not', 'only', 'even', 'still', 'maybe', 'perhaps', 'about', 'around',
+  'for', 'from', 'into', 'of', 'on', 'in', 'at', 'with', 'without', 'during', 'per', 'via', 'as', 'than', 'so', 'but',
+  'and', 'or', 'yet', 'unless', 'though', 'although', 'whether', 'all', 'every', 'each', 'no', 'yes', 'nope', 'yep',
+  'yeah', 're', 'fyi', 'then', 'there', 'here', 'where', 'what', 'which', 'who', 'whose', 'how', 'why', 'is', 'are',
+  'was', 'were', 'be', 'been', 'has', 'have', 'had', 'do', 'does', 'did', 'it', 'its', "it's", "that's", "there's",
+  "here's", "what's", 'today', 'tonight', 'tomorrow', 'yesterday', 'now', 'later', 'soon', 'again', 'already',
+  'almost', 'just', 'really', 'very', 'quite', 'probably', 'definitely', 'actually', 'basically', 'the', 'a', 'an',
+  'this', 'that', 'these', 'those', 'my', 'our', 'your', 'their', 'his', 'her', 'we', 'you', 'they', 'i', 'he', 'she',
+  'great', 'good', 'nice', 'thanks', 'okay', 'ok', 'sure', 'like', 'same', 'next', 'last', 'first', 'second', 'third',
+  'final', 'one', 'two', 'three', 'everyone', 'everybody', 'someone', 'nobody', 'anyone', 'monday', 'tuesday',
+  'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'action', 'decision', 'question', 'status', 'update',
+  'agenda', 'note', 'notes', 'recap', 'summary', 'present', 'attendees', 'absent', 'welcome', 'happy', 'thank',
+]);
+const DETERMINERS = new Set(['the', 'a', 'an', 'our', 'my', 'your', 'their', 'this', 'that', 'these', 'those', 'all', 'some', 'any', 'both', 'each']);
+const INFO_VERBS = new Set([
+  'be', 'hear', 'see', 'believe', 'imagine', 'think', 'guess', 'tell', 'explain', 'remember', 'recall', 'say', 'need',
+  'want', 'like', 'live', 'mean', 'repeat', 'speak', 'elaborate', 'describe', 'walk', 'go', 'scroll', 'zoom',
+  'mute', 'unmute', 'stop', 'hold', 'wait', 'still', 'not',
+]);
+const REQUEST_SKIP = new Set(['all', 'also', 'please', 'just', 'maybe', 'quickly', 'guys', 'two', 'both', 'actually', 'possibly', 'then']);
+const DECISION_SIGNAL_RE =
+  /\b(?:let['’]?s|we['’]ll|we will|we['’]re|we are|we stay|stays?|stick(?:ing)? with|keep(?:ing)?|go(?:ing)? with|not|no|final|default|instead|only|from now on|going forward|for now|picked|chose|choose|approved?|decided|decision|agreed|settled|signed off|the plan is|wins?)\b/i;
+const STRONG_DECISION_RE = phraseRe(DECISION_CUES.filter((c) => c !== 'agreed'));
+const POLICY_RE =
+  /\b(?:going forward|moving forward|from now on|from here on|by default)\b|\blet['’]?s (?:not|stop|keep|stick|stay|drop|freeze|pause)\b|\bwe(?:['’]re| are) (?:not doing|freezing|pausing|dropping|keeping|sticking|staying)\b/i;
+const PAST_AUX_RE = /\b(?:was|were|did|had|didn['’]?t|wasn['’]?t)\b|\b(?:has|have)\s+(?:\w+\s+)?\w+ed\b/i;
+const FUTURE_RE = /\b(?:will|['’]ll|ill|gonna|going to|let['’]?s|please|can you|could you|need to|needs to|should|tomorrow|next)\b/i;
+const PAST_INTENT_RE = /\b(?:was|were)\s+(?:(?:never|not|just|always|already)\s+)?going to\b/i;
+const HEDGE_RE = /\b(?:eventually|at some point|someday|some day|if (?:we|i) (?:have|get) (?:the )?time|when we get a chance|one day)\b/i;
+const META_LINE_RE = /^\s*(?:present|attendees|absent|participants|agenda|date|time|location|apologies)\s*:/i;
+const RECAP_RE = /\b(?:to recap|in summary|to summari[sz]e)\b|(?:^|[\s,])(?:quick )?(?:recap|summary)\s*(?:[:.]|$)/i;
+const QUESTION_START = new Set([
+  'who', 'what', 'when', 'where', 'why', 'how', 'which', 'whose', 'do', 'does', 'did', 'didnt', "didn't", 'is', 'isnt',
+  "isn't", 'are', 'arent', "aren't", 'was', 'were', 'can', 'could', 'should', 'would', 'will', 'have', 'has', 'any',
+  'anyone', 'anybody', 'shall', 'wasnt', "wasn't", 'dont', "don't", 'doesnt', "doesn't", 'cant', "can't", 'wont', "won't",
+]);
+const SUBJECT_AFTER_AUX = new Set(['we', 'you', 'i', 'they', 'it', 'he', 'she', 'that', 'this', 'there', 'anyone', 'someone', 'everyone']);
+
+/** Short unpunctuated label lines ("Launch prep", "Q1 planning") are headings, not tasks. */
+function isHeading(t: string): boolean {
+  if (/[.!?…:]$/.test(t) || t.includes('@') || COMMIT_REQUEST_RE.test(t) || COMMIT_ASR_RE.test(t)) return false;
+  return lowerWords(t).length <= 2;
+}
+
+function isPast(t: string): boolean {
+  return PAST_INTENT_RE.test(t) || (PAST_AUX_RE.test(t) && !FUTURE_RE.test(t));
+}
+
+/** Questions need '?' or (unpunctuated ASR) a wh-word / auxiliary + subject opening. */
+function questionShaped(t: string): boolean {
+  if (t.endsWith('?')) return true;
+  const w = lowerWords(stripFillers(t));
+  if (!w.length || !QUESTION_START.has(w[0])) return false;
+  if (['who', 'what', 'when', 'where', 'why', 'how', 'which', 'whose'].includes(w[0])) return !SUBJECT_AFTER_AUX.has(w[1] ?? '') || w[0] === 'who';
+  return SUBJECT_AFTER_AUX.has(w[1] ?? '');
+}
+
+const VERB_PHRASES_BY_FIRST: Map<string, string[][]> = (() => {
+  const m = new Map<string, string[][]>();
+  for (const v of ACTION_VERBS) {
+    const parts = v.split(' ');
+    const list = m.get(parts[0]) ?? [];
+    list.push(parts);
+    m.set(parts[0], list);
+  }
+  return m;
+})();
+
+function verbAtWord(w: readonly string[], i: number): boolean {
+  const cand = [w[i]];
+  if (w[i].length > 4 && w[i].endsWith('es')) cand.push(w[i].slice(0, -2), w[i].slice(0, -1));
+  else if (w[i].length > 3 && w[i].endsWith('s')) cand.push(w[i].slice(0, -1));
+  if (w[i].length > 5 && w[i].endsWith('ing')) cand.push(w[i].slice(0, -3), w[i].slice(0, -3) + 'e');
+  for (const c of cand) {
+    for (const parts of VERB_PHRASES_BY_FIRST.get(c) ?? []) {
+      if (parts.every((p, k) => k === 0 || w[i + k] === p)) return true;
+    }
+  }
+  return false;
+}
+
+/** Lexical evidence of a task: an action verb (not past), a modal/commit/request cue, an @mention or an imperative shape. */
+function hasActionSignal(t: string): boolean {
+  if (t.includes('@') || COMMIT_REQUEST_RE.test(t) || COMMIT_ASR_RE.test(t)) return true;
+  if (/\b(?:will|['’]ll|gonna|going to|needs? to|ha(?:s|ve) to|should|must|let['’]?s|lets|let me|todo|to do|action)\b/i.test(t)) return true;
+  const w = lowerWords(t);
+  if (looksImperative(lowerWords(stripFillers(t)))) return true;
+  for (let i = 0; i < w.length; i++) if (verbAtWord(w, i)) return true;
+  return false;
+}
+
+/** Notes-style "Amara drafts the FAQ": a known name, a third-person action verb, then an object. */
+function namedPresentTask(t: string, names: readonly string[]): boolean {
+  const w = lowerWords(stripFillers(t));
+  if (w.length < 3 || !names.includes(w[0]) || !/s$/.test(w[1])) return false;
+  return verbAtWord(w, 1) && (DETERMINERS.has(w[2]) || OBJECT_START.has(w[2]));
+}
+const COMMIT_ASR_RE = /(?:^|\s)(?:ill|im going to|on it)(?:\s|$)/i;
+
+function lowerWords(text: string): string[] {
+  return text.toLowerCase().replace(/[’‘]/g, "'").split(/[^\p{L}\p{N}'@]+/u).map((w) => w.replace(/^'+|'+$/g, '')).filter(Boolean);
+}
+
+function contentWords(text: string): string[] {
+  return lowerWords(stripFillers(text)).filter((w) => !ACK_WORDS.has(w));
+}
+
+/** A word followed by a determiner that is not a closed-class word reads as an imperative ("Decommission the box"). */
+function looksImperative(words: readonly string[]): boolean {
+  if (words.length < 3) return false;
+  const w = words[0];
+  if (CLOSED_FIRST.has(w) || /(?:ing|ed|ly|'s)$/.test(w) || !/^[a-z][a-z-]*$/.test(w)) return false;
+  return DETERMINERS.has(words[1]);
+}
+
+function hasActionVerb(words: readonly string[]): boolean {
+  return words.some((_, i) => verbAtWord(words, i));
+}
+
+/** "can/could/would/will you|someone ... <task verb>" — excludes in-meeting asks like "can you hear me". */
+export function isTaskRequest(text: string): boolean {
+  const w = lowerWords(text);
+  for (let i = 0; i + 2 < w.length + 1; i++) {
+    if (!REQUEST_HEADS.has(w[i]) || !['you', 'someone', 'somebody', 'anyone', 'one'].includes(w[i + 1] ?? '')) continue;
+    let j = i + 2;
+    while (j < w.length && REQUEST_SKIP.has(w[j])) j++;
+    const v = w[j];
+    if (!v || INFO_VERBS.has(v) || /(?:ing|ed)$/.test(v) && !ACTION_VERB_SET.has(v)) return false;
+    if (v === 'share' && w[j + 1] === 'your' && w[j + 2] === 'screen') return false;
+    return true;
+  }
+  return false;
+}
+
+export function isAcknowledgement(text: string): boolean {
+  if (COMMIT_REQUEST_RE.test(text) || COMMIT_ASR_RE.test(text) || text.includes('@')) return false;
+  const words = contentWords(text);
+  if (words.length > 4) return false;
+  if (hasActionVerb(words) || looksImperative(words)) return false;
+  return true;
+}
+
+export function isPolicyDecision(text: string): boolean {
+  return POLICY_RE.test(text) && !COMMIT_REQUEST_RE.test(text) && !COMMIT_ASR_RE.test(text) && !NAME_MODAL_RE.test(text);
+}
+
+function letsTask(text: string): boolean {
+  const w = lowerWords(stripFillers(text));
+  const i = w.findIndex((x) => x === "let's" || x === 'lets');
+  if (i < 0 || i > 2) return false;
+  const v = w[i + 1] === 'just' || w[i + 1] === 'also' ? w[i + 2] : w[i + 1];
+  return v !== undefined && (ACTION_VERB_SET.has(v) || v === 'get') && !NOT_IMPERATIVE.has(v);
+}
+
+/** Final sentence kind used for extraction (the Sentence record keeps the raw classifier output). */
+export function refineKind(text: string, kind: SentenceKind, roster: readonly string[], names: readonly string[] = []): SentenceKind {
+  const t = text.trim();
+  if (META_LINE_RE.test(t)) return 'info';
+  const isQ = t.endsWith('?');
+  const hedged = HEDGE_RE.test(t);
+  const strong =
+    !isQ &&
+    !hedged &&
+    (isBareImperative(t) || hasAgentModalVerb(t, roster) || looksImperative(lowerWords(stripFillers(t))) || namedPresentTask(t, names));
+  const policy = isPolicyDecision(t);
+  if (policy && kind !== 'question') return 'decision';
+  switch (kind) {
+    case 'question':
+      if (isTaskRequest(t)) return 'action';
+      if (!questionShaped(t)) return strong ? 'action' : 'info';
+      return 'question';
+    case 'action':
+      if (isQ && !isTaskRequest(t) && !hasAgentModalVerb(t, roster)) return 'question';
+      if (hedged || isAcknowledgement(t) || isPast(t) || !hasActionSignal(t) || isHeading(t)) return questionShaped(t) ? 'question' : 'info';
+      return 'action';
+    case 'decision':
+      if (letsTask(t)) return 'action';
+      if (strong && !DECISION_RE.test(t)) return 'action';
+      if (contentWords(t).length <= 3 && !STRONG_DECISION_RE.test(t)) return 'info';
+      if (!DECISION_SIGNAL_RE.test(t)) return 'info';
+      return 'decision';
+    default:
+      if (isQ) return isTaskRequest(t) ? 'action' : kind;
+      if (strong && !isAcknowledgement(t) && !isPast(t)) return 'action';
+      if (!/[.!?…]$/.test(t) && questionShaped(t)) return 'question';
+      return kind;
+  }
+}
+
 function trailingVocative(clause: string, roster: readonly string[]): Cut | null {
   const m = /,\s*@?(\p{Lu}[\p{L}'’-]*)\s*[?.!]*\s*$/u.exec(clause);
   if (!m) return null;
@@ -359,12 +600,14 @@ export function extractMeeting(input: string, opts: ExtractOptions = {}, deps: E
   }
   const distinct = [...new Set(speakers.filter((s): s is string => s !== null))];
   const speakerCount = distinct.length;
+  const titleNames = [...new Set(effRoster.flatMap((n) => [n.toLowerCase(), n.split(/\s+/)[0].toLowerCase()]))];
 
   const sentences: Sentence[] = [];
   let actions: Action[] = [];
   let decisions: Decision[] = [];
   const questions: Question[] = [];
   let prevText: string | null = null;
+  let recapTurn = -1;
   let prevDiffSpeaker: string | null = null;
   let prevDiffText: string | null = null;
 
@@ -386,12 +629,11 @@ export function extractMeeting(input: string, opts: ExtractOptions = {}, deps: E
       prevText = s.text;
       sentences.push({ text: s.text, kind: p.kind, confidence: p.confidence, probs: p.probs, turnIndex: ti, speaker, start, end });
 
-      let kind = p.kind;
-      let conf = p.confidence;
-      if (kind !== 'action' && (kind !== 'question' || /^(?:\S+\s+)?(?:can|could|would|will)\s+(?:you|someone|somebody)\b/i.test(s.text)) && (isBareImperative(s.text) || hasAgentModalVerb(s.text, effRoster))) {
-        kind = 'action';
-        conf = p.probs.action;
-      }
+      let kind = refineKind(s.text, p.kind, effRoster, titleNames);
+      // A recap restates earlier actions; the rest of the turn after a recap cue adds no new tasks.
+      if (RECAP_RE.test(s.text)) recapTurn = ti;
+      if (recapTurn === ti && kind === 'action') kind = 'info';
+      const conf = kind === p.kind ? p.confidence : p.probs[kind];
       if (kind === 'decision') {
         decisions.push({ text: s.text.replace(/[\s.!?…]+$/, ''), confidence: p.confidence, start, end, turnIndex: ti });
         continue;
@@ -429,7 +671,7 @@ export function extractMeeting(input: string, opts: ExtractOptions = {}, deps: E
         const voc = trailingVocative(c.text, effRoster);
         if (voc) cuts.push(voc);
         actions.push({
-          title: makeTitle(c.text, cuts),
+          title: makeTitle(c.text, cuts, titleNames),
           text: c.text,
           owner: owner.owner,
           ownerSource: owner.owner ? owner.source : null,

@@ -334,13 +334,14 @@ export function findNames(text: string, roster: readonly string[]): NameMention[
 // ---------------------------------------------------------------------------
 // Owner resolution
 
-const MODAL_AFTER = /^[ \t]+(?:will|can|could|should|must|shall|needs? to|has to|have to|is going to|is gonna|is to|to)\b/i;
+const MODAL_AFTER = /^(?:[ \t]+(?:will|can|could|should|must|shall|needs? to|has to|have to|is going to|is gonna|is to|to)\b|['’]s[ \t]+(?:going to|gonna)\b|[ \t]+(?:going to|gonna)\b)/i;
 const VOCATIVE_AFTER = /^[ \t]*,|^[ \t]+(?:can|could|would|will)[ \t]+you\b/i;
 const LIST_MARKER = /^[\s\-*•\d.)]*$/;
 const REQUEST_YOU = /\b(?:can you|could you|would you|will you|you'll|you will|you should|you need to|you have to|please)\b/;
 const GENERIC_YOU = /\b(?:you never|you know|if you|you can see|you always|when you|you'd think|you see)\b/;
 const HEDGE = /\bi (?:think|guess|feel|believe|mean|suppose|reckon)\b/g;
-const FIRST_PERSON = /(?<![\p{L}.'])i(?:'(?:ll|m|d|ve))?(?![\p{L}.'])|\b(?:let me|my action|my task|my todo|on me|with me|to me)\b/u;
+// ASR transcripts drop apostrophes: "ill send it", "im going to" count as first person when a word follows.
+const FIRST_PERSON = /(?<![\p{L}.'])i(?:'(?:ll|m|d|ve))?(?![\p{L}.'])|(?<![\p{L}'])(?:ill|im|ive)(?= [\p{L}])|\b(?:let me|my action|my task|my todo|on me|with me|to me)\b/u;
 const TEAM = /\b(?:we|we'll|we're|we've|let's|lets|us|our|ours)\b/;
 const LABEL_RE = /^\p{Lu}[\p{L}'’.\-]*(?: \p{Lu}[\p{L}'’.\-]*){0,2}$/u;
 
