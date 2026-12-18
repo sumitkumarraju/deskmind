@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { CalendarBlank, Flag } from '@phosphor-icons/react';
 import type { Priority } from '../engine/types.ts';
 import type { Status } from '../lib/store.ts';
@@ -39,15 +40,17 @@ type Props = {
   today?: string;
   /** Board status. `done` mutes the title and never shows overdue. */
   status?: Status;
+  /** Replaces the plain title text (e.g. a typed-in title); `title` stays the source of truth. */
+  titleNode?: ReactNode;
 };
 
-export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status }: Props) {
+export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status, titleNode }: Props) {
   const done = status === 'done';
   const dim = muted || done;
   const overdue = today !== undefined && isOverdue(due, today, done);
   return (
     <div className="rounded-xl border border-line bg-surface p-3 shadow-card">
-      <p className={`text-[14px] leading-5 ${dim ? 'text-muted line-through decoration-line' : 'text-ink'}`}>{title}</p>
+      <p className={`text-[14px] leading-5 ${dim ? 'text-muted line-through decoration-line' : 'text-ink'}`}>{titleNode ?? title}</p>
       <div className="mt-3 flex items-center gap-2 text-[12px] leading-4 text-muted">
         {assignee ? (
           <span className="flex min-w-0 items-center gap-2">

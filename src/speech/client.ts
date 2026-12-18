@@ -31,6 +31,13 @@ export type Recorder = {
   /** Smoothed 0..1 input level. Cheap; read it inside your own requestAnimationFrame loop. */
   level(): number;
   elapsedSec(): number;
+  /**
+   * Live capture (S-01): decodes a copy of the audio recorded so far to 16 kHz mono and returns
+   * the samples from `fromSample` on, plus the total sample count (`endSample`) to pass next time.
+   * The first chunk carries the container header, so the concatenation decodes on its own.
+   * Memory only: the copied Blob and decoded buffer are dropped once this resolves.
+   */
+  snapshot(fromSample: number): Promise<{ pcm: Float32Array; endSample: number }>;
 };
 
 export function recordingSupported(): boolean {
@@ -155,6 +162,21 @@ export async function startRecording(): Promise<Recorder> {
     },
     elapsedSec() {
       return ((stoppedAt ?? performance.now()) - startedAt) / 1000;
+    },
+    async snapshot(fromSample: number) {
+      if (closed) throw new RecordError('failed', 'Recording already stopped');
+      const parts = chunks.slice();
+      if (parts.length === 0) return { pcm: new Float32Array(0), endSample: fromSample };
+      try {
+        const mimeType = rec.mimeType;
+        const blob = new Blob(parts, mimeType ? { type: mimeType } : undefined);
+        parts.length = 0;
+        const { pcm } = await resampleTo16k(blob);
+        const from = Math.max(0, Math.min(fromSample, pcm.length));
+        return { pcm: new Float32Array(pcm.subarray(from)), endSample: pcm.length };
+      } catch (e) {
+        throw new RecordError('failed', e instanceof Error ? e.message : String(e));
+      }
     },
     async stop() {
       if (closed) throw new RecordError('failed', 'Recording already stopped');

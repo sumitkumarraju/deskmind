@@ -3,6 +3,9 @@
 // Audio lives in memory only: the recorder drops its chunks on stop/discard, the 16 kHz PCM is
 // kept in a ref solely so a failed download/transcription can be retried, and every exit path
 // (success, discard, unmount) drops it. Nothing is uploaded or persisted.
+// Live capture (S-01): while recording, every 8 s the new audio is transcribed on device and the
+// uncommitted transcript tail is re-extracted, so tasks appear before Stop. It is best-effort;
+// the full transcript produced on Stop is authoritative and goes through the normal review.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Microphone, MicrophoneSlash, Prohibit, WarningCircle, WaveformSlash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
@@ -15,7 +18,10 @@ import { formatDuration } from '../lib/format.ts';
 import { prefersReducedMotion } from '../lib/platform.ts';
 import { navigate } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
-import { createNote } from '../lib/store.ts';
+import { createNote, getState } from '../lib/store.ts';
+import { todayIso } from '../engine/dates.ts';
+import { extract } from '../engine/client.ts';
+import { appendSlice, createLive, mergeLive, type LiveState } from '../engine/incremental.ts';
 import { toast } from '../lib/toast.ts';
 import { closeRecord, requestAutoExtract, requestImport } from '../lib/ui.ts';
 import { MAX_RECORD_SEC, MODEL_MB, WARN_AT_SEC, isSilent, recordingNoteTitle, suspiciousTranscript } from '../speech/audio.ts';
@@ -30,12 +36,21 @@ import {
   type Recorder,
   type SpeechEvents,
 } from '../speech/client.ts';
+import { LiveCapture } from './LiveCapture.tsx';
 import { initialRecordState, needsDiscardConfirm, recordReducer, stepsFor, type RecordErrorKind } from './recordMachine.ts';
 
 const TITLE_ID = 'record-title';
 const CONFIRM_ID = 'record-discard-title';
 const BAR_COUNT = 24;
 const CLOSE_MS = 150;
+/** Live capture cadence and the minimum new audio worth transcribing (3 s at 16 kHz). */
+const LIVE_EVERY_MS = 8000;
+const LIVE_MIN_SAMPLES = 48_000;
+
+/** Drops Whisper's non-speech tags such as [BLANK_AUDIO] or (music) from a live slice. */
+function cleanSlice(text: string): string {
+  return text.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 /** Fixed per-bar shape so the meter reads as a waveform rather than a block. */
 const BAR_SHAPE = Array.from({ length: BAR_COUNT }, (_, i) => 0.55 + 0.45 * Math.abs(Math.sin(i * 1.7 + 0.4)));
@@ -108,6 +123,13 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   const stoppingRef = useRef(false);
   const keepRef = useRef<HTMLButtonElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
+
+  // Live capture state. The busy flag keeps a single live job in flight (T-03-07).
+  const liveRef = useRef<LiveState>(createLive());
+  const liveSampleRef = useRef(0);
+  const liveBusyRef = useRef(false);
+  const liveJobRef = useRef<Promise<void> | null>(null);
+  const [live, setLive] = useState<LiveState>(() => createLive());
 
   // Live meter nodes (written from rAF, never through React state).
   const timerRef = useRef<HTMLSpanElement>(null);
@@ -254,6 +276,9 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     }
     recorderRef.current = rec;
     stoppingRef.current = false;
+    liveRef.current = createLive();
+    liveSampleRef.current = 0;
+    setLive(liveRef.current);
     dispatch({ type: 'granted', at: Date.now() });
   }, [speechEvents, updateBg]);
 
@@ -279,10 +304,46 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       dispatch({ type: 'fail', kind: 'silent' });
       return;
     }
+    // The speech worker runs one job at a time: let an in-flight live slice finish first so the
+    // final transcription never sees 'busy'.
+    const pendingLive = liveJobRef.current;
+    if (pendingLive) await pendingLive;
+    if (!mounted.current) return;
     pcmRef.current = res.pcm;
     durationRef.current = res.durationSec;
     void runTranscription();
   }, [runTranscription]);
+
+  /** One live capture step: snapshot new audio, transcribe it, re-extract the open tail. */
+  const liveTick = useCallback(() => {
+    const rec = recorderRef.current;
+    if (!rec || liveBusyRef.current || !bgRef.current.ready || transcribingRef.current) return;
+    liveBusyRef.current = true;
+    const job = (async () => {
+      try {
+        const { pcm, endSample } = await rec.snapshot(liveSampleRef.current);
+        if (pcm.length < LIVE_MIN_SAMPLES || !mounted.current || recorderRef.current !== rec) return;
+        const text = cleanSlice(await transcribe(pcm));
+        if (!mounted.current) return;
+        liveSampleRef.current = endSample;
+        if (!text) return;
+        const { state: appended, window, windowStart } = appendSlice(liveRef.current, text);
+        liveRef.current = appended;
+        if (!window.trim()) return;
+        const result = await extract(window, { meetingDate: todayIso(), roster: getState().members });
+        if (!mounted.current) return;
+        const next = mergeLive(liveRef.current, result, windowStart);
+        liveRef.current = next;
+        setLive(next);
+      } catch {
+        // Best-effort: the full pass on Stop is authoritative.
+      } finally {
+        liveBusyRef.current = false;
+        liveJobRef.current = null;
+      }
+    })();
+    liveJobRef.current = job;
+  }, []);
 
   const stopRef = useRef(stop);
   useEffect(() => {
@@ -406,6 +467,13 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     };
   }, [recording, reduced]);
 
+  // Live capture loop; cleared on stop, discard and unmount (the phase leaves 'recording').
+  useEffect(() => {
+    if (!recording) return undefined;
+    const id = window.setInterval(liveTick, LIVE_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [recording, liveTick]);
+
   const steps = stepsFor(state, { totalMb: MODEL_MB });
   const transcribingNow = state.phase === 'transcribing';
 
@@ -464,6 +532,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
           </div>
         </div>
         <ModelLine bg={bg} />
+        <LiveCapture items={live.items} listening={bg.ready} />
         <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
           <Button variant="ink" size="lg" onClick={() => void stop()}>
             Stop and transcribe
