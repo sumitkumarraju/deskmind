@@ -38,8 +38,8 @@
 - [ ] **UI-02**: Landing demo types a transcript in, then types out the extracted tasks with owners and dates (typing effect, not static highlights)
 - [ ] **UI-03**: Landing has a GSAP-pinned scroll story showing capture, extract and board
 - [x] **UI-04**: UI uses Aceternity-derived components restyled to one design system; nothing reads as a stock template
-- [ ] **SIG-01**: While recording, tasks and decisions appear live from on-device transcription (incremental engine with stable ids, final pass reconciles)
-- [ ] **SIG-02**: Commitment memory links the same promise across meetings and flags repeated, slipped and done, shown in review, board and decisions view
+- [x] **SIG-01**: While recording, tasks and decisions appear live from on-device transcription (incremental engine with stable ids, final pass reconciles)
+- [x] **SIG-02**: Commitment memory links the same promise across meetings and flags repeated, slipped and done, shown in review, board and decisions view
 - [ ] **BR-01**: Original Deskmind brand mark used as logo, app mark and favicon
 - [ ] **UI-05**: Light and dark themes pass WCAG AA; animations hold 60 fps; Lighthouse performance score at least 90 on the landing page
 - [x] **UI-06**: Every view has designed empty, loading and error states
@@ -97,8 +97,8 @@
 | UI-03 | Phase 3 | Pending |
 | UI-04 | Phase 2 | Complete |
 | UI-05 | Phase 3 | Pending |
-| SIG-01 | Phase 3 | Pending |
-| SIG-02 | Phase 3 | Pending |
+| SIG-01 | Phase 3 | Complete |
+| SIG-02 | Phase 3 | Complete |
 | BR-01 | Phase 3 | Pending |
 | UI-06 | Phase 2 | Complete |
 | SHIP-01 | Phase 4 | Pending |

@@ -67,7 +67,7 @@ Plans:
 **Note**: Per 03-CONTEXT (L-08, L-05) a canvas gradient replaces WebGL and motion/react sticky scroll replaces GSAP; both satisfy UI-01/UI-03 intent.
 **Plans**: 4 plans
 Plans:
-- [ ] 03-01-PLAN.md — Live capture incremental engine + commitment memory logic (node-tested)
+- [x] 03-01-PLAN.md — Live capture incremental engine + commitment memory logic (node-tested)
 - [ ] 03-02-PLAN.md — Brand mark, favicon, glass nav, zoom intro, pointer gradient
 - [ ] 03-03-PLAN.md — Live capture in record dialog + commitment chips, board history, Commitments panel
 - [ ] 03-04-PLAN.md — MacBook scroll story, tutorial ad, signature features, try-it demo, perf/a11y pass
@@ -104,6 +104,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Extraction Engine | 6/6 | Complete    | 2026-12-18 |
 | 2. Local Workspace | 8/8 | Complete    | 2026-12-18 |
-| 3. Landing Experience | 0/TBD | Not started | - |
+| 3. Landing Experience | 1/4 | In Progress|  |
 | 4. Cloud Teams & Deploy | 0/TBD | Not started | - |
 | 5. Submission Package | 0/TBD | Not started | - |
