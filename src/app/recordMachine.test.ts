@@ -54,6 +54,13 @@ test('transcribing + fail download with keepAudio → retryable error', () => {
   assert.deepEqual(s, { phase: 'error', kind: 'download', canRetryTranscription: true });
 });
 
+test('retry: stop from a retryable error returns to transcribing; non-retryable errors ignore it', () => {
+  const retry = recordReducer({ phase: 'error', kind: 'download', canRetryTranscription: true }, { type: 'stop', durationSec: 100 });
+  assert.deepEqual(retry, transcribing());
+  const denied: RecordState = { phase: 'error', kind: 'denied', canRetryTranscription: false };
+  assert.equal(recordReducer(denied, { type: 'stop', durationSec: 1 }), denied);
+});
+
 test('error + reset → ready', () => {
   const s = recordReducer({ phase: 'error', kind: 'silent', canRetryTranscription: false }, { type: 'reset' });
   assert.deepEqual(s, { phase: 'ready', cached: null });

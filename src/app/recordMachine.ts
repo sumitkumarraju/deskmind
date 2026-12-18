@@ -50,7 +50,8 @@ export function recordReducer(s: RecordState, a: RecordAction): RecordState {
       if (s.phase === 'error' || s.phase === 'done') return s;
       return { phase: 'error', kind: a.kind, canRetryTranscription: !!a.keepAudio };
     case 'stop':
-      if (s.phase !== 'recording') return s;
+      // From recording, or a retry from a download/transcription error whose audio was kept.
+      if (s.phase !== 'recording' && !(s.phase === 'error' && s.canRetryTranscription)) return s;
       return { phase: 'transcribing', durationSec: a.durationSec, download: null, modelReady: false, done: 0, total: 0, creating: false };
     case 'download':
       return s.phase === 'transcribing' && !s.modelReady ? { ...s, download: { loaded: a.loaded, total: a.total } } : s;

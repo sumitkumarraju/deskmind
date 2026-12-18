@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import {
   ArrowCounterClockwise,
@@ -34,11 +34,14 @@ import {
   type StorageIssue,
 } from '../lib/store.ts';
 import { dismissToast, getToasts, toast } from '../lib/toast.ts';
-import { openPalette, togglePalette } from '../lib/ui.ts';
+import { closeRecord, openPalette, togglePalette, useUi } from '../lib/ui.ts';
 import { BoardView } from './BoardView.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
 import { DecisionsView } from './DecisionsView.tsx';
 import { NotesView } from './NotesView.tsx';
+
+// Recording (dialog, speech client, Whisper worker) loads on the first Record press only (D-19).
+const RecordDialog = lazy(() => import('./RecordDialog.tsx'));
 
 type NavId = 'notes' | 'board' | 'decisions';
 
@@ -145,6 +148,7 @@ function StorageBanner({ issue }: { issue: StorageIssue }) {
 export function Workspace() {
   const { teamName, members, tasks, notes } = useWorkspace();
   const { issue } = useSaveStatus();
+  const ui = useUi();
   const route = useRoute();
   const [resetOpen, setResetOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -450,6 +454,11 @@ export function Workspace() {
 
       <CommandPalette />
       <Toaster />
+      {ui.recordOpen && (
+        <Suspense fallback={null}>
+          <RecordDialog onClose={closeRecord} />
+        </Suspense>
+      )}
 
       <Dialog open={resetOpen} onClose={() => setResetOpen(false)} labelledBy={RESET_TITLE_ID} size="sm" initialFocusRef={keepRef}>
         <h2 id={RESET_TITLE_ID} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink">
