@@ -1,252 +1,449 @@
-import { useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { Check, Lightning, NotePencil, Plus, Trash } from '@phosphor-icons/react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { CaretLeft, DotsThree, Lightning, Notepad, Trash } from '@phosphor-icons/react';
 import { HighlightEditor } from '../components/HighlightEditor.tsx';
-import { TaskCard } from '../components/TaskCard.tsx';
+import { Button } from '../components/ui/Button.tsx';
+import { Dropzone, useFileDrop } from '../components/ui/Dropzone.tsx';
+import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { IconButton } from '../components/ui/IconButton.tsx';
+import { SaveIndicator } from '../components/ui/SaveIndicator.tsx';
+import { Segmented } from '../components/ui/Segmented.tsx';
 import { extract } from '../engine/client.ts';
 import type { MeetingResult } from '../engine/types.ts';
 import { todayIso } from '../engine/dates.ts';
-import { addTasks, createNote, deleteNote, updateNote, useWorkspace } from '../lib/store.ts';
+import { cn } from '../lib/cn.ts';
+import { checkFile, IMPORT_ACCEPT, importMessage, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
+import { navigate, useRoute } from '../lib/router.ts';
+import { createNote, deleteNote, restoreDeleted, updateNote, useSaveStatus, useWorkspace } from '../lib/store.ts';
+import { toast } from '../lib/toast.ts';
+import { consumeImportRequest, openRecord, requestAutoExtract, useUi } from '../lib/ui.ts';
+import { NoteList } from './NoteList.tsx';
+import { focusNoteItem, noteHref, sortNotes } from './noteNav.ts';
 
-const EASE = [0.23, 1, 0.32, 1] as const;
+type Tab = 'note' | 'review';
+
+// ---------- small environment hooks ----------
+
+function subscribeViewport(cb: () => void): () => void {
+  const vv = window.visualViewport;
+  vv?.addEventListener('resize', cb);
+  window.addEventListener('resize', cb);
+  return () => {
+    vv?.removeEventListener('resize', cb);
+    window.removeEventListener('resize', cb);
+  };
+}
+
+/** On-screen keyboard heuristic for mobile: the visual viewport shrinks below 75% of the layout viewport. */
+function useKeyboardOpen(): boolean {
+  return useSyncExternalStore(
+    subscribeViewport,
+    () => !!window.visualViewport && window.visualViewport.height < 0.75 * window.innerHeight,
+    () => false,
+  );
+}
+
+function isMobile(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
+}
+
+// ---------- overflow menu ----------
+
+function NoteMenu({ onDelete, className }: { onDelete(): void; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const item = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    item.current?.focus();
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  return (
+    <div
+      ref={root}
+      className={cn('relative', className)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <IconButton
+        ref={trigger}
+        label="Note actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        tooltip={!open}
+        onClick={() => setOpen((v) => !v)}
+        className="max-md:size-11"
+      >
+        <DotsThree size={16} weight="bold" aria-hidden />
+      </IconButton>
+      {open && (
+        <div role="menu" aria-label="Note actions" className="absolute right-0 top-full z-50 mt-1 min-w-44 rounded-xl border border-line bg-surface p-1 shadow-popover">
+          <button
+            ref={item}
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+            className="press flex h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-[14px] leading-5 text-danger hover:bg-danger-soft [@media(pointer:coarse)]:h-11"
+          >
+            <Trash size={16} aria-hidden />
+            Delete note
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- view ----------
 
 export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   const { notes, members } = useWorkspace();
-  const [activeId, setActiveId] = useState<string | null>(notes[0]?.id ?? null);
+  const { status: saveStatus } = useSaveStatus();
+  const { importPending } = useUi();
+  const route = useRoute();
+  const keyboardOpen = useKeyboardOpen();
+
+  const activeId = route.view === 'note' ? route.id : null;
+  const note = activeId ? (notes.find((n) => n.id === activeId) ?? null) : null;
+  const sorted = useMemo(() => sortNotes(notes), [notes]);
+
+  const [tab, setTab] = useState<Tab>('note');
   const [result, setResult] = useState<MeetingResult | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const request = useRef(0);
-  const [picked, setPicked] = useState<Set<number>>(new Set());
-  const [added, setAdded] = useState<number | null>(null);
 
-  const note = notes.find((n) => n.id === activeId) ?? null;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
+  const focusTitleFor = useRef<string | null>(null);
 
-  // Any in-flight extraction belongs to the note it started on; switching notes discards it.
-  function discardPending() {
-    request.current++;
+  // Route-driven resets (adjusting state during render, so no effect round-trip).
+  const [seenNoteId, setSeenNoteId] = useState(activeId);
+  if (seenNoteId !== activeId) {
+    setSeenNoteId(activeId);
+    setTab('note');
+    setResult(null);
     setPending(false);
   }
 
-  function open(id: string) {
-    discardPending();
-    setActiveId(id);
-    setResult(null);
-    setError(null);
-    setAdded(null);
+  // A note switch discards any in-flight extraction.
+  useEffect(() => {
+    request.current++;
+  }, [activeId]);
+
+  // Import requests from the palette, shell or record dialog: consume once after navigation.
+  useEffect(() => {
+    if (consumeImportRequest()) fileInput.current?.click();
+  }, [importPending]);
+
+  // New note: focus and select the title once the note has rendered (after the shell's h1 focus).
+  useEffect(() => {
+    if (!note || focusTitleFor.current !== note.id) return undefined;
+    focusTitleFor.current = null;
+    const raf = requestAnimationFrame(() => {
+      titleInput.current?.focus();
+      titleInput.current?.select();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [note]);
+
+  // ---------- CRUD ----------
+
+  function newNote() {
+    const created = createNote('Untitled note', '');
+    focusTitleFor.current = created.id;
+    navigate(noteHref(created.id));
   }
 
+  function removeNote(id: string) {
+    const index = sorted.findIndex((n) => n.id === id);
+    const next = sorted[index + 1] ?? sorted[index - 1] ?? null;
+    const removed = deleteNote(id);
+    if (!removed) return;
+    navigate(next && !isMobile() ? noteHref(next.id) : '/app');
+    if (next) requestAnimationFrame(() => focusNoteItem(next.id));
+    toast({
+      text: `Deleted “${removed.title.trim() || 'Untitled note'}”`,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          if (restoreDeleted()) navigate(noteHref(removed.id));
+        },
+      },
+    });
+  }
+
+  // ---------- import (D-02) ----------
+
+  async function importFiles(list: File[]) {
+    if (list.length === 0) return;
+    if (list.length > MAX_IMPORT_FILES) toast({ text: importMessage('too-many', '') });
+    let lastId: string | null = null;
+    let imported = 0;
+    for (const file of list.slice(0, MAX_IMPORT_FILES)) {
+      const check = checkFile(file.name, file.size); // before reading, so a huge file never enters memory
+      if (check.ok === false) {
+        toast({ text: importMessage(check.problem, file.name, file.size), tone: 'error' });
+        continue;
+      }
+      let text: string;
+      try {
+        text = await file.text();
+      } catch {
+        toast({ text: importMessage('read', file.name), tone: 'error' });
+        continue;
+      }
+      const body = prepareBody(text);
+      if (body.ok === false) {
+        toast({ text: importMessage('empty', file.name), tone: 'error' });
+        continue;
+      }
+      lastId = createNote(titleFromFile(file.name), body.body).id;
+      imported++;
+    }
+    if (imported >= 2) toast({ text: `Imported ${imported} files` });
+    if (lastId) {
+      requestAutoExtract(lastId);
+      navigate(noteHref(lastId));
+    }
+  }
+
+  const drop = useFileDrop((files) => void importFiles(files));
+  const { active: dropActive, cancel: cancelDrop } = drop;
+  useEffect(() => {
+    if (!dropActive) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cancelDrop();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dropActive, cancelDrop]);
+
+  // ---------- extraction (replaced by the full flow in task 2) ----------
+
   async function runExtract() {
-    if (!note || pending) return;
+    if (!note || pending || !note.body.trim()) return;
     const id = ++request.current;
     const created = new Date(note.createdAt);
     const meetingDate = Number.isNaN(created.getTime()) ? todayIso() : todayIso(created);
     setPending(true);
-    setError(null);
     try {
       const r = await extract(note.body, { roster: members, meetingDate });
-      if (id !== request.current) return; // a newer request started or the note changed
+      if (id !== request.current) return;
       setResult(r);
-      setPicked(new Set(r.actions.map((_, i) => i)));
-      setAdded(null);
-    } catch (err) {
+      setTab('review');
+    } catch {
       if (id !== request.current) return;
       setResult(null);
-      setError(`Extraction failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       if (id === request.current) setPending(false);
     }
   }
 
-  function commit() {
-    if (!result || !note) return;
-    const chosen = result.actions.filter((_, i) => picked.has(i));
-    addTasks(chosen.map((a) => ({ title: a.title, assignee: a.owner, due: a.due, priority: a.priority, sourceNoteId: note.id })));
-    setAdded(chosen.length);
-    setResult(null);
-  }
+  // ---------- render ----------
 
-  return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)_300px] xl:grid-cols-[260px_minmax(0,1fr)_340px]">
-      <aside className="flex min-h-0 flex-col border-b border-line md:border-b-0 md:border-r">
-        <div className="flex items-center justify-between px-4 py-3">
-          <h2 className="text-[13px] font-medium">Notes</h2>
-          <button
-            type="button"
-            onClick={() => open(createNote('Untitled note', '').id)}
-            className="press flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] text-muted hover:bg-sunken hover:text-ink"
-          >
-            <Plus size={14} weight="bold" aria-hidden /> New
-          </button>
-        </div>
-        <ul className="flex max-h-48 flex-col overflow-auto px-2 pb-2 md:max-h-none">
-          {notes.map((n) => (
-            <li key={n.id}>
-              <button
-                type="button"
-                onClick={() => open(n.id)}
-                aria-current={n.id === activeId}
-                className={`w-full rounded-lg px-3 py-2 text-left transition-colors duration-150 ${
-                  n.id === activeId ? 'bg-sunken text-ink' : 'text-muted hover:text-ink'
-                }`}
-              >
-                <span className="block truncate text-[14px]">{n.title || 'Untitled note'}</span>
-                <span className="block truncate text-[12px] text-muted">{n.body.split('\n').find((l) => l.trim()) || 'Empty'}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
+  const onHome = route.view === 'home';
+  const emptyAll = (
+    <EmptyState
+      icon={Notepad}
+      heading="No notes yet"
+      body="Paste a meeting transcript, import a file or record a meeting. Deskmind finds the tasks on this device."
+      actions={
+        <>
+          <Button variant="ink" onClick={newNote}>
+            New note
+          </Button>
+          <Button variant="secondary" onClick={() => fileInput.current?.click()}>
+            Import file
+          </Button>
+          <Button variant="secondary" onClick={openRecord}>
+            Record meeting
+          </Button>
+        </>
+      }
+    />
+  );
 
-      {note ? (
-        <section className="flex min-h-0 flex-col">
-          <div className="flex items-center gap-2 border-b border-line px-4 py-2">
+  let main: ReactNode;
+  if (!note) {
+    const missing = route.view === 'note';
+    main = (
+      <section className={cn('min-h-0 overflow-y-auto pb-8 md:col-start-2 md:row-span-2 md:row-start-1 lg:col-span-2', onHome && 'max-md:hidden')}>
+        <h1 tabIndex={-1} className="sr-only">
+          {missing ? 'Note not found' : 'Notes'}
+        </h1>
+        {missing ? (
+          <EmptyState
+            icon={Notepad}
+            heading="This note does not exist"
+            body="It may have been deleted. Pick another note from the list."
+            actions={
+              <Button variant="secondary" onClick={() => navigate('/app')}>
+                Go to notes
+              </Button>
+            }
+          />
+        ) : notes.length === 0 ? (
+          emptyAll
+        ) : null}
+      </section>
+    );
+  } else {
+    const count = result?.actions.length;
+    main = (
+      <>
+        {/* Header: mobile top bar, title row, Note | Review switcher */}
+        <header className="flex min-w-0 flex-col border-b border-line md:col-start-2 md:row-start-1">
+          <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line px-2 pt-[env(safe-area-inset-top)] md:hidden">
+            <Button variant="ghost" size="lg" icon={<CaretLeft size={16} aria-hidden />} onClick={() => navigate('/app')} className="px-2 text-ink">
+              Notes
+            </Button>
+            <span className="flex-1" />
+            <SaveIndicator status={saveStatus} />
+            <NoteMenu onDelete={() => removeNote(note.id)} />
+          </div>
+          <div className="flex min-w-0 items-center gap-2 px-4 py-2">
+            <h1 tabIndex={-1} className="sr-only">
+              {note.title.trim() || 'Untitled note'}
+            </h1>
             <input
+              ref={titleInput}
               aria-label="Note title"
               value={note.title}
+              placeholder="Untitled note"
               onChange={(e) => updateNote(note.id, { title: e.target.value })}
-              className="min-w-0 flex-1 bg-transparent py-1 text-[17px] font-medium tracking-tight outline-none"
-            />
-            <button
-              type="button"
-              aria-label="Delete note"
-              title="Delete note"
-              onClick={() => {
-                discardPending();
-                deleteNote(note.id);
-                setActiveId(notes.find((n) => n.id !== note.id)?.id ?? null);
-                setResult(null);
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  void runExtract();
+                }
               }}
-              className="press grid size-8 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
-            >
-              <Trash size={16} aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={runExtract}
-              disabled={!note.body.trim() || pending}
-              className="press flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[13px] font-medium text-accent-ink hover:brightness-105 disabled:opacity-40"
-            >
-              <Lightning size={14} weight="fill" aria-hidden />
-              {pending ? 'Extracting…' : 'Extract tasks'}
-              <kbd className="ml-1 hidden font-mono text-[11px] opacity-60 sm:inline">⌘↵</kbd>
-            </button>
+              className="h-9 min-w-0 flex-1 rounded-lg bg-transparent text-[16px] font-medium leading-6 text-ink outline-none placeholder:text-muted md:text-[20px] md:tracking-[-0.01em]"
+            />
+            <div className="hidden shrink-0 items-center gap-2 md:flex">
+              <SaveIndicator status={saveStatus} />
+              <NoteMenu onDelete={() => removeNote(note.id)} />
+              <Button
+                variant="primary"
+                kbd="mod enter"
+                icon={<Lightning size={14} weight="fill" aria-hidden />}
+                disabled={!note.body.trim() || pending}
+                onClick={() => void runExtract()}
+              >
+                {pending ? 'Extracting…' : 'Extract tasks'}
+              </Button>
+            </div>
           </div>
+          <div className="px-4 pb-2 lg:hidden">
+            <Segmented<Tab>
+              label="Show"
+              layoutId="note-review"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'note', label: 'Note' },
+                { value: 'review', label: 'Review', count },
+              ]}
+              className="w-full md:w-auto"
+            />
+          </div>
+        </header>
+
+        {/* Editor */}
+        <section aria-label="Note" className={cn('flex min-h-0 min-w-0 flex-col md:col-start-2 md:row-start-2', tab === 'review' && 'max-lg:hidden')}>
           <HighlightEditor
             label="Note body"
             value={note.body}
-            onChange={(body) => {
-              updateNote(note.id, { body });
-              if (result) setResult(null);
-              if (error) setError(null);
-            }}
+            onChange={(body) => updateNote(note.id, { body })}
             result={result}
-            onSubmit={runExtract}
-            className="min-h-[50dvh] flex-1"
+            onSubmit={() => void runExtract()}
+            className="min-h-0 flex-1"
           />
         </section>
-      ) : (
-        <section className="grid place-items-center p-8 text-center">
-          <div>
-            <NotePencil size={28} className="mx-auto text-muted" aria-hidden />
-            <p className="mt-3 text-[14px] text-muted">Create a note or paste a meeting transcript to begin.</p>
-          </div>
-        </section>
-      )}
 
-      <aside aria-live="polite" className="min-h-0 overflow-auto border-t border-line p-4 md:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0">
-        <AnimatePresence mode="wait" initial={false}>
-          {result ? (
-            <motion.div
-              key="result"
-              initial={{ opacity: 0, transform: 'translateY(8px)' }}
-              animate={{ opacity: 1, transform: 'translateY(0px)' }}
-              exit={{ opacity: 0, transition: { duration: 0.12 } }}
-              transition={{ duration: 0.24, ease: EASE }}
-            >
-              <h3 className="text-[13px] font-medium">
-                {result.actions.length} {result.actions.length === 1 ? 'action' : 'actions'} found
-              </h3>
-              {result.actions.length === 0 && (
-                <p className="mt-2 text-[13px] text-muted">No action items in this note. Try lines like “Priya will send the deck by Friday.”</p>
-              )}
-              <ul className="mt-3 flex flex-col gap-2">
-                {result.actions.map((a, i) => (
-                  <motion.li
-                    key={`${a.start}-${a.title}`}
-                    initial={{ opacity: 0, transform: 'translateY(6px)' }}
-                    animate={{ opacity: 1, transform: 'translateY(0px)' }}
-                    transition={{ duration: 0.24, delay: i * 0.04, ease: EASE }}
-                  >
-                    <label className="flex cursor-pointer items-start gap-2">
-                      <input
-                        type="checkbox"
-                        checked={picked.has(i)}
-                        onChange={() =>
-                          setPicked((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(i)) next.delete(i);
-                            else next.add(i);
-                            return next;
-                          })
-                        }
-                        className="mt-3.5 size-4 accent-[var(--accent)]"
-                      />
-                      <span className={`flex-1 transition-opacity duration-150 ${picked.has(i) ? '' : 'opacity-50'}`}>
-                        <TaskCard title={a.title} assignee={a.owner} due={a.due} priority={a.priority} confidence={a.confidence} />
-                      </span>
-                    </label>
-                  </motion.li>
-                ))}
-              </ul>
-              {result.decisions.length > 0 && (
-                <div className="mt-5">
-                  <h3 className="text-[13px] font-medium">Decisions</h3>
-                  <ul className="mt-2 flex flex-col gap-1.5 text-[13px] text-muted">
-                    {result.decisions.map((d) => (
-                      <li key={d.start} className="border-l-2 border-line pl-3">{d.text}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {result.actions.length > 0 && (
-                <button
-                  type="button"
-                  onClick={commit}
-                  disabled={picked.size === 0}
-                  className="press mt-5 w-full rounded-lg bg-ink px-3 py-2 text-[13px] font-medium text-bg hover:opacity-90 disabled:opacity-40"
-                >
-                  Add {picked.size} {picked.size === 1 ? 'task' : 'tasks'} to board
-                </button>
-              )}
-            </motion.div>
-          ) : error ? (
-            <motion.p key="error" role="alert" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[13px] leading-relaxed text-muted">
-              {error}
-            </motion.p>
-          ) : added !== null ? (
-            <motion.div
-              key="added"
-              initial={{ opacity: 0, transform: 'scale(0.97)' }}
-              animate={{ opacity: 1, transform: 'scale(1)' }}
-              transition={{ duration: 0.22, ease: EASE }}
-              className="rounded-xl border border-line bg-surface p-4"
-            >
-              <p className="flex items-center gap-2 text-[14px]">
-                <Check size={16} weight="bold" className="text-accent" aria-hidden />
-                Added {added} {added === 1 ? 'task' : 'tasks'} to the board.
-              </p>
-              <button type="button" onClick={onOpenBoard} className="mt-2 text-[13px] text-muted underline underline-offset-4 hover:text-ink">
-                Open board
-              </button>
-            </motion.div>
-          ) : (
-            <motion.p key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[13px] leading-relaxed text-muted">
-              Extract tasks to see action items, owners and due dates here. Extraction runs in this browser tab.
-            </motion.p>
+        {/* Review panel */}
+        <aside
+          aria-label="Review"
+          className={cn(
+            'min-h-0 overflow-y-auto p-4 md:col-start-2 md:row-start-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-line',
+            tab === 'note' && 'max-lg:hidden',
           )}
-        </AnimatePresence>
-      </aside>
+        >
+          {result ? (
+            <div>
+              <p className="text-[14px] font-medium leading-5">{result.actions.length} tasks found</p>
+              <Button variant="ghost" onClick={onOpenBoard}>
+                Open board
+              </Button>
+            </div>
+          ) : (
+            <p className="text-[14px] leading-5 text-muted">Extract tasks to see owners, due dates and decisions.</p>
+          )}
+        </aside>
+
+        {/* Mobile sticky action bar */}
+        {!keyboardOpen && (
+          <div className="border-t border-line bg-bg p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:hidden">
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full"
+              icon={<Lightning size={14} weight="fill" aria-hidden />}
+              disabled={!note.body.trim() || pending}
+              onClick={() => void runExtract()}
+            >
+              {pending ? 'Extracting…' : 'Extract tasks'}
+            </Button>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div
+      {...drop.bind}
+      className="relative grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-cols-[240px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[240px_minmax(0,1fr)_320px] xl:grid-cols-[260px_minmax(0,1fr)_360px]"
+    >
+      <input
+        ref={fileInput}
+        type="file"
+        multiple
+        accept={IMPORT_ACCEPT}
+        tabIndex={-1}
+        aria-hidden
+        className="hidden"
+        onChange={(e) => {
+          const files = Array.from(e.currentTarget.files ?? []);
+          e.currentTarget.value = ''; // picking the same file again still fires change
+          void importFiles(files);
+        }}
+      />
+      <NoteList
+        notes={notes}
+        activeId={activeId}
+        onNew={newNote}
+        onImport={() => fileInput.current?.click()}
+        onRecord={openRecord}
+        fullWidth={onHome}
+        empty={emptyAll}
+        className={cn('md:col-start-1 md:row-span-2 md:row-start-1 md:border-r md:border-line', onHome ? 'max-md:row-span-3' : 'max-md:hidden')}
+      />
+      {main}
+      <Dropzone active={drop.active} heading="Drop to import" caption=".txt, .md, .vtt or .srt, up to 2 MB" />
     </div>
   );
 }
