@@ -166,7 +166,7 @@ body {
 @layer components {
   .glass {
     isolation: isolate;
-    background: color-mix(in oklch, var(--surface) 62%, transparent);
+    background: color-mix(in oklch, var(--surface) 78%, transparent);
     -webkit-backdrop-filter: blur(18px) saturate(1.6);
     backdrop-filter: blur(18px) saturate(1.6);
     border: 1px solid color-mix(in oklch, var(--line) 70%, transparent);

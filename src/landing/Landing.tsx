@@ -1,12 +1,43 @@
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from '@phosphor-icons/react';
 import { Logo } from '../components/Logo.tsx';
 import { Glass } from './Glass.tsx';
 import { Intro } from './Intro.tsx';
-import { MacbookScroll } from './MacbookScroll.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
-import { Signature } from './Signature.tsx';
-import { TutorialAd } from './TutorialAd.tsx';
+
+// Heavy sections (engine demos, commitments fixture) load as their own chunks when they near the viewport.
+// oxlint-disable-next-line react/only-export-components
+const MacbookScroll = lazy(() => import('./MacbookScroll.tsx').then((m) => ({ default: m.MacbookScroll })));
+// oxlint-disable-next-line react/only-export-components
+const TutorialAd = lazy(() => import('./TutorialAd.tsx').then((m) => ({ default: m.TutorialAd })));
+// oxlint-disable-next-line react/only-export-components
+const Signature = lazy(() => import('./Signature.tsx').then((m) => ({ default: m.Signature })));
+// oxlint-disable-next-line react/only-export-components
+const HeroDemo = lazy(() => import('./HeroDemo.tsx').then((m) => ({ default: m.HeroDemo })));
+
+/**
+ * Mounts children once the placeholder is within about one viewport. The placeholder carries the
+ * section id, so nav anchors (#features, #try) work before the chunk has loaded.
+ */
+function Deferred({ id, minHeight, children }: { id?: string; minHeight: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || show) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      const t = setTimeout(() => setShow(true), 0);
+      return () => clearTimeout(t);
+    }
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setShow(true), { rootMargin: '100% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [show]);
+  const placeholder = <div ref={ref} id={id} style={{ minHeight }} />;
+  if (!show) return placeholder;
+  return <Suspense fallback={<div id={id} style={{ minHeight }} />}>{children}</Suspense>;
+}
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -23,7 +54,7 @@ function PrimaryCta({ className = '' }: { className?: string }) {
       href="/app"
       className={`press group inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-medium text-bg hover:opacity-90 ${className}`}
     >
-      Open workspace
+      Open the workspace
       <ArrowRight size={16} weight="bold" aria-hidden className="transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
     </a>
   );
@@ -36,7 +67,7 @@ function Nav() {
       className="fixed inset-x-3 top-3 z-50 rounded-full md:inset-x-auto md:left-1/2 md:-translate-x-1/2"
     >
       <div className="flex h-14 items-center justify-between gap-8 pl-5 pr-2">
-        <Logo />
+        <Logo className="min-h-11" />
         <nav aria-label="Main" className="hidden items-center gap-6 text-[14px] text-muted md:flex">
           <a href="#how" className="transition-colors duration-150 hover:text-ink">How it works</a>
           <a href="#features" className="transition-colors duration-150 hover:text-ink">Features</a>
@@ -44,7 +75,7 @@ function Nav() {
         </nav>
         <a
           href="/app"
-          className="press inline-flex h-10 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-bg hover:opacity-90"
+          className="press inline-flex h-11 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-bg hover:opacity-90"
         >
           Open workspace
         </a>
@@ -84,12 +115,15 @@ function Closing() {
   return (
     <footer className="mx-auto max-w-7xl px-4 pb-10 pt-24 md:px-8">
       <motion.div {...reveal} className="flex flex-col items-start gap-8 rounded-3xl bg-surface p-8 shadow-card md:flex-row md:items-end md:justify-between md:p-12">
-        <h2 className="max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">Run your next meeting through it.</h2>
+        <div>
+          <h2 className="max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">Run your next meeting through it.</h2>
+          <p className="mt-4 text-[17px] text-muted">No sign up. Your notes stay in this browser.</p>
+        </div>
         <PrimaryCta />
       </motion.div>
       <div className="mt-10 flex flex-col gap-3 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
-        <Logo />
-        <p>Open source under the MIT license. Built on AWS Amplify.</p>
+        <Logo className="min-h-11" />
+        <p>Open source under MIT. Extraction and speech run on your device.</p>
       </div>
     </footer>
   );
@@ -97,16 +131,25 @@ function Closing() {
 
 export function Landing() {
   return (
-    <>
+    <div className="overflow-x-clip">
       <Nav />
       <main>
         <Intro />
         <Statement />
-        <MacbookScroll />
-        <Watch />
-        <Signature />
+        <Deferred id="how" minHeight="250svh">
+          <MacbookScroll />
+        </Deferred>
+        <Deferred minHeight="900px">
+          <Watch />
+        </Deferred>
+        <Deferred id="features" minHeight="1200px">
+          <Signature />
+        </Deferred>
+        <Deferred id="try" minHeight="800px">
+          <HeroDemo />
+        </Deferred>
       </main>
       <Closing />
-    </>
+    </div>
   );
 }

@@ -2,8 +2,10 @@ import { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 
 function Word({ word, progress, range }: { word: string; progress: MotionValue<number>; range: [number, number] }) {
-  const opacity = useTransform(progress, range, [0.18, 1]);
-  return <motion.span style={{ opacity }}>{word} </motion.span>;
+  // Muted to ink rather than an opacity fade, so unlit words still meet WCAG AA contrast.
+  const lit = useTransform(progress, range, [0, 1]);
+  const color = useTransform(lit, (v) => `color-mix(in oklch, var(--ink) ${Math.round(v * 100)}%, var(--muted))`);
+  return <motion.span style={{ color }}>{word} </motion.span>;
 }
 
 // Each word brightens as the paragraph scrolls through the viewport.

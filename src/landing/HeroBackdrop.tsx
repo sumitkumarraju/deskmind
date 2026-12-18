@@ -1,5 +1,5 @@
-// Intro backdrop: Aceternity UI's Background Cubes Grid (three.js), loaded lazily after the page is
-// idle so three.js never lands in the initial landing chunk or in /app. The canvas gradient is the
+// Intro backdrop: Aceternity UI's Background Cubes Grid (three.js), loaded lazily after the first
+// interaction so three.js never lands in the initial landing chunk or in /app. The canvas gradient is the
 // Suspense fallback, the reduced-motion version and the no-WebGL version.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'motion/react';
@@ -32,23 +32,23 @@ function useDark(): boolean {
   return dark;
 }
 
-/** Waits for window load plus an idle slot, so the WebGL scene never competes with first paint. */
+/**
+ * Waits for the first sign of a person (pointer, touch, key, wheel or scroll) and then an idle slot,
+ * so the 140 KB gzip WebGL chunk never competes with first paint or the main-thread budget on load.
+ */
 function useIdleReady(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    const events = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
     let idle = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const go = () => {
-      timer = setTimeout(() => {
-        if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => setReady(true), { timeout: 2000 });
-        else setReady(true);
-      }, 1200);
+      for (const e of events) window.removeEventListener(e, go);
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => setReady(true), { timeout: 1000 });
+      else setReady(true);
     };
-    if (document.readyState === 'complete') go();
-    else window.addEventListener('load', go, { once: true });
+    for (const e of events) window.addEventListener(e, go, { passive: true });
     return () => {
-      window.removeEventListener('load', go);
-      clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, go);
       if (idle) window.cancelIdleCallback(idle);
     };
   }, []);
