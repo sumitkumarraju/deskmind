@@ -133,7 +133,7 @@ export function Drawer({ open, onClose, labelledBy, children }: Props) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
-      className="m-0 mt-auto flex max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl border-0 bg-surface p-0 text-ink shadow-popover backdrop:bg-scrim md:ml-auto md:mr-0 md:mt-0 md:h-dvh md:max-h-none md:w-[440px] md:rounded-l-2xl md:rounded-r-none md:rounded-tr-none"
+      className="m-0 mt-auto hidden open:flex max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl border-0 bg-surface p-0 text-ink shadow-popover backdrop:bg-scrim md:ml-auto md:mr-0 md:mt-0 md:h-dvh md:max-h-none md:w-[440px] md:rounded-l-2xl md:rounded-r-none md:rounded-tr-none"
     >
       <div data-sheet-handle className="flex shrink-0 touch-none justify-center pb-2 pt-3 md:hidden">
         <span aria-hidden className="h-1 w-8 rounded-full bg-line-strong" />
