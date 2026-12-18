@@ -15,6 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Extraction Engine** - Our own NLP pipeline and trained model turn any raw transcript into correct tasks in a Web Worker, with published evaluation numbers (completed 2026-12-18)
 - [x] **Phase 2: Local Workspace** - A production-quality workspace (notes, import, recording, review, board, search, decisions) running fully in the browser on the engine (completed 2026-12-18)
 - [x] **Phase 3: Landing Experience** - Awwwards-level landing page with a WebGL gradient hero, GSAP scroll story and a live typing-effect extraction demo (completed 2026-12-18)
+- [ ] **Phase 3.1: Signature Intelligence** (INSERTED) - Live gap coach, blocker chains and decision drift, all on-device
 - [ ] **Phase 4: Cloud Teams & Deploy** - Cognito auth, teams with join codes, live sync between teammates, guest data migration, and a public Amplify URL
 - [ ] **Phase 5: Submission Package** - README with engine architecture and numbers, demo video, and article ready to submit
 
@@ -73,6 +74,22 @@ Plans:
 - [x] 03-04-PLAN.md — MacBook scroll story, tutorial ad, signature features, try-it demo, perf/a11y pass
 **UI hint**: yes
 
+### Phase 3.1: Signature Intelligence (INSERTED)
+**Goal**: Deskmind does more than extract: it asks the follow-up questions a meeting missed, links tasks that block each other, and flags decisions that changed, all on-device
+**Depends on**: Phase 3
+**Requirements**: SIG-03, SIG-04, SIG-05
+**Success Criteria** (what must be TRUE):
+  1. While recording, a "Before you hang up" list prompts for missing owners, dates, vague wording and unclear decisions, and clears prompts when later speech fills them; review shows copyable Open questions
+  2. Dependencies stated in notes become blocker links; the board shows blocked/locked cards, overdue-blocker warnings and a critical path; links are editable and cycle-safe
+  3. Decisions that reverse or conflict with earlier ones get a Drift badge with Then/Now, and new conflicting decisions are flagged in review
+  4. A fresh workspace shows all three features without setup
+**Plans**: 3 plans
+Plans:
+- [ ] 03.1-01-PLAN.md — Gap, dependency and drift logic (node-tested), schema v3 blockedBy, seed
+- [ ] 03.1-02-PLAN.md — Live gap coach, Open questions, blocker linking on add, review drift chip
+- [ ] 03.1-03-PLAN.md — Board blockers/critical path, drawer picker, decisions drift view
+**UI hint**: yes
+
 ### Phase 4: Cloud Teams & Deploy
 **Goal**: Real teams can sign up, share a workspace and see each other's changes live on a public AWS Amplify URL
 **Depends on**: Phase 2, Phase 3; requires an AWS account
@@ -105,5 +122,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Extraction Engine | 6/6 | Complete    | 2026-12-18 |
 | 2. Local Workspace | 8/8 | Complete    | 2026-12-18 |
 | 3. Landing Experience | 4/4 | Complete    | 2026-12-18 |
+| 3.1 Signature Intelligence (INSERTED) | 0/3 | Planned | - |
 | 4. Cloud Teams & Deploy | 0/TBD | Not started | - |
 | 5. Submission Package | 0/TBD | Not started | - |

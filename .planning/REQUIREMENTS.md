@@ -40,6 +40,9 @@
 - [x] **UI-04**: UI uses Aceternity-derived components restyled to one design system; nothing reads as a stock template
 - [x] **SIG-01**: While recording, tasks and decisions appear live from on-device transcription (incremental engine with stable ids, final pass reconciles)
 - [x] **SIG-02**: Commitment memory links the same promise across meetings and flags repeated, slipped and done, shown in review, board and decisions view
+- [ ] **SIG-03**: Live gap coach prompts for missing owners, due dates, vague wording, low confidence and unclear decisions while recording, clears prompts resolved by later speech, and lists copyable Open questions in review
+- [ ] **SIG-04**: Blocker chains detect task dependencies from note language, show blocked/locked cards, overdue blockers and a critical path, and allow cycle-safe manual edits
+- [ ] **SIG-05**: Decision drift flags newer decisions that reverse or conflict with older ones on the same topic, with Then/Now in the decisions view and a chip in review
 - [x] **BR-01**: Original Deskmind brand mark used as logo, app mark and favicon
 - [x] **UI-05**: Light and dark themes pass WCAG AA; animations hold 60 fps; Lighthouse performance score at least 90 on the landing page
 - [x] **UI-06**: Every view has designed empty, loading and error states
@@ -99,6 +102,9 @@
 | UI-05 | Phase 3 | Complete |
 | SIG-01 | Phase 3 | Complete |
 | SIG-02 | Phase 3 | Complete |
+| SIG-03 | Phase 3.1 | Pending |
+| SIG-04 | Phase 3.1 | Pending |
+| SIG-05 | Phase 3.1 | Pending |
 | BR-01 | Phase 3 | Complete |
 | UI-06 | Phase 2 | Complete |
 | SHIP-01 | Phase 4 | Pending |
