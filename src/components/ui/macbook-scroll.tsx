@@ -1,6 +1,15 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
-import { MotionValue, motion, useScroll, useTransform } from "motion/react";
+import React, { useRef, useState } from "react";
+import {
+  MotionValue,
+  motion,
+  useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import { cn } from "../../lib/utils.ts";
 import { Mark } from "../Logo.tsx";
 import {
@@ -25,6 +34,12 @@ import { IconCommand } from "@tabler/icons-react";
 import { IconCaretLeftFilled } from "@tabler/icons-react";
 import { IconCaretDownFilled } from "@tabler/icons-react";
 
+// Smoothness notes (differs from upstream Aceternity):
+// Upstream slides the lid down 1500px with a scroll-linked translateY so it roughly keeps pace with
+// the page. That transform cancels ~83% of each scroll step on the main thread while the compositor
+// scrolls the page itself, so any frame where the two disagree shows as the lid jumping back. Here
+// the laptop sits in a position: sticky stage (pinned by the compositor, no JS), and scroll only
+// drives rotate/scale, smoothed by a spring so the lid glides open and closed in both directions.
 
 export const MacbookScroll = ({
   src,
@@ -32,53 +47,53 @@ export const MacbookScroll = ({
   title,
   badge,
   children,
+  onProgress,
 }: {
   src?: string;
   showGradient?: boolean;
   title?: string | React.ReactNode;
   badge?: React.ReactNode;
   children?: React.ReactNode;
+  /** Raw 0..1 progress through the pinned track (fires on scroll, no React state here). */
+  onProgress?: (p: number) => void;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ["start start", "end start"],
+    offset: ["start start", "end end"],
   });
+  useMotionValueEvent(scrollYProgress, "change", (p) => onProgress?.(p));
 
-  const [isMobile, setIsMobile] = useState(false);
+  const reduce = useReducedMotion();
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
+  // Reduced motion: show the lid already open, nothing tied to scroll.
+  const opened = useMotionValue(1);
+  const progress = reduce ? opened : smooth;
 
-  useEffect(() => {
-    if (window && window.innerWidth < 768) {
-      setIsMobile(true);
-    }
-  }, []);
-
-  const scaleX = useTransform(
-    scrollYProgress,
-    [0, 0.3],
-    [1.2, isMobile ? 1 : 1.5],
+  const [isMobile] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < 768,
   );
-  const scaleY = useTransform(
-    scrollYProgress,
-    [0, 0.3],
-    [0.6, isMobile ? 1 : 1.5],
-  );
-  const translate = useTransform(scrollYProgress, [0, 1], [0, 1500]);
-  const rotate = useTransform(scrollYProgress, [0.1, 0.12, 0.3], [-28, -28, 0]);
-  const textTransform = useTransform(scrollYProgress, [0, 0.3], [0, 100]);
-  const textOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0]);
+
+  const scaleX = useTransform(progress, [0, 0.3], [1.2, isMobile ? 1 : 1.5]);
+  const scaleY = useTransform(progress, [0, 0.3], [0.6, isMobile ? 1 : 1.5]);
+  const rotate = useTransform(progress, [0.1, 0.12, 0.3], [-28, -28, 0]);
+  const translate = useMotionValue(0);
+  const textTransform = useTransform(progress, [0, 0.3], [0, 100]);
+  const textOpacity = useTransform(progress, [0, 0.2], [1, 0]);
 
   return (
-    <div
-      ref={ref}
-      className="flex min-h-[200vh] shrink-0 scale-[0.35] transform flex-col items-center justify-start py-0 [perspective:800px] sm:scale-50 md:scale-100 md:py-80"
-    >
+    <div className="flex shrink-0 flex-col items-center justify-start">
       <motion.h2
-        style={{
-          translateY: textTransform,
-          opacity: textOpacity,
-        }}
-        className="mb-20 text-center text-3xl font-bold text-neutral-800 dark:text-white"
+        style={
+          reduce
+            ? undefined
+            : { translateY: textTransform, opacity: textOpacity }
+        }
+        className="mb-10 px-4 text-center text-3xl font-bold text-neutral-800 will-change-[transform,opacity] md:mb-0 dark:text-white"
       >
         {title || (
           <span>
@@ -86,39 +101,50 @@ export const MacbookScroll = ({
           </span>
         )}
       </motion.h2>
-      {/* Lid */}
-      <Lid
-        src={src}
-        scaleX={scaleX}
-        scaleY={scaleY}
-        rotate={rotate}
-        translate={translate}
+      {/* Pinned track: the stage stays put (compositor sticky) while the lid opens. */}
+      <div
+        ref={ref}
+        data-macbook-track
+        className="relative h-[260vh] w-full md:h-[300vh]"
       >
-        {children}
-      </Lid>
-      {/* Base area */}
-      <div className="relative -z-10 h-[22rem] w-[32rem] overflow-hidden rounded-2xl bg-gray-200 dark:bg-[#272729]">
-        {/* above keyboard bar */}
-        <div className="relative h-10 w-full">
-          <div className="absolute inset-x-0 mx-auto h-4 w-[80%] bg-[#050505]" />
+        <div className="sticky top-0 flex h-svh w-full items-center justify-center overflow-hidden pt-40 md:pt-48">
+          <div className="flex shrink-0 origin-center scale-[0.55] flex-col items-center [perspective:800px] sm:scale-75 md:scale-100">
+            {/* Lid */}
+            <Lid
+              src={src}
+              scaleX={scaleX}
+              scaleY={scaleY}
+              rotate={rotate}
+              translate={translate}
+            >
+              {children}
+            </Lid>
+            {/* Base area */}
+            <div className="relative -z-10 h-[22rem] w-[32rem] overflow-hidden rounded-2xl bg-gray-200 dark:bg-[#272729]">
+              {/* above keyboard bar */}
+              <div className="relative h-10 w-full">
+                <div className="absolute inset-x-0 mx-auto h-4 w-[80%] bg-[#050505]" />
+              </div>
+              <div className="relative flex">
+                <div className="mx-auto h-full w-[10%] overflow-hidden">
+                  <SpeakerGrid />
+                </div>
+                <div className="mx-auto h-full w-[80%]">
+                  <Keypad />
+                </div>
+                <div className="mx-auto h-full w-[10%] overflow-hidden">
+                  <SpeakerGrid />
+                </div>
+              </div>
+              <Trackpad />
+              <div className="absolute inset-x-0 bottom-0 mx-auto h-2 w-20 rounded-tl-3xl rounded-tr-3xl bg-gradient-to-t from-[#272729] to-[#050505]" />
+              {showGradient && (
+                <div className="absolute inset-x-0 bottom-0 z-50 h-40 w-full bg-gradient-to-t from-white via-white to-transparent dark:from-black dark:via-black"></div>
+              )}
+              {badge && <div className="absolute bottom-4 left-4">{badge}</div>}
+            </div>
+          </div>
         </div>
-        <div className="relative flex">
-          <div className="mx-auto h-full w-[10%] overflow-hidden">
-            <SpeakerGrid />
-          </div>
-          <div className="mx-auto h-full w-[80%]">
-            <Keypad />
-          </div>
-          <div className="mx-auto h-full w-[10%] overflow-hidden">
-            <SpeakerGrid />
-          </div>
-        </div>
-        <Trackpad />
-        <div className="absolute inset-x-0 bottom-0 mx-auto h-2 w-20 rounded-tl-3xl rounded-tr-3xl bg-gradient-to-t from-[#272729] to-[#050505]" />
-        {showGradient && (
-          <div className="absolute inset-x-0 bottom-0 z-50 h-40 w-full bg-gradient-to-t from-white via-white to-transparent dark:from-black dark:via-black"></div>
-        )}
-        {badge && <div className="absolute bottom-4 left-4">{badge}</div>}
       </div>
     </div>
   );
@@ -168,6 +194,7 @@ export const Lid = ({
           translateY: translate,
           transformStyle: "preserve-3d",
           transformOrigin: "top",
+          willChange: "transform",
         }}
         className="absolute inset-0 h-96 w-[32rem] rounded-2xl bg-[#010101] p-2"
       >
@@ -569,7 +596,7 @@ export const KBtn = ({
   return (
     <div
       className={cn(
-        "[transform:translateZ(0)] rounded-[4px] p-[0.5px] [will-change:transform]",
+        "rounded-[4px] p-[0.5px]",
         backlit && "bg-white/[0.2] shadow-xl shadow-white",
       )}
     >

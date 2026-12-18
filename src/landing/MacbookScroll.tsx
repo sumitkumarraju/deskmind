@@ -2,7 +2,6 @@
 // live three-step story on the lid screen. Step tabs sit outside the laptop in a sticky bar, so
 // judges can drive the story by click or keyboard as well as by scrolling.
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { useMotionValueEvent, useScroll } from 'motion/react';
 import { MacbookScroll as Macbook } from '../components/ui/macbook-scroll.tsx';
 import { StoryScreens, type StoryStep } from './StoryScreens.tsx';
 
@@ -12,7 +11,7 @@ const STEPS = [
   { label: 'Board', caption: 'Approved tasks land on the team board, ready to work.' },
 ] as const;
 
-// Same offsets as the laptop's own useScroll (the lid is fully open at 0.3).
+// Progress through the laptop's pinned track (the lid is fully open at 0.3).
 const BOUNDS = [0.25, 0.55];
 const STEP_AT = [0.15, 0.4, 0.7];
 
@@ -23,20 +22,21 @@ function stepFor(p: number): StoryStep {
 export function MacbookScroll() {
   const ref = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<StoryStep>(0);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
 
-  useMotionValueEvent(scrollYProgress, 'change', (p) => {
+  // Called per scroll frame; React only re-renders when the step actually changes.
+  function onProgress(p: number) {
     const next = stepFor(p);
     setStep((s) => (s === next ? s : next));
-  });
+  }
 
   function go(i: number) {
     setStep(i as StoryStep);
-    const el = ref.current;
+    const el = ref.current?.querySelector<HTMLElement>('[data-macbook-track]');
     if (!el) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + el.offsetHeight * STEP_AT[i], behavior: reduce ? 'auto' : 'smooth' });
+    const range = el.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: top + range * STEP_AT[i], behavior: reduce ? 'auto' : 'smooth' });
   }
 
   function onKey(e: KeyboardEvent<HTMLButtonElement>, i: number) {
@@ -79,6 +79,7 @@ export function MacbookScroll() {
       </div>
       <div ref={ref} id="how-panel" role="tabpanel" aria-labelledby={`how-tab-${step}`}>
         <Macbook
+          onProgress={onProgress}
           title={
             <span id="how-title" className="text-[28px] tracking-[-0.03em] text-ink md:text-5xl">
               Talk. Review. Ship.
@@ -88,8 +89,6 @@ export function MacbookScroll() {
           <StoryScreens step={step} />
         </Macbook>
       </div>
-      {/* Room for the lid, which keeps sliding down until the laptop's scroll progress reaches 1. */}
-      <div aria-hidden className="hidden md:block md:h-[56rem]" />
     </section>
   );
 }
