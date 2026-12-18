@@ -1,21 +1,29 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { CaretLeft, DotsThree, Lightning, Notepad, Trash } from '@phosphor-icons/react';
-import { HighlightEditor } from '../components/HighlightEditor.tsx';
+import { CaretLeft, DotsThree, Lightning, ListChecks, Notepad, Trash } from '@phosphor-icons/react';
+import { HighlightEditor, type SelectSpan } from '../components/HighlightEditor.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Dropzone, useFileDrop } from '../components/ui/Dropzone.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { ErrorState } from '../components/ui/ErrorState.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
+import { Kbd } from '../components/ui/Kbd.tsx';
 import { SaveIndicator } from '../components/ui/SaveIndicator.tsx';
 import { Segmented } from '../components/ui/Segmented.tsx';
+import { Skeleton } from '../components/ui/Skeleton.tsx';
 import { extract } from '../engine/client.ts';
 import type { MeetingResult } from '../engine/types.ts';
 import { todayIso } from '../engine/dates.ts';
 import { cn } from '../lib/cn.ts';
+import { resolveSpan } from '../lib/decisions.ts';
+import { resultsHeader } from '../lib/format.ts';
 import { checkFile, IMPORT_ACCEPT, importMessage, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
+import { bodyHash, toExtraction } from '../lib/review.ts';
 import { navigate, useRoute } from '../lib/router.ts';
-import { createNote, deleteNote, restoreDeleted, updateNote, useSaveStatus, useWorkspace } from '../lib/store.ts';
+import type { Route } from '../lib/routes.ts';
+import { createNote, deleteNote, restoreDeleted, saveExtraction, updateNote, useSaveStatus, useWorkspace, type Note } from '../lib/store.ts';
 import { toast } from '../lib/toast.ts';
-import { consumeImportRequest, openRecord, requestAutoExtract, useUi } from '../lib/ui.ts';
+import { hasRevealed, markRevealed } from '../lib/typing.ts';
+import { consumeAutoExtract, consumeImportRequest, openRecord, requestAutoExtract, useUi } from '../lib/ui.ts';
 import { NoteList } from './NoteList.tsx';
 import { focusNoteItem, noteHref, sortNotes } from './noteNav.ts';
 
@@ -108,12 +116,91 @@ function NoteMenu({ onDelete, className }: { onDelete(): void; className?: strin
   );
 }
 
+// ---------- extraction state ----------
+
+type ExState = {
+  noteId: string | null;
+  status: 'idle' | 'pending' | 'done' | 'error';
+  result: MeetingResult | null;
+  /** bodyHash of the text `result` was extracted from. */
+  hash: number | null;
+  errorKind: 'engine' | 'note' | null;
+  revealKey: string | null;
+  /** Editor marks fade in on the typing stagger (first reveal only). */
+  animate: boolean;
+  /** Background rebuild of cached results: no pending label, no skeleton, no tab switch. */
+  silent: boolean;
+};
+
+const ENGINE_ERROR = /^(extraction worker|Web Workers are not available|extraction timed out)/;
+const SKELETON_AFTER_MS = 150;
+const SKELETON_HOLD_MS = 300;
+
+// Full results per note for this tab session, so switching notes never re-extracts or retypes.
+const resultCache = new Map<string, { result: MeetingResult; hash: number; revealKey: string }>();
+let jumpNonce = 0;
+
+function idleState(noteId: string | null): ExState {
+  return { noteId, status: 'idle', result: null, hash: null, errorKind: null, revealKey: null, animate: false, silent: false };
+}
+
+function restoreState(noteId: string | null): ExState {
+  const cached = noteId ? resultCache.get(noteId) : undefined;
+  if (!cached) return idleState(noteId);
+  markRevealed(cached.revealKey); // a note switch completes typing; never retype
+  return { noteId, status: 'done', result: cached.result, hash: cached.hash, errorKind: null, revealKey: cached.revealKey, animate: false, silent: false };
+}
+
+function meetingDateOf(note: Note): string {
+  const created = new Date(note.createdAt);
+  return Number.isNaN(created.getTime()) ? todayIso() : todayIso(created);
+}
+
+/** `?d=` selects the saved decision span (re-found by text if the note changed); `?q=` the first hit of the first query word. */
+function routeJump(route: Route, note: Note | null): { start: number; end: number } | null {
+  if (route.view !== 'note' || !note) return null;
+  if (route.decisionStart !== null && note.extraction) {
+    const d = note.extraction.decisions.find((x) => x.start === route.decisionStart);
+    if (d) {
+      const span = resolveSpan(note.body, bodyHash(note.body), note.extraction.bodyHash, d);
+      if (span) return span;
+    }
+  }
+  if (route.query) {
+    const word = route.query.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+    const body = note.body.toLowerCase();
+    const i = word && body.length === note.body.length ? body.indexOf(word) : -1;
+    if (i >= 0) return { start: i, end: i + word.length };
+  }
+  return null;
+}
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+function ReviewSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-2">
+      <Skeleton className="mb-2 h-3.5 w-1/2" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="rounded-xl border border-line bg-surface p-3">
+          <Skeleton className="h-3.5 w-4/5" />
+          <div className="mt-3 flex items-center gap-2">
+            <Skeleton className="size-6 rounded-full" />
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-3 w-12" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ---------- view ----------
 
 export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   const { notes, members } = useWorkspace();
   const { status: saveStatus } = useSaveStatus();
-  const { importPending } = useUi();
+  const { importPending, autoExtract } = useUi();
   const route = useRoute();
   const keyboardOpen = useKeyboardOpen();
 
@@ -122,27 +209,65 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   const sorted = useMemo(() => sortNotes(notes), [notes]);
 
   const [tab, setTab] = useState<Tab>('note');
-  const [result, setResult] = useState<MeetingResult | null>(null);
-  const [pending, setPending] = useState(false);
+  const [ex, setEx] = useState<ExState>(() => idleState(null));
+  const [skeleton, setSkeleton] = useState(false);
+  const [jump, setJump] = useState<SelectSpan | null>(null);
   const request = useRef(0);
+  const handledFor = useRef<string | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
   const titleInput = useRef<HTMLInputElement>(null);
   const focusTitleFor = useRef<string | null>(null);
 
-  // Route-driven resets (adjusting state during render, so no effect round-trip).
-  const [seenNoteId, setSeenNoteId] = useState(activeId);
+  // Route-driven resets, adjusted during render (no effect round-trip). `undefined`/`null`
+  // initial values make the first render apply them too (fresh mount from another view).
+  const [seenNoteId, setSeenNoteId] = useState<string | null | undefined>(undefined);
   if (seenNoteId !== activeId) {
     setSeenNoteId(activeId);
     setTab('note');
-    setResult(null);
-    setPending(false);
+    setEx(restoreState(activeId));
+    setSkeleton(false);
+    setJump(null);
+  }
+  const [seenRoute, setSeenRoute] = useState<Route | null>(null);
+  if (seenRoute !== route) {
+    setSeenRoute(route);
+    const span = routeJump(route, note);
+    if (span) {
+      setJump({ ...span, nonce: ++jumpNonce });
+      setTab('note');
+    }
   }
 
   // A note switch discards any in-flight extraction.
   useEffect(() => {
     request.current++;
   }, [activeId]);
+
+  const currentHash = useMemo(() => (note ? bodyHash(note.body) : null), [note]);
+  const mine = note !== null && ex.noteId === note.id;
+  const result = mine ? ex.result : null;
+  const stale = result !== null && ex.hash !== currentHash;
+  const busy = mine && ex.status === 'pending' && !ex.silent;
+
+  // Auto-extract after import/record (consume once), else silently rebuild cached results
+  // (about 6 ms) for an unchanged note so they show without retyping (D-15 skip rule).
+  const noteId = note?.id ?? null;
+  useEffect(() => {
+    if (!note) {
+      handledFor.current = null;
+      return;
+    }
+    if (consumeAutoExtract(note.id)) {
+      handledFor.current = note.id;
+      void runExtract(note, false);
+      return;
+    }
+    if (handledFor.current === note.id) return;
+    handledFor.current = note.id;
+    if (!resultCache.has(note.id) && note.extraction && note.extraction.bodyHash === bodyHash(note.body)) void runExtract(note, true);
+    // Runs per note activation and per auto-extract request only; `note` edits must not re-trigger it.
+  }, [noteId, autoExtract]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Import requests from the palette, shell or record dialog: consume once after navigation.
   useEffect(() => {
@@ -232,25 +357,109 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [dropActive, cancelDrop]);
 
-  // ---------- extraction (replaced by the full flow in task 2) ----------
+  // ---------- extraction (D-09) ----------
 
-  async function runExtract() {
-    if (!note || pending || !note.body.trim()) return;
+  async function runExtract(target: Note | null = note, silent = false) {
+    if (!target || !target.body.trim()) return;
+    if (!silent && busy && ex.noteId === target.id) return; // repeated ⌘↵ while pending
     const id = ++request.current;
-    const created = new Date(note.createdAt);
-    const meetingDate = Number.isNaN(created.getTime()) ? todayIso() : todayIso(created);
-    setPending(true);
+    const body = target.body;
+    const hash = bodyHash(body);
+    setEx((prev) => ({ ...(prev.noteId === target.id ? prev : idleState(target.id)), status: 'pending', errorKind: null, silent }));
+    // Skeleton only after 150 ms of pending work, then held for at least 300 ms once shown.
+    let shownAt = 0;
+    const timer = silent
+      ? undefined
+      : setTimeout(() => {
+          if (request.current !== id) return;
+          shownAt = performance.now();
+          setSkeleton(true);
+        }, SKELETON_AFTER_MS);
     try {
-      const r = await extract(note.body, { roster: members, meetingDate });
+      const r = await extract(body, { roster: members, meetingDate: meetingDateOf(target) });
+      clearTimeout(timer);
+      if (shownAt) await wait(SKELETON_HOLD_MS - (performance.now() - shownAt));
       if (id !== request.current) return;
-      setResult(r);
-      setTab('review');
-    } catch {
+      saveExtraction(target.id, toExtraction(r, body));
+      const revealKey = `${target.id}:${hash}`;
+      if (silent) markRevealed(revealKey);
+      resultCache.set(target.id, { result: r, hash, revealKey });
+      setEx({ noteId: target.id, status: 'done', result: r, hash, errorKind: null, revealKey, animate: !hasRevealed(revealKey), silent: false });
+      if (!silent) setTab('review'); // below 1024px the switcher moves to Review once results land
+    } catch (err) {
+      clearTimeout(timer);
       if (id !== request.current) return;
-      setResult(null);
+      if (silent) {
+        setEx(idleState(target.id)); // a failed background rebuild just leaves the panel idle
+        return;
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      setEx({ ...idleState(target.id), status: 'error', errorKind: ENGINE_ERROR.test(message) ? 'engine' : 'note' });
     } finally {
-      if (id === request.current) setPending(false);
+      if (id === request.current) setSkeleton(false);
     }
+  }
+
+  function selectDecision(span: { start: number; end: number }) {
+    setJump({ ...span, nonce: ++jumpNonce });
+    setTab('note');
+  }
+
+  // ---------- review panel content ----------
+
+  function renderReview(n: Note): ReactNode {
+    if (skeleton) return <ReviewSkeleton />;
+    if (mine && ex.status === 'error') {
+      return ex.errorKind === 'engine' ? (
+        <ErrorState
+          compact
+          heading="The extraction engine stopped"
+          body="It runs in a background worker in this tab. Restart it and try again. Your note is saved."
+          actions={<Button onClick={() => void runExtract()}>Restart engine</Button>}
+        />
+      ) : (
+        <ErrorState
+          compact
+          heading="Could not extract tasks"
+          body="Something in this note stopped the engine. Edit the note or try again."
+          actions={<Button onClick={() => void runExtract()}>Try again</Button>}
+        />
+      );
+    }
+    if (result) {
+      return (
+        <div>
+          {stale && <p className="mb-2 text-[12px] leading-4 text-muted">Note changed since extraction. Extract again to refresh.</p>}
+          <p className="text-[14px] font-medium leading-5">{resultsHeader(result.actions.length, result.decisions.length)}</p>
+          <p className="font-mono text-[12px] leading-4 tabular-nums text-muted">in {Math.round(result.stats.ms)} ms</p>
+          <ul className="mt-4 flex flex-col gap-2">
+            {result.decisions.map((d) => (
+              <li key={d.start}>
+                <button type="button" onClick={() => selectDecision(d)} className="border-l-2 border-line-strong pl-3 text-left text-[14px] leading-5 text-ink">
+                  {d.text}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Button variant="ghost" onClick={onOpenBoard}>
+            Open board
+          </Button>
+        </div>
+      );
+    }
+    const changed = n.extraction !== null && n.extraction.bodyHash !== currentHash;
+    return (
+      <>
+        {changed && <p className="text-[12px] leading-4 text-muted">Note changed since extraction. Extract again to refresh.</p>}
+        <EmptyState
+          compact
+          icon={ListChecks}
+          heading="Tasks appear here"
+          body="Extract tasks to see owners, due dates and decisions. It runs in this tab and takes under a second."
+          actions={<Kbd keys="mod enter" />}
+        />
+      </>
+    );
   }
 
   // ---------- render ----------
@@ -340,10 +549,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
                 variant="primary"
                 kbd="mod enter"
                 icon={<Lightning size={14} weight="fill" aria-hidden />}
-                disabled={!note.body.trim() || pending}
+                disabled={!note.body.trim() || busy}
                 onClick={() => void runExtract()}
               >
-                {pending ? 'Extracting…' : 'Extract tasks'}
+                {busy ? 'Extracting…' : 'Extract tasks'}
               </Button>
             </div>
           </div>
@@ -369,6 +578,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
             value={note.body}
             onChange={(body) => updateNote(note.id, { body })}
             result={result}
+            stale={stale}
+            animateMarks={mine && ex.animate}
+            selectSpan={jump}
+            placeholder="Paste a transcript or start typing. Lines like “Priya will send the deck by Friday” become tasks."
             onSubmit={() => void runExtract()}
             className="min-h-0 flex-1"
           />
@@ -382,16 +595,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
             tab === 'note' && 'max-lg:hidden',
           )}
         >
-          {result ? (
-            <div>
-              <p className="text-[14px] font-medium leading-5">{result.actions.length} tasks found</p>
-              <Button variant="ghost" onClick={onOpenBoard}>
-                Open board
-              </Button>
-            </div>
-          ) : (
-            <p className="text-[14px] leading-5 text-muted">Extract tasks to see owners, due dates and decisions.</p>
-          )}
+          <p className="sr-only" aria-live="polite">
+            {skeleton ? 'Extracting tasks' : ''}
+          </p>
+          {renderReview(note)}
         </aside>
 
         {/* Mobile sticky action bar */}
@@ -402,10 +609,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
               size="lg"
               className="w-full"
               icon={<Lightning size={14} weight="fill" aria-hidden />}
-              disabled={!note.body.trim() || pending}
+              disabled={!note.body.trim() || busy}
               onClick={() => void runExtract()}
             >
-              {pending ? 'Extracting…' : 'Extract tasks'}
+              {busy ? 'Extracting…' : 'Extract tasks'}
             </Button>
           </div>
         )}
