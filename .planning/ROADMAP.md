@@ -52,7 +52,7 @@ Plans:
 - [x] 02-05-PLAN.md — Routed responsive shell, Cmd/Ctrl+K command palette, decisions view
 - [x] 02-06-PLAN.md — Notes: CRUD with autosave, import, editor, extraction flow, review step
 - [x] 02-07-PLAN.md — Board: keyboard + pointer/touch drag, live region, filter, task drawer
-- [ ] 02-08-PLAN.md — Record dialog (lazy), README, full phase verification on port 5180
+- [x] 02-08-PLAN.md — Record dialog (lazy), README, full phase verification on port 5180
 **UI hint**: yes
 
 ### Phase 3: Landing Experience
