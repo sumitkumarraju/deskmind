@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 03-04-PLAN.md
-last_updated: "2026-12-18T21:10:31.243Z"
+status: executing
+stopped_at: Completed 03.1-01-PLAN.md
+last_updated: "2026-12-18T21:23:23.883Z"
 last_activity: 2026-12-18
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 3
-  total_plans: 18
-  completed_plans: 18
-  percent: 100
+  total_plans: 21
+  completed_plans: 19
+  percent: 90
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-18)
 
 **Core value:** Paste or record a meeting and get a correct, ready-to-assign task list in under a second, with nothing leaving the device.
-**Current focus:** Phase 2 — local-workspace
+**Current focus:** Phase 03.1 — signature-intelligence
 
 ## Current Position
 
-Phase: 4
-Plan: Not started
-Status: Phase 03 plans complete, ready for verification
-Last activity: 2026-12-18
+Phase: 03.1 (signature-intelligence) — EXECUTING
+Plan: 2 of 3
+Status: Plan 03.1-01 complete (logic, schema v3, seed); next 03.1-02
+Last activity: 2026-12-19
 
-Progress: [██████████] 100%
+Progress: [█████████░] 90%
 
 ## Performance Metrics
 
@@ -66,6 +66,7 @@ Progress: [██████████] 100%
 | Phase 03 P02 | 15min | 2 tasks | 8 files |
 | Phase 03 P03 | 40min | 3 tasks | 10 files |
 | Phase 03 P04 | 95min | 3 tasks | 18 files |
+| Phase 03.1 P01 | 35min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -99,6 +100,8 @@ Recent decisions affecting current work:
 - [Phase 03]: Commitment history label lives in lib/format.ts so TaskCard stays light for the landing chunk
 - [Phase 03]: Aceternity MacBook Scroll and Background Cubes Grid used as published (user request); three.js loads only after first interaction
 - [Phase 03]: Landing sections mount via Deferred (IntersectionObserver) + React.lazy; placeholders carry section ids
+- [Phase 03.1]: Persistence v3 adds Task.blockedBy; v2 read by same loader and rewritten in place (version last), nothing deleted
+- [Phase 03.1]: Signature algorithms (gaps.ts, dependencies.ts, drift.ts) are pure heuristics, main-thread safe; seed via sample.ts sampleState
 
 ### Pending Todos
 
@@ -113,6 +116,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-18T21:09:45.689Z
-Stopped at: Completed 03-04-PLAN.md
+Last session: 2026-12-18T21:23:23.881Z
+Stopped at: Completed 03.1-01-PLAN.md
 Resume file: None
