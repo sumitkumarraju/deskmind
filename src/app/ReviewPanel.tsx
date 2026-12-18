@@ -4,6 +4,7 @@ import { ArrowsClockwise, Check, ListChecks } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { TypeText, useTypeBatch } from '../components/ui/TypeText.tsx';
+import { extract } from '../engine/client.ts';
 import { todayIso } from '../engine/dates.ts';
 import { findGaps, type GapInput } from '../engine/gaps.ts';
 import type { MeetingResult } from '../engine/types.ts';
@@ -11,10 +12,10 @@ import { cn } from '../lib/cn.ts';
 import { detectDependencies, stripBlockerClause } from '../lib/dependencies.ts';
 import { driftAgainst, type DriftNote } from '../lib/drift.ts';
 import { formatDay, plural, resultsHeader } from '../lib/format.ts';
-import { buildReviewItems, selectedForAdd, taskKey, type ReviewItem } from '../lib/review.ts';
+import { bodyHash, buildReviewItems, selectedForAdd, taskKey, toExtraction, type ReviewItem } from '../lib/review.ts';
 import { priorMentions } from '../lib/commitments.ts';
 import { navigate } from '../lib/router.ts';
-import { addTasks, getState, linkDependencies, useWorkspace, type Note, type Task } from '../lib/store.ts';
+import { addTasks, getState, linkDependencies, saveExtraction, useWorkspace, type Note, type Task } from '../lib/store.ts';
 import { hasRevealed } from '../lib/typing.ts';
 import { GapCoach } from './GapCoach.tsx';
 import { ReviewCard, type ReviewPatch } from './ReviewCard.tsx';
@@ -22,6 +23,8 @@ import { ReviewCard, type ReviewPatch } from './ReviewCard.tsx';
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const ADDING_LABEL_AFTER_MS = 150;
 const ADDED_HOLD_MS = 900;
+/** Earlier notes extracted in the background for decision drift, per review mount. */
+const MAX_BACKFILL = 20;
 
 type Props = {
   note: Note;
@@ -36,6 +39,11 @@ type Props = {
 };
 
 type AddPhase = 'idle' | 'adding' | 'added' | 'success';
+
+/** The local calendar day of a timestamp, matching how the note list and formatDay show dates. */
+function localDay(at: string): string {
+  return todayIso(new Date(at));
+}
 
 function noteHref(noteId: string, start: number): string {
   return '/app/notes/' + encodeURIComponent(noteId) + '?d=' + start;
@@ -90,14 +98,51 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
     [view, result.decisions],
   );
 
+  // Decision drift (F-3) needs the decisions of earlier notes. Notes never extracted (fresh seed,
+  // imports) are read once in the background, one at a time, so the chip can appear.
+  const hasDecisions = result.decisions.length > 0;
+  useEffect(() => {
+    if (!hasDecisions) return undefined;
+    let cancelled = false;
+    const tried = new Set<string>();
+    void (async () => {
+      try {
+        for (let i = 0; i < MAX_BACKFILL; i++) {
+          const s = getState();
+          const me = s.notes.find((n) => n.id === note.id);
+          const past = s.notes.find(
+            (n) =>
+              n.id !== note.id &&
+              n.body.trim() !== '' &&
+              (!me || n.createdAt <= me.createdAt) &&
+              (n.extraction === null || n.extraction.bodyHash !== bodyHash(n.body)) &&
+              !tried.has(n.id),
+          );
+          if (!past || cancelled) return;
+          tried.add(past.id);
+          const body = past.body;
+          const r = await extract(body, { roster: s.members, meetingDate: todayIso(new Date(past.createdAt)) });
+          if (cancelled) return;
+          const current = getState().notes.find((n) => n.id === past.id);
+          if (current && current.body === body) saveExtraction(past.id, toExtraction(r, body));
+        }
+      } catch {
+        // Best-effort: without earlier decisions there is simply no drift chip.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [hasDecisions, note.id]);
+
   // Decision drift (F-3): does a decision here change one from an earlier meeting?
   const drift = useMemo(() => {
     const past: DriftNote[] = [];
     for (const n of notes) {
       if (n.id === note.id || !n.extraction) continue;
-      past.push({ noteId: n.id, title: n.title, date: n.createdAt.slice(0, 10), decisions: n.extraction.decisions });
+      past.push({ noteId: n.id, title: n.title, date: localDay(n.createdAt), decisions: n.extraction.decisions });
     }
-    const date = note.createdAt.slice(0, 10);
+    const date = localDay(note.createdAt);
     return result.decisions.map((d) => driftAgainst(d.text, date, note.id, past));
   }, [notes, note.id, note.createdAt, result.decisions]);
 
