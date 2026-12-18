@@ -8,6 +8,7 @@ import {
   Notepad,
   Scales,
   ShieldCheck,
+  SignOut,
   WarningCircle,
   type Icon,
 } from '@phosphor-icons/react';
@@ -22,6 +23,7 @@ import { cn } from '../lib/cn.ts';
 import { countDecisions } from '../lib/decisions.ts';
 import { lastNavigationWasPop, navigate, useRoute } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
+import { clearSession, getSession } from '../lib/session.ts';
 import {
   createNote,
   dismissStorageIssue,
@@ -145,6 +147,12 @@ function StorageBanner({ issue }: { issue: StorageIssue }) {
 
 export function Workspace() {
   const { teamName, members, tasks, notes } = useWorkspace();
+  // Display name from the device session (empty for guests); falls back to the team name.
+  const [profileName] = useState(() => getSession()?.name || null);
+  const signOut = () => {
+    clearSession();
+    navigate('/');
+  };
   const { issue } = useSaveStatus();
   const ui = useUi();
   const route = useRoute();
@@ -260,7 +268,14 @@ export function Workspace() {
             <Logo />
           </div>
           <div className="mt-4 flex items-center gap-2 px-2 py-2">
-            <span className="min-w-0 truncate text-[14px] font-medium leading-5">{teamName}</span>
+            {profileName ? (
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-[14px] font-medium leading-5">{profileName}</span>
+                <span className="truncate text-[12px] leading-4 text-muted">{teamName}</span>
+              </span>
+            ) : (
+              <span className="min-w-0 truncate text-[14px] font-medium leading-5">{teamName}</span>
+            )}
             <span aria-hidden className="ml-auto flex shrink-0 -space-x-2">
               {members.slice(0, 4).map((m) => (
                 <span key={m} className="rounded-full ring-2 ring-bg">
@@ -322,6 +337,13 @@ export function Workspace() {
             >
               <ArrowCounterClockwise size={14} aria-hidden /> Reset sample workspace
             </button>
+            <button
+              type="button"
+              onClick={signOut}
+              className="press flex h-8 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
+            >
+              <SignOut size={14} aria-hidden /> Sign out
+            </button>
           </div>
         </nav>
 
@@ -348,6 +370,9 @@ export function Workspace() {
           <IconButton label="Reset sample workspace" onClick={() => setResetOpen(true)} className="mt-auto">
             <ArrowCounterClockwise size={16} aria-hidden />
           </IconButton>
+          <IconButton label="Sign out" onClick={signOut}>
+            <SignOut size={16} aria-hidden />
+          </IconButton>
         </nav>
 
         {/* Mobile top bar (< 768px), hidden on note detail (NotesView renders its own) */}
@@ -355,7 +380,7 @@ export function Workspace() {
           <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg px-2 pt-[env(safe-area-inset-top)] md:hidden">
             <div className="flex h-14 min-w-0 flex-1 items-center gap-2">
               <LogoMark />
-              <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5">{teamName}</span>
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5">{profileName ?? teamName}</span>
               <IconButton label="Search" tooltip={false} onClick={() => openPalette()} className="size-11">
                 <MagnifyingGlass size={16} aria-hidden />
               </IconButton>
@@ -385,6 +410,16 @@ export function Workspace() {
                       className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
                     >
                       <ArrowCounterClockwise size={16} aria-hidden /> Reset sample workspace
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        signOut();
+                      }}
+                      className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
+                    >
+                      <SignOut size={16} aria-hidden /> Sign out
                     </button>
                   </div>
                 )}

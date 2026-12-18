@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { ArrowRight } from '@phosphor-icons/react';
 import { Logo } from '../components/Logo.tsx';
 import { Glass } from './Glass.tsx';
+import { WorkspaceLink } from './WorkspaceLink.tsx';
 import { Intro } from './Intro.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
 
@@ -50,13 +51,12 @@ const reveal = {
 
 function PrimaryCta({ className = '' }: { className?: string }) {
   return (
-    <a
-      href="/app"
+    <WorkspaceLink
       className={`press group inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-medium text-bg hover:opacity-90 ${className}`}
     >
       Open the workspace
       <ArrowRight size={16} weight="bold" aria-hidden className="transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
-    </a>
+    </WorkspaceLink>
   );
 }
 
@@ -73,12 +73,11 @@ function Nav() {
           <a href="#features" className="transition-colors duration-150 hover:text-ink">Features</a>
           <a href="#try" className="transition-colors duration-150 hover:text-ink">Try it</a>
         </nav>
-        <a
-          href="/app"
+        <WorkspaceLink
           className="press inline-flex h-11 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-bg hover:opacity-90"
         >
           Open workspace
-        </a>
+        </WorkspaceLink>
       </div>
     </Glass>
   );

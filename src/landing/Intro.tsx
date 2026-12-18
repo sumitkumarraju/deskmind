@@ -2,8 +2,11 @@ import { useRef, useState } from 'react';
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight } from '@phosphor-icons/react';
 import { HeroBackdrop } from './HeroBackdrop.tsx';
+import { WorkspaceLink } from './WorkspaceLink.tsx';
+import { TextGenerateEffect } from '../components/ui/text-generate-effect.tsx';
 
 const EASE_ENTRY = [0.16, 1, 0.3, 1] as const;
+const CLAIM = 'Meetings become tasks while you talk. On your device.';
 
 // L-01: a giant wordmark zooms in from large and blurred, then scales down and fades as the page scrolls.
 // Only transform, opacity and filter animate. Reduced motion renders a static layout.
@@ -41,27 +44,25 @@ export function Intro() {
         </motion.div>
 
         <motion.div style={reduce ? undefined : { opacity: claimOpacity, y: claimY }} className="mt-8 flex flex-col items-center text-center">
-          <motion.p
-            initial={reduce ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.5, ease: EASE_ENTRY }}
-            className="max-w-[30ch] text-balance text-[clamp(18px,2.2vw,24px)] font-medium leading-snug tracking-[-0.01em] text-ink"
-          >
-            Meetings become tasks while you talk. On your device.
-          </motion.p>
+          {reduce ? (
+            <p className="max-w-[30ch] text-balance text-[clamp(18px,2.2vw,24px)] font-medium leading-snug tracking-[-0.01em] text-ink">
+              {CLAIM}
+            </p>
+          ) : (
+            <TextGenerateEffect words={CLAIM} className="max-w-[30ch] text-balance" />
+          )}
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.62, ease: EASE_ENTRY }}
             className="mt-8 flex flex-wrap items-center justify-center gap-3"
           >
-            <a
-              href="/app"
+            <WorkspaceLink
               className="press group inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-medium text-bg hover:opacity-90"
             >
               Open the workspace
               <ArrowRight size={16} weight="bold" aria-hidden className="transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
-            </a>
+            </WorkspaceLink>
             <a
               href="#how"
               className="press glass relative inline-flex items-center rounded-full px-5 py-3 text-[15px] font-medium text-ink"

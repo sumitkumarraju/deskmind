@@ -30,3 +30,14 @@ Rules for every component:
    - Use the profile name in the workspace team row if present.
 3. Keep the UI-SPEC copy rules (no em-dashes, no emoji), WCAG AA in both themes, 375 px responsive, and the /app bundle budget. CloudShader and the login code stay out of the landing initial chunk and out of /app.
 4. Run the full checks (npm test, tsc -b, vite build, lint, bundle budget). Commit locally only, never push. Don't touch data/eval/REPORT.md. Reuse the :5180 dev server and never kill it.
+
+## Additions (user request relayed by the coordinator, same day)
+
+1. Route guard ("middleware"): pure module `src/lib/session.ts` with node tests.
+   - Exports `getSession()`, `saveSession({ name, remember })`, `clearSession()`, `isSignedIn()`.
+   - Storage: localStorage when remember is true, sessionStorage otherwise. Key `deskmind:session`, holding only `{ name, createdAt, remember }`. Never a password. (This replaces the earlier `deskmind:profile` key.)
+   - Every "Open workspace" CTA: signed in goes to /app with history.pushState (URL changes, no sign-in shown); signed out goes to /login?next=/app.
+   - Visiting /login while signed in replaces the URL with `next` or /app.
+   - Visiting /app while signed out redirects to /login?next=<path>. "Continue without an account" sets a remembered guest session so the device is never asked again. The URL reflects each redirect.
+2. "Remember me on this device" checkbox on the form, checked by default. Once signed in on a device, Open workspace never asks again until sign-out. A "Sign out" item in the workspace sidebar, tablet rail and mobile menu clears the session and goes to /.
+3. Real accounts, database and Google OAuth stay in Phase 4. No backend.
