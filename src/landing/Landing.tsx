@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
@@ -14,6 +13,7 @@ import { Logo } from '../components/Logo.tsx';
 import { TaskCard } from '../components/TaskCard.tsx';
 import { Glass } from './Glass.tsx';
 import { Intro } from './Intro.tsx';
+import { MacbookScroll } from './MacbookScroll.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -68,98 +68,6 @@ function Statement() {
         className="text-[28px] font-medium leading-[1.25] tracking-[-0.02em] md:text-[44px]"
         text="Every meeting ends with promises. Most of them are forgotten by Friday."
       />
-    </section>
-  );
-}
-
-const STEPS = [
-  {
-    verb: 'Capture',
-    body: 'Paste a transcript, type notes live, or record the meeting. Speech becomes text on your laptop.',
-  },
-  {
-    verb: 'Extract',
-    body: 'Our own extraction model marks every action, owner and due date, and keeps decisions apart.',
-  },
-  {
-    verb: 'Ship',
-    body: 'Pick what matters and send it to the team board. Everyone sees it update live.',
-  },
-];
-
-function StepVisual({ index }: { index: number }) {
-  if (index === 0)
-    return (
-      <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
-        <div className="flex items-center gap-2 text-[13px] text-muted">
-          <Microphone size={16} weight="fill" className="text-accent" aria-hidden />
-          Recording, 04:12
-        </div>
-        <p className="mt-4 text-[15px] leading-7">
-          “Okay, so <mark className="rounded bg-accent-soft px-0.5 text-ink">Priya will send the pricing deck to Acorn by Friday</mark>, and we still
-          need someone on the CSV crash…”
-        </p>
-      </div>
-    );
-  if (index === 1)
-    return (
-      <div className="grid gap-2">
-        <TaskCard title="Send the pricing deck to Acorn" assignee="Priya" due="2026-12-18" priority="medium" />
-        <TaskCard title="Fix the CSV import crash" assignee="Tomas" due={null} priority="high" />
-      </div>
-    );
-  return (
-    <div className="grid grid-cols-3 gap-2 rounded-2xl border border-line bg-sunken p-2">
-      {['To do', 'In progress', 'Done'].map((c, i) => (
-        <div key={c} className="flex flex-col gap-2">
-          <span className="px-1 pt-1 text-[12px] text-muted">{c}</span>
-          {i === 0 && <TaskCard title="Send pricing deck" assignee="Priya" due={null} priority="medium" />}
-          {i === 1 && <TaskCard title="Fix CSV crash" assignee="Tomas" due={null} priority="high" />}
-          {i === 2 && <TaskCard title="Book offsite venue" assignee="Marco" due={null} priority="low" muted />}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function HowItWorks() {
-  const [active, setActive] = useState(0);
-  return (
-    <section id="how" className="mx-auto grid max-w-7xl gap-12 px-4 py-24 md:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-      <div className="lg:sticky lg:top-28 lg:self-start">
-        <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted">How it works</p>
-        <h2 className="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">From conversation to board in one pass.</h2>
-        <ol className="mt-10 hidden flex-col gap-1 lg:flex">
-          {STEPS.map((s, i) => (
-            <li
-              key={s.verb}
-              className={`border-l-2 py-2 pl-4 text-[22px] font-medium tracking-tight transition-colors duration-300 ${
-                active === i ? 'border-accent text-ink' : 'border-line text-muted/60'
-              }`}
-            >
-              {s.verb}
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="flex flex-col gap-16 lg:gap-0">
-        {STEPS.map((s, i) => (
-          <motion.div
-            key={s.verb}
-            onViewportEnter={() => setActive(i)}
-            viewport={{ amount: 0.6 }}
-            className="flex flex-col justify-center gap-6 lg:min-h-[72dvh]"
-          >
-            <div>
-              <h3 className="text-[22px] font-medium tracking-tight lg:hidden">{s.verb}</h3>
-              <p className="mt-2 max-w-[46ch] text-[17px] leading-relaxed text-muted lg:mt-0">{s.body}</p>
-            </div>
-            <motion.div {...reveal}>
-              <StepVisual index={i} />
-            </motion.div>
-          </motion.div>
-        ))}
-      </div>
     </section>
   );
 }
@@ -289,7 +197,7 @@ export function Landing() {
       <main>
         <Intro />
         <Statement />
-        <HowItWorks />
+        <MacbookScroll />
         <Features />
         <Privacy />
       </main>

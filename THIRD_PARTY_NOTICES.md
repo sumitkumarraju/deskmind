@@ -29,3 +29,4 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 - Source: https://ui.aceternity.com (free components)
 - Licence terms: https://ui.aceternity.com/licence
 - Use: free component patterns were used as inspiration and re-authored in `src/components/ui/`. No component was copied verbatim. Credit to Aceternity UI for the original designs.
+- MacBook Scroll pattern (https://ui.aceternity.com/components/macbook-scroll), re-implemented with motion/react and Deskmind tokens in `src/landing/MacbookScroll.tsx`. No code was copied.
