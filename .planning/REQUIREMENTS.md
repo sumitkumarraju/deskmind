@@ -23,13 +23,13 @@
 - [ ] **WS-01**: User can sign up and sign in with email (Cognito) and stays signed in across reloads
 - [ ] **WS-02**: User can create a team, share a join code, and a teammate can join with it
 - [x] **WS-03**: User can create, edit and delete notes; edits autosave
-- [ ] **WS-04**: User can import a transcript file (.txt, .vtt, .srt) into a new note
-- [ ] **WS-05**: User can review extracted actions and edit title, owner, due date and priority before adding them to the board
-- [ ] **WS-06**: User can move tasks between columns by drag and drop or keyboard, open a task to edit details, and filter the board by assignee
+- [x] **WS-04**: User can import a transcript file (.txt, .vtt, .srt) into a new note
+- [x] **WS-05**: User can review extracted actions and edit title, owner, due date and priority before adding them to the board
+- [x] **WS-06**: User can move tasks between columns by drag and drop or keyboard, open a task to edit details, and filter the board by assignee
 - [ ] **WS-07**: Task and note changes by one teammate appear for other teammates without reloading
-- [ ] **WS-08**: User can search notes and tasks with ranked results from our own search index
+- [x] **WS-08**: User can search notes and tasks with ranked results from our own search index
 - [ ] **WS-09**: User can record a meeting in the browser and get an on-device transcript in a new note
-- [ ] **WS-10**: Each note shows its decisions log, and the workspace has a decisions view across notes
+- [x] **WS-10**: Each note shows its decisions log, and the workspace has a decisions view across notes
 - [ ] **WS-11**: A visitor can try the full workspace without signing up, stored only in their browser, and can later sign up and keep their data
 
 ### Interface
@@ -81,13 +81,13 @@
 | WS-01 | Phase 4 | Pending |
 | WS-02 | Phase 4 | Pending |
 | WS-03 | Phase 2 | Complete |
-| WS-04 | Phase 2 | Pending |
-| WS-05 | Phase 2 | Pending |
-| WS-06 | Phase 2 | Pending |
+| WS-04 | Phase 2 | Complete |
+| WS-05 | Phase 2 | Complete |
+| WS-06 | Phase 2 | Complete |
 | WS-07 | Phase 4 | Pending |
-| WS-08 | Phase 2 | Pending |
+| WS-08 | Phase 2 | Complete |
 | WS-09 | Phase 2 | Pending |
-| WS-10 | Phase 2 | Pending |
+| WS-10 | Phase 2 | Complete |
 | WS-11 | Phase 4 | Pending |
 | UI-01 | Phase 3 | Pending |
 | UI-02 | Phase 3 | Pending |
