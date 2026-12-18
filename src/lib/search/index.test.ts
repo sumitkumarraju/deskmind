@@ -111,9 +111,13 @@ test('snippet picks the window with the most hits', () => {
 });
 
 test('perf: 2,000 docs of ~300 words build and query quickly', () => {
-  const vocab = Array.from({ length: 5000 }, (_, i) => `term${i.toString(36)}`);
+  // Random letter words so prefixes spread over the vocabulary like real text.
   let seed = 7;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const letters = 'abcdefghijklmnopqrstuvwxyz';
+  const vocab = Array.from({ length: 5000 }, () =>
+    Array.from({ length: 3 + Math.floor(rnd() * 7) }, () => letters[Math.floor(rnd() * 26)]).join(''),
+  );
   const docs = Array.from({ length: 2000 }, (_, i) => ({
     id: `n${i}`,
     type: 'note' as const,
@@ -125,7 +129,7 @@ test('perf: 2,000 docs of ~300 words build and query quickly', () => {
   for (const d of docs) ix.upsert(d);
   const build = performance.now() - t0;
   const t1 = performance.now();
-  const r = ix.search('term1 ter');
+  const r = ix.search(`${vocab[1]} ${vocab[2].slice(0, 3)}`);
   const query = performance.now() - t1;
   console.log(`build ${build.toFixed(0)} ms, query ${query.toFixed(2)} ms`);
   assert.ok(r.note.length > 0);
