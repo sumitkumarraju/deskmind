@@ -42,7 +42,17 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. User can move tasks between columns by drag and drop or keyboard, open a task to edit it, and filter the board by assignee
   4. User can search notes and tasks and get ranked results from our own search index
   5. Every view has designed empty, loading and error states, and components (Aceternity-derived, restyled to one design system) look consistent and not like a stock template
-**Plans**: TBD
+**Plans:** 8 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Design tokens and shared UI primitive kit (Aceternity-derived, typing reveal, states)
+- [ ] 02-02-PLAN.md — Persistence v2 with per-note autosave, v1 migration, undo, routes/router, UI bus
+- [ ] 02-03-PLAN.md — Pure logic: shared normalize, review/dedupe, import, decisions, board model, BM25 search
+- [ ] 02-04-PLAN.md — On-device Whisper worker + recorder client, dependency boundary and bundle-budget tests
+- [ ] 02-05-PLAN.md — Routed responsive shell, Cmd/Ctrl+K command palette, decisions view
+- [ ] 02-06-PLAN.md — Notes: CRUD with autosave, import, editor, extraction flow, review step
+- [ ] 02-07-PLAN.md — Board: keyboard + pointer/touch drag, live region, filter, task drawer
+- [ ] 02-08-PLAN.md — Record dialog (lazy), README, full phase verification on port 5180
 **UI hint**: yes
 
 ### Phase 3: Landing Experience
@@ -87,7 +97,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Extraction Engine | 6/6 | Complete    | 2026-12-18 |
-| 2. Local Workspace | 0/TBD | Not started | - |
+| 2. Local Workspace | 0/8 | Planned | - |
 | 3. Landing Experience | 0/TBD | Not started | - |
 | 4. Cloud Teams & Deploy | 0/TBD | Not started | - |
 | 5. Submission Package | 0/TBD | Not started | - |
