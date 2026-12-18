@@ -31,6 +31,10 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 - Use: most patterns (TypeText, Spotlight and others) were used as inspiration and re-authored in `src/components/ui/`. Credit to Aceternity UI for the original designs.
 - MacBook Scroll component (https://ui.aceternity.com/components/macbook-scroll), included as `src/components/ui/macbook-scroll.tsx` at the project owner's request. Changes: `cn` import path, optional `children` on the lid screen (renders our three-step story instead of an image), Deskmind mark instead of the Aceternity logo on the lid, unused `useMemo` import removed so TypeScript builds.
 - Background Cubes Grid component (https://ui.aceternity.com/components/background-cubes-grid), included as `src/components/ui/background-cubes-grid.tsx`. Only the `cn` import path changed. Used as the landing intro backdrop, loaded lazily.
+- Cloud Shader (https://ui.aceternity.com/components/cloud-shader), included as `src/components/ui/cloud-shader.tsx`. Only the `cn` import path changed. Full-screen sky behind the /login form, in its own lazy chunk.
+- Text Generate Effect (https://ui.aceternity.com/components/text-generate-effect), included as `src/components/ui/text-generate-effect.tsx`. Only the `cn` import path changed. Landing intro subtitle.
+- Typewriter Effect (https://ui.aceternity.com/components/typewriter-effect), included as `src/components/ui/typewriter-effect.tsx`. Only the `cn` import path changed. The smooth variant is the /login heading.
+- Signup Form (https://ui.aceternity.com/components/signup-form) with its Input and Label, included as `src/components/ui/input.tsx` and `src/components/ui/label.tsx` (only the `cn` import path changed). The form itself is adapted in `src/login/Login.tsx`: Deskmind copy, the third-party password field and one social button removed, GitHub and Google disabled until accounts exist, a remember-me checkbox added.
 
 ## three.js
 
@@ -41,4 +45,5 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 ## Icons and utilities
 
 - @tabler/icons-react (MIT, https://github.com/tabler/tabler-icons): key icons on the MacBook Scroll keyboard.
+- @radix-ui/react-label (MIT, https://github.com/radix-ui/primitives): accessible label primitive used by the Aceternity Label on /login.
 - lucide-react (ISC, https://github.com/lucide-icons/lucide), clsx (MIT), tailwind-merge (MIT): installed for the Aceternity components; `cn` in `src/lib/utils.ts` uses clsx and tailwind-merge.

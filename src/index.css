@@ -64,6 +64,8 @@
   --color-scrim: var(--scrim);
   --shadow-card: var(--shadow);
   --shadow-popover: var(--shadow-pop);
+  /* Aceternity `shadow-input` token, used by the Signup Form and Input components on /login. */
+  --shadow-input: 0px 2px 3px -1px rgba(0, 0, 0, 0.1), 0px 1px 0px 0px rgba(25, 28, 33, 0.02), 0px 0px 0px 1px rgba(25, 28, 33, 0.08);
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
