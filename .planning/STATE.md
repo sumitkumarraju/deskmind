@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-12-18T15:12:48.850Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-12-18T15:18:50.438Z"
 last_activity: 2026-12-18
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 14
-  completed_plans: 7
-  percent: 50
+  completed_plans: 8
+  percent: 57
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-12-18)
 ## Current Position
 
 Phase: 2 (local-workspace) — EXECUTING
-Plan: 2 of 8
+Plan: 3 of 8
 Status: Ready to execute
 Last activity: 2026-12-18
 
@@ -53,6 +53,7 @@ Progress: [░░░░░░░░░░] 0%
 
 *Updated after each plan completion*
 | Phase 02 P01 | 30min | 3 tasks | 24 files |
+| Phase 02 P02 | 25min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -66,6 +67,8 @@ Recent decisions affecting current work:
 - [Roadmap]: SHIP-04 (Amplify skill proof) sits in Phase 4 because it is captured while deploying
 - [Phase 02]: UI primitives: overlays use native dialog.showModal with focus restore; pop shadow utility is shadow-popover
 - [Phase 02]: Per-frame UI work (typing, sheet drag, spotlight) writes DOM via refs in rAF, never React state
+- [Phase 02]: Persistence v2: per-note localStorage keys, version written last; failed migration runs memory-only until Reset
+- [Phase 02]: Routing via History API (routes.ts pure + router.ts hook); cross-view commands via ui.ts bus
 
 ### Pending Todos
 
@@ -80,6 +83,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-18T15:12:48.848Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-12-18T15:18:50.436Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None

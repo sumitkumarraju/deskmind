@@ -22,7 +22,7 @@
 
 - [ ] **WS-01**: User can sign up and sign in with email (Cognito) and stays signed in across reloads
 - [ ] **WS-02**: User can create a team, share a join code, and a teammate can join with it
-- [ ] **WS-03**: User can create, edit and delete notes; edits autosave
+- [x] **WS-03**: User can create, edit and delete notes; edits autosave
 - [ ] **WS-04**: User can import a transcript file (.txt, .vtt, .srt) into a new note
 - [ ] **WS-05**: User can review extracted actions and edit title, owner, due date and priority before adding them to the board
 - [ ] **WS-06**: User can move tasks between columns by drag and drop or keyboard, open a task to edit details, and filter the board by assignee
@@ -80,7 +80,7 @@
 | ENG-10 | Phase 1 | Pending |
 | WS-01 | Phase 4 | Pending |
 | WS-02 | Phase 4 | Pending |
-| WS-03 | Phase 2 | Pending |
+| WS-03 | Phase 2 | Complete |
 | WS-04 | Phase 2 | Pending |
 | WS-05 | Phase 2 | Pending |
 | WS-06 | Phase 2 | Pending |
