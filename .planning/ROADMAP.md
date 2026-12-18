@@ -87,7 +87,7 @@ Plans:
 Plans:
 - [x] 03.1-01-PLAN.md — Gap, dependency and drift logic (node-tested), schema v3 blockedBy, seed
 - [x] 03.1-02-PLAN.md — Live gap coach, Open questions, blocker linking on add, review drift chip
-- [ ] 03.1-03-PLAN.md — Board blockers/critical path, drawer picker, decisions drift view
+- [x] 03.1-03-PLAN.md — Board blockers/critical path, drawer picker, decisions drift view
 **UI hint**: yes
 
 ### Phase 4: Cloud Teams & Deploy
