@@ -47,9 +47,41 @@ const CLOSE_MS = 150;
 const LIVE_EVERY_MS = 8000;
 const LIVE_MIN_SAMPLES = 48_000;
 
-/** Drops Whisper's non-speech tags such as [BLANK_AUDIO] or (music) from a live slice. */
+/**
+ * Drops Whisper's non-speech tags such as [BLANK_AUDIO] or (music) from a live slice, and the
+ * ellipses it adds where audio was cut mid-sentence (they would read as a sentence break).
+ */
 function cleanSlice(text: string): string {
-  return text.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  return text
+    .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
+    .replace(/^\s*(?:\.{2,}|…)\s*/, '')
+    .replace(/\s*(?:\.{2,}|…)\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Slices are cut at arbitrary points, so a slice that starts lowercase continues the previous
+ * sentence: drop the terminator Whisper put at the end of the previous slice. Safe for the live
+ * state because the final sentence is never committed nor merged (see liveCut).
+ */
+function joinContinuation(s: LiveState, slice: string): LiveState {
+  if (!/^[a-z]/.test(slice)) return s;
+  const m = /[.!?]+\s*$/.exec(s.text);
+  if (!m || m.index < s.committed) return s;
+  return { ...s, text: s.text.slice(0, m.index) };
+}
+
+/** Start of the window's final sentence: items from it wait for the next slice, which may finish it. */
+function liveCut(window: string): number {
+  const re = /[.!?]+\s+/g;
+  let cut = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(window))) {
+    const end = m.index + m[0].length;
+    if (end < window.length) cut = end;
+  }
+  return cut;
 }
 
 /** Fixed per-bar shape so the meter reads as a waveform rather than a block. */
@@ -327,12 +359,14 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         if (!mounted.current) return;
         liveSampleRef.current = endSample;
         if (!text) return;
-        const { state: appended, window, windowStart } = appendSlice(liveRef.current, text);
+        const { state: appended, window, windowStart } = appendSlice(joinContinuation(liveRef.current, text), text);
         liveRef.current = appended;
         if (!window.trim()) return;
         const result = await extract(window, { meetingDate: todayIso(), roster: getState().members });
         if (!mounted.current) return;
-        const next = mergeLive(liveRef.current, result, windowStart);
+        const cut = liveCut(window);
+        const settled = { actions: result.actions.filter((a) => a.end <= cut), decisions: result.decisions.filter((d) => d.end <= cut) };
+        const next = mergeLive(liveRef.current, settled, windowStart);
         liveRef.current = next;
         setLive(next);
       } catch {
