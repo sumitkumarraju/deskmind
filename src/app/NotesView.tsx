@@ -1,34 +1,61 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Lightning, NotePencil, Plus, Trash } from '@phosphor-icons/react';
 import { HighlightEditor } from '../components/HighlightEditor.tsx';
 import { TaskCard } from '../components/TaskCard.tsx';
-import { extract, type Extraction } from '../lib/extract.ts';
+import { extract } from '../engine/client.ts';
+import type { MeetingResult } from '../engine/types.ts';
+import { todayIso } from '../engine/dates.ts';
 import { addTasks, createNote, deleteNote, updateNote, useWorkspace } from '../lib/store.ts';
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
 export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
-  const { notes } = useWorkspace();
+  const { notes, members } = useWorkspace();
   const [activeId, setActiveId] = useState<string | null>(notes[0]?.id ?? null);
-  const [result, setResult] = useState<Extraction | null>(null);
+  const [result, setResult] = useState<MeetingResult | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const request = useRef(0);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [added, setAdded] = useState<number | null>(null);
 
   const note = notes.find((n) => n.id === activeId) ?? null;
 
+  // Any in-flight extraction belongs to the note it started on; switching notes discards it.
+  function discardPending() {
+    request.current++;
+    setPending(false);
+  }
+
   function open(id: string) {
+    discardPending();
     setActiveId(id);
     setResult(null);
+    setError(null);
     setAdded(null);
   }
 
-  function runExtract() {
-    if (!note) return;
-    const r = extract(note.body);
-    setResult(r);
-    setPicked(new Set(r.actions.map((_, i) => i)));
-    setAdded(null);
+  async function runExtract() {
+    if (!note || pending) return;
+    const id = ++request.current;
+    const created = new Date(note.createdAt);
+    const meetingDate = Number.isNaN(created.getTime()) ? todayIso() : todayIso(created);
+    setPending(true);
+    setError(null);
+    try {
+      const r = await extract(note.body, { roster: members, meetingDate });
+      if (id !== request.current) return; // a newer request started or the note changed
+      setResult(r);
+      setPicked(new Set(r.actions.map((_, i) => i)));
+      setAdded(null);
+    } catch (err) {
+      if (id !== request.current) return;
+      setResult(null);
+      setError(`Extraction failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      if (id === request.current) setPending(false);
+    }
   }
 
   function commit() {
@@ -85,6 +112,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
               aria-label="Delete note"
               title="Delete note"
               onClick={() => {
+                discardPending();
                 deleteNote(note.id);
                 setActiveId(notes.find((n) => n.id !== note.id)?.id ?? null);
                 setResult(null);
@@ -96,11 +124,11 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
             <button
               type="button"
               onClick={runExtract}
-              disabled={!note.body.trim()}
+              disabled={!note.body.trim() || pending}
               className="press flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[13px] font-medium text-accent-ink hover:brightness-105 disabled:opacity-40"
             >
               <Lightning size={14} weight="fill" aria-hidden />
-              Extract tasks
+              {pending ? 'Extracting…' : 'Extract tasks'}
               <kbd className="ml-1 hidden font-mono text-[11px] opacity-60 sm:inline">⌘↵</kbd>
             </button>
           </div>
@@ -110,6 +138,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
             onChange={(body) => {
               updateNote(note.id, { body });
               if (result) setResult(null);
+              if (error) setError(null);
             }}
             result={result}
             onSubmit={runExtract}
@@ -164,7 +193,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
                         className="mt-3.5 size-4 accent-[var(--accent)]"
                       />
                       <span className={`flex-1 transition-opacity duration-150 ${picked.has(i) ? '' : 'opacity-50'}`}>
-                        <TaskCard title={a.title} assignee={a.owner} due={a.due} priority={a.priority} />
+                        <TaskCard title={a.title} assignee={a.owner} due={a.due} priority={a.priority} confidence={a.confidence} />
                       </span>
                     </label>
                   </motion.li>
@@ -191,6 +220,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
                 </button>
               )}
             </motion.div>
+          ) : error ? (
+            <motion.p key="error" role="alert" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[13px] leading-relaxed text-muted">
+              {error}
+            </motion.p>
           ) : added !== null ? (
             <motion.div
               key="added"

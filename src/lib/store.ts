@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Priority } from './extract.ts';
+import type { Priority } from '../engine/types.ts';
 
 // Browser-local store shaped like the Amplify schema (amplify/data/resource.ts).
 // The Amplify-backed store will expose the same functions once the AWS backend is deployed.

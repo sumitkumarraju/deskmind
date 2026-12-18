@@ -1,5 +1,5 @@
 import { CalendarBlank, Flag } from '@phosphor-icons/react';
-import type { Priority } from '../lib/extract.ts';
+import type { Priority } from '../engine/types.ts';
 
 function formatDue(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
@@ -27,9 +27,11 @@ type Props = {
   due: string | null;
   priority: Priority;
   muted?: boolean;
+  /** Model confidence 0..1, shown for extracted (not yet committed) tasks. */
+  confidence?: number;
 };
 
-export function TaskCard({ title, assignee, due, priority, muted }: Props) {
+export function TaskCard({ title, assignee, due, priority, muted, confidence }: Props) {
   return (
     <div className="rounded-xl border border-line bg-surface p-3 shadow-card">
       <p className={`text-[14px] leading-snug ${muted ? 'text-muted line-through decoration-line' : 'text-ink'}`}>{title}</p>
@@ -47,6 +49,11 @@ export function TaskCard({ title, assignee, due, priority, muted }: Props) {
           <span className="flex items-center gap-1 rounded-md bg-sunken px-1.5 py-0.5">
             <CalendarBlank size={12} weight="bold" aria-hidden />
             {formatDue(due)}
+          </span>
+        )}
+        {confidence !== undefined && (
+          <span className="font-mono text-[11px] tabular-nums text-muted" title="Model confidence">
+            {Math.round(confidence * 100)}%
           </span>
         )}
         {priority === 'high' && (

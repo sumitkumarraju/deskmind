@@ -3,7 +3,9 @@ import { AnimatePresence, motion, useInView } from 'motion/react';
 import { Lightning } from '@phosphor-icons/react';
 import { HighlightEditor } from '../components/HighlightEditor.tsx';
 import { TaskCard } from '../components/TaskCard.tsx';
-import { extract, type Extraction } from '../lib/extract.ts';
+import { extract } from '../engine/client.ts';
+import type { MeetingResult } from '../engine/types.ts';
+import { todayIso } from '../engine/dates.ts';
 
 const SAMPLE = `Thursday design review.
 
@@ -13,26 +15,40 @@ Tomas: fix the CSV import crash, it is blocking two customers.
 @Amara draft the welcome email sequence by next week.`;
 
 const EASE = [0.23, 1, 0.32, 1] as const;
+const ROSTER = ['Priya', 'Tomas', 'Marco', 'Amara'];
 
 export function HeroDemo() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const [text, setText] = useState(SAMPLE);
-  const [result, setResult] = useState<Extraction | null>(null);
+  const [result, setResult] = useState<MeetingResult | null>(null);
+  const [failed, setFailed] = useState(false);
   const [run, setRun] = useState(0);
+  const request = useRef(0);
+
+  async function runExtract(input: string) {
+    const id = ++request.current;
+    try {
+      const r = await extract(input, { roster: ROSTER, meetingDate: todayIso() });
+      if (id !== request.current) return; // stale response
+      setFailed(false);
+      setResult(r);
+      setRun((n) => n + 1);
+    } catch {
+      if (id !== request.current) return;
+      setResult(null);
+      setFailed(true);
+    }
+  }
 
   useEffect(() => {
     if (!inView) return;
-    const t = setTimeout(() => {
-      setResult(extract(SAMPLE));
-      setRun(1);
-    }, 700);
+    const t = setTimeout(() => void runExtract(SAMPLE), 700);
     return () => clearTimeout(t);
   }, [inView]);
 
   function go() {
-    setResult(extract(text));
-    setRun((r) => r + 1);
+    void runExtract(text);
   }
 
   return (
@@ -53,7 +69,9 @@ export function HeroDemo() {
         value={text}
         onChange={(v) => {
           setText(v);
+          request.current++;
           setResult(null);
+          setFailed(false);
         }}
         onSubmit={go}
         result={result}
@@ -77,6 +95,10 @@ export function HeroDemo() {
                 <li className="col-span-full py-12 text-center text-[13px] text-muted">No action items yet. Try “Marco will book the venue by Monday.”</li>
               )}
             </motion.ul>
+          ) : failed ? (
+            <motion.p key="failed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-16 text-center text-[13px] text-muted">
+              Extraction is unavailable in this browser.
+            </motion.p>
           ) : (
             <motion.p key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-16 text-center text-[13px] text-muted">
               Edit the note, then extract. It runs in this tab.

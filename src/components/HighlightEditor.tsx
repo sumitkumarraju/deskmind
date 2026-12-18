@@ -1,9 +1,9 @@
 import { useRef } from 'react';
-import type { Extraction } from '../lib/extract.ts';
+type HighlightSource = { actions: { start: number; end: number }[]; decisions: { start: number; end: number }[] };
 
 type Span = { start: number; end: number; kind: 'action' | 'decision' };
 
-function spans(result: Extraction | null): Span[] {
+function spans(result: HighlightSource | null): Span[] {
   if (!result) return [];
   return [
     ...result.actions.map((a) => ({ start: a.start, end: a.end, kind: 'action' as const })),
@@ -24,7 +24,7 @@ export function HighlightEditor({
 }: {
   value: string;
   onChange: (v: string) => void;
-  result: Extraction | null;
+  result: HighlightSource | null;
   label: string;
   className?: string;
   onSubmit?: () => void;
