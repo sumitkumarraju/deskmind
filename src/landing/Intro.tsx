@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight } from '@phosphor-icons/react';
-import { HeroGradient } from './HeroGradient.tsx';
+import { HeroBackdrop } from './HeroBackdrop.tsx';
 
 const EASE_ENTRY = [0.16, 1, 0.3, 1] as const;
 
@@ -26,7 +26,7 @@ export function Intro() {
     <section ref={ref} aria-label="Introduction" className={`relative ${reduce ? 'h-svh' : 'h-[180svh]'}`}>
       <div className="sticky top-0 isolate flex h-svh flex-col items-center justify-center overflow-hidden px-4">
         <div aria-hidden className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">
-          <HeroGradient />
+          <HeroBackdrop />
         </div>
 
         <motion.div style={reduce ? undefined : { scale, opacity, y }} className="will-change-transform">

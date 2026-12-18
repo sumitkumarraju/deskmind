@@ -28,5 +28,17 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 
 - Source: https://ui.aceternity.com (free components)
 - Licence terms: https://ui.aceternity.com/licence
-- Use: free component patterns were used as inspiration and re-authored in `src/components/ui/`. No component was copied verbatim. Credit to Aceternity UI for the original designs.
-- MacBook Scroll pattern (https://ui.aceternity.com/components/macbook-scroll), re-implemented with motion/react and Deskmind tokens in `src/landing/MacbookScroll.tsx`. No code was copied.
+- Use: most patterns (TypeText, Spotlight and others) were used as inspiration and re-authored in `src/components/ui/`. Credit to Aceternity UI for the original designs.
+- MacBook Scroll component (https://ui.aceternity.com/components/macbook-scroll), included as `src/components/ui/macbook-scroll.tsx` at the project owner's request. Changes: `cn` import path, optional `children` on the lid screen (renders our three-step story instead of an image), Deskmind mark instead of the Aceternity logo on the lid, unused `useMemo` import removed so TypeScript builds.
+- Background Cubes Grid component (https://ui.aceternity.com/components/background-cubes-grid), included as `src/components/ui/background-cubes-grid.tsx`. Only the `cn` import path changed. Used as the landing intro backdrop, loaded lazily.
+
+## three.js
+
+- Source: https://github.com/mrdoob/three.js
+- Licence: MIT, Copyright (c) 2010-2026 three.js authors
+- Use: WebGL renderer for the Background Cubes Grid on the landing intro. Loaded in its own lazy chunk, never part of /app.
+
+## Icons and utilities
+
+- @tabler/icons-react (MIT, https://github.com/tabler/tabler-icons): key icons on the MacBook Scroll keyboard.
+- lucide-react (ISC, https://github.com/lucide-icons/lucide), clsx (MIT), tailwind-merge (MIT): installed for the Aceternity components; `cn` in `src/lib/utils.ts` uses clsx and tailwind-merge.
