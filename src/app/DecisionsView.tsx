@@ -1,0 +1,231 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, MagnifyingGlass, Scales } from '@phosphor-icons/react';
+import { Button } from '../components/ui/Button.tsx';
+import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { ErrorState } from '../components/ui/ErrorState.tsx';
+import { Skeleton } from '../components/ui/Skeleton.tsx';
+import { extract } from '../engine/client.ts';
+import { todayIso } from '../engine/dates.ts';
+import { groupDecisions } from '../lib/decisions.ts';
+import { formatListDate, plural } from '../lib/format.ts';
+import { bodyHash, toExtraction } from '../lib/review.ts';
+import { navigate } from '../lib/router.ts';
+import { highlight } from '../lib/search/index.ts';
+import { tokenize } from '../lib/search/tokenize.ts';
+import { getState, saveExtraction, useWorkspace, type Note } from '../lib/store.ts';
+
+const SHOW_AFTER_MS = 150;
+const HOLD_MS = 300;
+
+function needsExtraction(n: Note): boolean {
+  return n.body.trim() !== '' && (n.extraction === null || n.extraction.bodyHash !== bodyHash(n.body));
+}
+
+function noteHref(noteId: string, start: number): string {
+  return '/app/notes/' + encodeURIComponent(noteId) + '?d=' + start;
+}
+
+function DecisionsSkeleton({ count }: { count: number }) {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-8">
+      <span className="sr-only">Reading decisions from {plural(count, 'note', 'notes')}</span>
+      {[0, 1].map((g) => (
+        <div key={g} className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-[40%]" />
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-[90%]" />
+          <Skeleton className="h-11 w-[95%]" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Decisions across every note, grouped by note, newest first (D-06, WS-10). */
+export function DecisionsView() {
+  const { notes } = useWorkspace();
+  const [query, setQuery] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [skeleton, setSkeleton] = useState(false);
+
+  const pendingCount = useMemo(() => notes.filter(needsExtraction).length, [notes]);
+  const hasBacklog = pendingCount > 0;
+
+  // Extract notes without a current extraction, one at a time. The loop re-reads the store
+  // each step, so saving one result does not restart it.
+  useEffect(() => {
+    if (!hasBacklog || failed) return;
+    let cancelled = false;
+    let shownAt = 0;
+    const tried = new Set<string>();
+    const timer = setTimeout(() => {
+      shownAt = performance.now();
+      setSkeleton(true);
+    }, SHOW_AFTER_MS);
+    const hide = () => {
+      clearTimeout(timer);
+      if (!shownAt) return;
+      const wait = Math.max(0, HOLD_MS - (performance.now() - shownAt));
+      setTimeout(() => {
+        if (!cancelled) setSkeleton(false);
+      }, wait);
+    };
+    void (async () => {
+      try {
+        for (;;) {
+          if (cancelled) return;
+          const s = getState();
+          const note = s.notes.find((n) => needsExtraction(n) && !tried.has(n.id + ':' + bodyHash(n.body)));
+          if (!note) break;
+          tried.add(note.id + ':' + bodyHash(note.body));
+          const body = note.body;
+          const result = await extract(body, { roster: s.members, meetingDate: todayIso(new Date(note.createdAt)) });
+          if (cancelled) return;
+          const current = getState().notes.find((n) => n.id === note.id);
+          if (current && current.body === body) saveExtraction(note.id, toExtraction(result, body));
+        }
+        hide();
+      } catch {
+        if (cancelled) return;
+        clearTimeout(timer);
+        setSkeleton(false);
+        setFailed(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [hasBacklog, failed, attempt]);
+
+  const groups = useMemo(() => groupDecisions(notes, query), [notes, query]);
+  const total = useMemo(() => groups.reduce((n, g) => n + g.items.length, 0), [groups]);
+  const terms = useMemo(() => new Set(tokenize(query).map((t) => t.term)), [query]);
+  const anyDecisions = useMemo(() => notes.some((n) => (n.extraction?.decisions.length ?? 0) > 0), [notes]);
+
+  const showSkeleton = skeleton && hasBacklog && !failed;
+
+  let content;
+  if (failed) {
+    content = (
+      <ErrorState
+        heading="The extraction engine stopped"
+        body="It runs in a background worker in this tab. Restart it and try again. Your note is saved."
+        actions={
+          <Button
+            variant="ink"
+            onClick={() => {
+              setFailed(false);
+              setAttempt((a) => a + 1);
+            }}
+          >
+            Restart engine
+          </Button>
+        }
+      />
+    );
+  } else if (showSkeleton) {
+    content = <DecisionsSkeleton count={pendingCount} />;
+  } else if (!anyDecisions) {
+    content = hasBacklog ? null : (
+      <EmptyState
+        icon={Scales}
+        heading="No decisions recorded yet"
+        body="Decisions like “We'll go with Postmark” are picked up when you extract a note."
+        actions={
+          <Button variant="ink" onClick={() => navigate('/app')}>
+            Open notes
+          </Button>
+        }
+      />
+    );
+  } else if (groups.length === 0) {
+    content = (
+      <EmptyState
+        compact
+        icon={MagnifyingGlass}
+        heading={`No decisions match “${query.trim()}”`}
+        body="Try fewer words or a different spelling."
+        actions={<Button onClick={() => setQuery('')}>Clear search</Button>}
+      />
+    );
+  } else {
+    content = (
+      <div className="flex flex-col gap-8">
+        {groups.map((g) => (
+          <section key={g.noteId} aria-labelledby={`dg-${g.noteId}`}>
+            <header className="sticky top-0 z-10 flex items-baseline gap-2 bg-bg/95 px-3 py-2">
+              <h2 id={`dg-${g.noteId}`} className="min-w-0 truncate text-[14px] font-medium leading-5 text-ink">
+                {g.title || 'Untitled note'}
+              </h2>
+              <span className="shrink-0 text-[12px] leading-4 text-muted">{formatListDate(g.updatedAt)}</span>
+            </header>
+            <ul className="flex flex-col">
+              {g.items.map((d) => {
+                const href = noteHref(g.noteId, d.start);
+                return (
+                  <li key={`${d.start}:${d.end}`}>
+                    <a
+                      href={href}
+                      onClick={(e) => {
+                        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        navigate(href);
+                      }}
+                      className="group flex flex-col gap-1 rounded-lg p-3 text-ink transition-colors duration-[120ms] hover:bg-sunken"
+                    >
+                      <span className="text-[14px] leading-5">
+                        {highlight(d.text, terms).map((s, i) =>
+                          s.mark ? (
+                            <mark key={i} className="rounded-[4px] bg-accent-soft text-ink">
+                              {s.text}
+                            </mark>
+                          ) : (
+                            <span key={i}>{s.text}</span>
+                          ),
+                        )}
+                      </span>
+                      <span className="flex items-center gap-1 text-[12px] leading-4 text-muted opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100 group-focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-100">
+                        Jump to note <ArrowUpRight size={12} aria-hidden />
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 py-6 md:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 tabIndex={-1} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink outline-none">
+            Decisions
+          </h1>
+          <div className="ml-auto flex min-w-0 items-center gap-3 max-md:w-full">
+            <label className="relative flex min-w-0 flex-1 items-center md:w-[280px] md:flex-none">
+              <span className="sr-only">Search decisions</span>
+              <MagnifyingGlass size={16} aria-hidden className="pointer-events-none absolute left-3 text-muted" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search decisions"
+                className="h-9 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-[14px] text-ink placeholder:text-muted max-md:text-[16px]"
+              />
+            </label>
+            <span className="shrink-0 font-mono text-[12px] tabular-nums leading-4 text-muted" aria-live="polite">
+              {plural(total, 'decision', 'decisions')}
+            </span>
+          </div>
+        </div>
+        {content}
+      </div>
+    </div>
+  );
+}
