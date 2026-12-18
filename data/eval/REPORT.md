@@ -26,14 +26,14 @@ Per transcript:
 
 | transcript | format | action P | action R | action F1 | owner acc | due acc | decision F1 | question F1 | ms |
 |---|---|---|---|---|---|---|---|---|---|
-| 01-zoom-standup | vtt | 0.8182 | 1.0000 | 0.9000 | 1.0000 | 1.0000 | 0.8000 | 0.7273 | 12.4 |
-| 02-teams-planning | vtt | 0.9167 | 1.0000 | 0.9565 | 0.9091 | 1.0000 | 1.0000 | 1.0000 | 3.9 |
-| 03-design-review | srt | 0.7273 | 1.0000 | 0.8421 | 0.8750 | 1.0000 | 0.8000 | 0.8000 | 2.3 |
-| 04-zoom-live-captions (ASR) | zoom-live | 0.8750 | 0.8750 | 0.8750 | 0.8571 | 1.0000 | 0.8000 | 0.8571 | 1.9 |
-| 05-teams-docx | name-timestamp | 0.9000 | 1.0000 | 0.9474 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.9 |
-| 06-meet-export | meet | 0.7692 | 1.0000 | 0.8696 | 1.0000 | 1.0000 | 0.3333 | 0.8889 | 1.9 |
-| 07-asr-lowercase (ASR) | timestamp-name | 0.6667 | 0.8889 | 0.7619 | 0.8750 | 1.0000 | 1.0000 | 0.8889 | 1.9 |
-| 08-notes-unlabelled | plain | 1.0000 | 0.9231 | 0.9600 | 0.9167 | 1.0000 | 0.7500 | 1.0000 | 23.6 |
+| 01-zoom-standup | vtt | 0.8182 | 1.0000 | 0.9000 | 1.0000 | 1.0000 | 0.8000 | 0.7273 | 13.0 |
+| 02-teams-planning | vtt | 0.9167 | 1.0000 | 0.9565 | 0.9091 | 1.0000 | 1.0000 | 1.0000 | 4.0 |
+| 03-design-review | srt | 0.7273 | 1.0000 | 0.8421 | 0.8750 | 1.0000 | 0.8000 | 0.8000 | 2.4 |
+| 04-zoom-live-captions (ASR) | zoom-live | 0.8750 | 0.8750 | 0.8750 | 0.8571 | 1.0000 | 0.8000 | 0.8571 | 2.0 |
+| 05-teams-docx | name-timestamp | 0.9000 | 1.0000 | 0.9474 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 2.0 |
+| 06-meet-export | meet | 0.7692 | 1.0000 | 0.8696 | 1.0000 | 1.0000 | 0.3333 | 0.8889 | 2.0 |
+| 07-asr-lowercase (ASR) | timestamp-name | 0.6667 | 0.8889 | 0.7619 | 0.8750 | 1.0000 | 1.0000 | 0.8889 | 2.0 |
+| 08-notes-unlabelled | plain | 1.0000 | 0.9231 | 0.9600 | 0.9167 | 1.0000 | 0.7500 | 1.0000 | 24.7 |
 
 Matching rule (data/LABELING.md section 9): a predicted action matches a gold action when their raw character spans overlap (the gold first occurrence or any `alsoAt` restatement) and title token-F1 >= 0.5 after lowercasing, stripping punctuation and removing stopwords; greedy one-to-one by highest token-F1. Owner and due accuracy are over matched pairs (null equals null). Decisions and questions match by span overlap.
 
@@ -63,7 +63,7 @@ All of it runs in the browser in a Web Worker; there are no network calls and no
 5. **Owner, due date, title, priority** (people.ts, dates.ts, extract.ts): owner precedence explicit > @mention > vocative > two-party/previous-turn "you" > first person; relative date parser with UTC calendar math; titles strip owner, modal, filler and due phrase; priority from urgency cues or due within one day.
 6. **Dedupe and span hygiene**: restated actions merge (token Jaccard >= 0.6, compatible owners); highlight spans are disjoint.
 
-Speed: 2,000-word transcript median 6.1 ms on this machine (budget 200 ms).
+Speed: 2,000-word transcript median 6.3 ms on this machine (budget 200 ms).
 
 ## Dev sentence classifier
 

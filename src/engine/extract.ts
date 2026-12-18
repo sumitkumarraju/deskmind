@@ -93,6 +93,18 @@ const PRONOUN_PREFIX_RE = new RegExp(
   'iu',
 );
 const TRAILING_TAG_RE = /[\s,]*(?:right|ok|okay|yeah|please|thanks|thank you|if you can|if possible)[\s?.!]*$/i;
+/**
+ * A trailing comma clause that only explains why ("..., it is blocking two customers", "..., because legal
+ * asked", "..., so that support can reply") is context, not part of the task. Cut from the first such comma.
+ */
+const EXPLANATION_TAIL_RE = /,\s*(?:it\s+is|it['’]s|its|that['’]s|thats|that\s+is|which\s+is|which['’]s|because|since|so\s+that)(?![\p{L}\p{N}'’]).*$/iu;
+
+function dropExplanationTail(t: string): string {
+  const m = EXPLANATION_TAIL_RE.exec(t);
+  if (!m) return t;
+  const head = t.slice(0, m.index);
+  return head.trim().split(/\s+/).length >= 2 ? head : t;
+}
 
 /** Lowercase-tolerant "name + modal" prefix for known names (ASR transcripts write "dana will review it"). */
 function stripKnownNameModal(t: string, names: readonly string[]): string {
@@ -152,6 +164,7 @@ export function makeTitle(clause: string, cut: Cut[], names: readonly string[] =
     if (NAME_COMMA_RE.test(t) && !ACTION_VERB_SET.has(firstWord(t))) t = t.replace(NAME_COMMA_RE, '');
     if (t === before) break;
   }
+  t = dropExplanationTail(t);
   for (let guard = 0; guard < 3; guard++) {
     const before = t;
     t = t.replace(/[\s,;:.!?…-]+$/, '').replace(TRAILING_TAG_RE, '');

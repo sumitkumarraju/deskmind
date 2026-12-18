@@ -228,6 +228,27 @@ test('makeTitle strips prefixes, fillers, cut spans and tags', () => {
   assert.equal(makeTitle('...', []), '...');
 });
 
+test('makeTitle drops a trailing explanation clause after a comma', () => {
+  const names = ['tomas', 'marco'];
+  assert.equal(
+    makeTitle('Tomas: fix the CSV import crash before the demo, it is blocking two customers.', [], names),
+    'Fix the CSV import crash before the demo',
+  );
+  assert.equal(makeTitle("Rotate the staging keys, it's been six months.", []), 'Rotate the staging keys');
+  assert.equal(makeTitle('Marco will renew the domain, which is expiring soon.', [], names), 'Renew the domain');
+  assert.equal(makeTitle("Update the FAQ, that's what support keeps linking to.", []), 'Update the FAQ');
+  assert.equal(makeTitle('Email the auditor, because the deadline moved.', []), 'Email the auditor');
+  assert.equal(makeTitle('Chase the invoices, since finance is closing the month.', []), 'Chase the invoices');
+  assert.equal(makeTitle('Tag the tickets, so that support can filter them.', []), 'Tag the tickets');
+  assert.equal(makeTitle('fix the build its broken again', []), 'Fix the build its broken again');
+  assert.equal(makeTitle('fix the build, its broken again', []), 'Fix the build');
+  // Not an explanation: kept.
+  assert.equal(makeTitle('Send the deck, the notes and the budget.', []), 'Send the deck, the notes and the budget');
+  assert.equal(makeTitle('Review the items since Monday.', []), 'Review the items since Monday');
+  // A one-word head is too little to stand alone as a title.
+  assert.equal(makeTitle("Approve, it's urgent.", []), "Approve, it's urgent");
+});
+
 test('dedupeActions merges by Jaccard >= 0.6 with compatible owners only', () => {
   const base: Action = {
     title: '', text: '', owner: null, ownerSource: null, due: null, duePhrase: null, dueConfidence: null,
