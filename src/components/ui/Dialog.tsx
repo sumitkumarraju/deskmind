@@ -105,7 +105,7 @@ export function Dialog({ open, onClose, labelledBy, children, size = 'md', initi
       className={cn(
         'm-auto max-h-[calc(100dvh-32px)] max-w-[calc(100vw-32px)] overflow-auto rounded-2xl border-0 bg-surface text-ink shadow-popover backdrop:bg-scrim',
         size === 'palette'
-          ? 'mb-auto mt-[20vh] max-h-[480px] w-[min(640px,calc(100vw-32px))] p-0'
+          ? 'mb-auto mt-[20vh] max-h-[480px] w-[min(640px,calc(100vw-32px))] p-0 max-md:m-0 max-md:h-[100dvh] max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none'
           : cn(
               'p-6',
               size === 'sm' ? 'w-[min(400px,calc(100vw-32px))]' : 'w-[min(480px,calc(100vw-32px))]',
