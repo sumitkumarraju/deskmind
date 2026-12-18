@@ -42,6 +42,15 @@ function dayDiff(iso: string, today: string): number | null {
   return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86_400_000);
 }
 
+/** A calendar day (`YYYY-MM-DD`, local) as `Today`, `19 Dec` or `19 Dec 2025`. formatListDate is for timestamps. */
+export function formatDay(iso: string, now: Date = new Date()): string {
+  const d = parseDay(iso);
+  if (!d) return '';
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return 'Today';
+  const dm = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return d.getFullYear() === now.getFullYear() ? dm : `${dm} ${d.getFullYear()}`;
+}
+
 export function formatDue(iso: string, today: string): string {
   const diff = dayDiff(iso, today);
   if (diff === 0) return 'Today';

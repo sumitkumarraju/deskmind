@@ -8,7 +8,7 @@ import { TypeText, type TypeBatch } from '../components/ui/TypeText.tsx';
 import type { Priority } from '../engine/types.ts';
 import { cn } from '../lib/cn.ts';
 import type { PriorMentions } from '../lib/commitments.ts';
-import { formatDue, formatListDate } from '../lib/format.ts';
+import { formatDay, formatDue } from '../lib/format.ts';
 import { LOW_CONFIDENCE, type ReviewItem } from '../lib/review.ts';
 
 export type ReviewPatch = Partial<Pick<ReviewItem, 'title' | 'owner' | 'due' | 'priority' | 'include'>>;
@@ -35,15 +35,16 @@ type Props = {
 
 /** Chip copy for a repeated or slipped promise: short label plus the full sentence. */
 function priorChip(prior: PriorMentions): { label: string; sentence: string; warn: boolean } {
-  const first = formatListDate(prior.firstDate);
+  const first = formatDay(prior.firstDate);
+  const when = first === 'Today' ? 'today' : `on ${first}`;
   const times = prior.count === 1 ? 'once' : `${prior.count} times`;
   if (prior.slipCount >= 2) {
-    return { label: `Slipped ${prior.slipCount} times`, sentence: `Promised before (${times}, first on ${first}) and slipped ${prior.slipCount} times.`, warn: true };
+    return { label: `Slipped ${prior.slipCount} times`, sentence: `Promised before (${times}, first ${when}) and slipped ${prior.slipCount} times.`, warn: true };
   }
   if (prior.slipCount === 1) {
-    return { label: 'Slipped once', sentence: `Promised before (${times}, first on ${first}) and slipped once.`, warn: true };
+    return { label: 'Slipped once', sentence: `Promised before (${times}, first ${when}) and slipped once.`, warn: true };
   }
-  return { label: `Mentioned before · ${first}`, sentence: `Mentioned before in an earlier meeting (${times}, first on ${first}).`, warn: false };
+  return { label: `Mentioned before · ${first}`, sentence: `Mentioned before in an earlier meeting (${times}, first ${when}).`, warn: false };
 }
 
 /** One extracted task in the review step (D-04, D-05): editable before it is added to the board. */

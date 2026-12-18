@@ -7,6 +7,7 @@ import { Skeleton } from '../components/ui/Skeleton.tsx';
 import { extract } from '../engine/client.ts';
 import { todayIso } from '../engine/dates.ts';
 import { groupDecisions } from '../lib/decisions.ts';
+import { CommitmentsPanel } from './CommitmentsPanel.tsx';
 import { formatListDate, plural } from '../lib/format.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
 import { navigate } from '../lib/router.ts';
@@ -224,6 +225,7 @@ export function DecisionsView() {
             </span>
           </div>
         </div>
+        <CommitmentsPanel />
         {content}
       </div>
     </div>
