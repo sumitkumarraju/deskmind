@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Trash, X } from '@phosphor-icons/react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, LinkSimple, Trash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
 import { Combobox } from '../components/ui/Combobox.tsx';
 import { Drawer } from '../components/ui/Drawer.tsx';
@@ -10,9 +10,22 @@ import { todayIso } from '../engine/dates.ts';
 import type { Priority } from '../engine/types.ts';
 import { toColumns } from '../lib/board.ts';
 import { cn } from '../lib/cn.ts';
-import { formatDue } from '../lib/format.ts';
+import { formatDay, formatDue } from '../lib/format.ts';
 import { navigate } from '../lib/router.ts';
-import { deleteTask, getState, reorderColumn, restoreDeleted, updateTask, useSaveStatus, type Note, type Status, type Task } from '../lib/store.ts';
+import {
+  addBlocker,
+  deleteTask,
+  getState,
+  removeBlocker,
+  reorderColumn,
+  restoreDeleted,
+  updateTask,
+  useSaveStatus,
+  useWorkspace,
+  type Note,
+  type Status,
+  type Task,
+} from '../lib/store.ts';
 import { toast } from '../lib/toast.ts';
 
 type Props = { task: Task | null; members: string[]; notes: Note[]; onClose(): void };
@@ -32,6 +45,8 @@ const PRIORITY_OPTIONS = [
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
 ] as const;
+
+const STATUS_LABEL: Record<Status, string> = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
 const LABEL = 'mb-1 block text-[12px] font-medium leading-4 text-muted';
 const INPUT = 'w-full rounded-lg border border-line-strong bg-surface px-3 text-[14px] leading-5 text-ink placeholder:text-muted max-md:text-[16px]';
@@ -88,11 +103,25 @@ function TaskForm({ task, members, notes, onClose }: { task: Task; members: stri
   useEffect(() => () => flushRef.current(), []);
 
   // Autosize the title textarea.
+  // Measured again when the textarea becomes visible: the drawer mounts the form while still hidden,
+  // where scrollHeight is 0 and would collapse the title.
   useLayoutEffect(() => {
     const el = titleRef.current;
     if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    const fit = () => {
+      el.style.height = 'auto';
+      if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    let width = el.offsetWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      fit();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [titleText]);
 
   function close() {
@@ -200,6 +229,8 @@ function TaskForm({ task, members, notes, onClose }: { task: Task; members: stri
           </div>
         </div>
 
+        <BlockerPicker task={task} />
+
         <div>
           <span aria-hidden className={LABEL}>
             Priority
@@ -251,6 +282,89 @@ function TaskForm({ task, members, notes, onClose }: { task: Task; members: stri
         </Button>
         <SaveIndicator status={saving ? 'saving' : storeStatus} />
       </div>
+    </div>
+  );
+}
+
+/** Blocked by (SIG-04): list, remove and add blockers. The store rejects self, duplicate and loop links. */
+function BlockerPicker({ task }: { task: Task }) {
+  const { tasks } = useWorkspace();
+  const [loop, setLoop] = useState<string | null>(null);
+  const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+  const current = tasks.find((t) => t.id === task.id) ?? task;
+  const blockers = current.blockedBy.flatMap((id) => {
+    const b = byId.get(id);
+    return b ? [b] : [];
+  });
+
+  // Candidate labels; duplicate titles get owner and status, then a counter if still ambiguous.
+  const { labels, idByLabel } = useMemo(() => {
+    const others = tasks.filter((t) => t.id !== current.id && !current.blockedBy.includes(t.id));
+    const titleCount = new Map<string, number>();
+    for (const t of others) titleCount.set(t.title, (titleCount.get(t.title) ?? 0) + 1);
+    const detail = (t: Task) => `${t.assignee ?? 'Unassigned'}, ${STATUS_LABEL[t.status]}`;
+    const detailCount = new Map<string, number>();
+    for (const t of others) if ((titleCount.get(t.title) ?? 0) > 1) detailCount.set(t.title + detail(t), (detailCount.get(t.title + detail(t)) ?? 0) + 1);
+    const map = new Map<string, string>();
+    for (const t of others) {
+      let label = t.title;
+      if ((titleCount.get(t.title) ?? 0) > 1) {
+        const due = (detailCount.get(t.title + detail(t)) ?? 0) > 1 && t.due ? `, due ${formatDay(t.due)}` : '';
+        label = `${t.title} (${detail(t)}${due})`;
+      }
+      if (map.has(label)) {
+        let n = 2;
+        while (map.has(`${label} ${n}`)) n++;
+        label = `${label} ${n}`;
+      }
+      map.set(label, t.id);
+    }
+    return { labels: [...map.keys()], idByLabel: map };
+  }, [tasks, current.id, current.blockedBy]);
+
+  function add(label: string | null) {
+    const id = label ? idByLabel.get(label) : undefined;
+    if (!id) return;
+    if (addBlocker(current.id, id)) {
+      setLoop(null);
+      return;
+    }
+    const blocker = byId.get(id);
+    if (blocker) setLoop(`That would create a loop: “${blocker.title}” already waits on this task.`);
+  }
+
+  return (
+    <div>
+      <span className={LABEL}>Blocked by</span>
+      {blockers.length > 0 ? (
+        <ul className="mb-2 flex flex-wrap gap-2">
+          {blockers.map((b) => (
+            <li key={b.id} className="flex min-w-0 max-w-full items-center gap-1 rounded-lg bg-sunken pl-2 text-[12px] leading-4 text-ink">
+              <LinkSimple size={12} weight="bold" aria-hidden className="shrink-0 text-muted" />
+              <span className="truncate">{b.title}</span>
+              {b.status === 'done' && <span className="shrink-0 text-muted">(done)</span>}
+              <IconButton
+                label={`Remove blocker ${b.title}`}
+                onClick={() => {
+                  removeBlocker(current.id, b.id);
+                  setLoop(null);
+                }}
+                tooltip={false}
+              >
+                <X size={12} weight="bold" aria-hidden />
+              </IconButton>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mb-2 text-[12px] leading-4 text-muted">Not waiting on anything.</p>
+      )}
+      <Combobox kind="option" label="Add blocker" placeholder="Search tasks" value={null} options={labels} onChange={add} />
+      {loop && (
+        <p role="alert" className="mt-1 text-[12px] leading-4 text-danger">
+          {loop}
+        </p>
+      )}
     </div>
   );
 }

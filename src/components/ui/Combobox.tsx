@@ -9,6 +9,9 @@ type Props = {
   onChange: (v: string | null) => void;
   id?: string;
   compact?: boolean;
+  /** `owner` (default): roster names + free text + Unassigned. `option`: pick from `options` only, input clears after a pick. */
+  kind?: 'owner' | 'option';
+  placeholder?: string;
 };
 
 type Option = { key: string; kind: 'name' | 'free' | 'none'; value: string | null; text: string };
@@ -19,7 +22,8 @@ const MAX_NAME = 40;
  * Owner picker (D-04). ARIA 1.2 combobox with a listbox: roster names, then a
  * "Use “text”" free-text option, then "Unassigned". Arrow keys move, Enter picks, Esc reverts.
  */
-export function Combobox({ label, value, options, onChange, id, compact }: Props) {
+export function Combobox({ label, value, options, onChange, id, compact, kind = 'owner', placeholder }: Props) {
+  const owner = kind === 'owner';
   const autoId = useId();
   const inputId = id ?? `${autoId}-input`;
   const listId = `${autoId}-list`;
@@ -31,19 +35,21 @@ export function Combobox({ label, value, options, onChange, id, compact }: Props
   const [active, setActive] = useState(0);
 
   const trimmed = text.trim();
-  const tooLong = trimmed.length > MAX_NAME;
+  const tooLong = owner && trimmed.length > MAX_NAME;
 
   const items = useMemo<Option[]>(() => {
     const q = dirty ? trimmed.toLowerCase() : '';
     const names = options.filter((n) => !q || n.toLowerCase().includes(q));
     const list: Option[] = names.map((n) => ({ key: `n:${n}`, kind: 'name', value: n, text: n }));
+    if (!owner) return list;
     const exact = options.some((n) => n.toLowerCase() === trimmed.toLowerCase());
     if (dirty && trimmed && !exact) list.push({ key: 'free', kind: 'free', value: trimmed, text: `Use “${trimmed}”` });
     list.push({ key: 'none', kind: 'none', value: null, text: 'Unassigned' });
     return list;
-  }, [options, trimmed, dirty]);
+  }, [options, trimmed, dirty, owner]);
 
-  const activeIndex = Math.min(active, items.length - 1);
+  const activeIndex = Math.max(0, Math.min(active, items.length - 1));
+  const showList = open && items.length > 0;
   const optionId = (i: number) => `${autoId}-opt-${i}`;
 
   function revert() {
@@ -55,7 +61,7 @@ export function Combobox({ label, value, options, onChange, id, compact }: Props
   function pick(o: Option) {
     if (o.kind === 'free' && o.text.length > 0 && (o.value ?? '').length > MAX_NAME) return;
     onChange(o.value);
-    setText(o.value ?? '');
+    setText(owner ? (o.value ?? '') : '');
     setDirty(false);
     setOpen(false);
   }
@@ -71,7 +77,7 @@ export function Combobox({ label, value, options, onChange, id, compact }: Props
       const step = e.key === 'ArrowDown' ? 1 : -1;
       setActive((activeIndex + step + items.length) % items.length);
     } else if (e.key === 'Enter') {
-      if (!open) return;
+      if (!showList) return;
       e.preventDefault();
       const o = items[activeIndex];
       if (o) pick(o);
@@ -92,16 +98,16 @@ export function Combobox({ label, value, options, onChange, id, compact }: Props
         ref={inputRef}
         id={inputId}
         role="combobox"
-        aria-expanded={open}
+        aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={open ? optionId(activeIndex) : undefined}
+        aria-activedescendant={showList ? optionId(activeIndex) : undefined}
         aria-invalid={tooLong || undefined}
         aria-describedby={tooLong ? errorId : undefined}
         autoComplete="off"
         spellCheck={false}
         value={text}
-        placeholder="Unassigned"
+        placeholder={placeholder ?? (owner ? 'Unassigned' : undefined)}
         onChange={(e) => {
           setText(e.currentTarget.value);
           setDirty(true);
@@ -129,7 +135,7 @@ export function Combobox({ label, value, options, onChange, id, compact }: Props
         id={listId}
         role="listbox"
         aria-label={label}
-        hidden={!open}
+        hidden={!showList}
         className="absolute inset-x-0 top-full z-50 mt-1 max-h-60 min-w-[200px] overflow-auto rounded-xl border border-line bg-surface p-1 shadow-popover"
       >
         {items.map((o, i) => (
@@ -147,7 +153,7 @@ export function Combobox({ label, value, options, onChange, id, compact }: Props
               o.kind !== 'name' && 'text-muted',
             )}
           >
-            {o.kind === 'name' && <Avatar name={o.text} />}
+            {o.kind === 'name' && owner && <Avatar name={o.text} />}
             <span className="truncate">{o.text}</span>
           </li>
         ))}

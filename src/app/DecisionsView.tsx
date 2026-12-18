@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, MagnifyingGlass, Scales } from '@phosphor-icons/react';
+import { useEffect, useId, useMemo, useState, type MouseEvent } from 'react';
+import { ArrowsClockwise, ArrowUpRight, CaretDown, MagnifyingGlass, Scales } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { ErrorState } from '../components/ui/ErrorState.tsx';
@@ -8,7 +8,8 @@ import { extract } from '../engine/client.ts';
 import { todayIso } from '../engine/dates.ts';
 import { groupDecisions } from '../lib/decisions.ts';
 import { CommitmentsPanel } from './CommitmentsPanel.tsx';
-import { formatListDate, plural } from '../lib/format.ts';
+import { findDrift, type DriftPair, type DriftSide } from '../lib/drift.ts';
+import { formatDay, formatListDate, plural } from '../lib/format.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
 import { navigate } from '../lib/router.ts';
 import { highlight } from '../lib/search/index.ts';
@@ -24,6 +25,63 @@ function needsExtraction(n: Note): boolean {
 
 function noteHref(noteId: string, start: number): string {
   return '/app/notes/' + encodeURIComponent(noteId) + '?d=' + start;
+}
+
+function go(e: MouseEvent<HTMLAnchorElement>, href: string) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  navigate(href);
+}
+
+function DriftSideView({ label, side }: { label: string; side: DriftSide }) {
+  const href = noteHref(side.noteId, side.start);
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-lg bg-sunken p-3">
+      <span className="text-[12px] font-medium leading-4 text-muted">
+        {label} · {formatDay(side.date)} · {side.title || 'Untitled note'}
+      </span>
+      <span className="text-[14px] leading-5 text-ink">{side.text}</span>
+      <a
+        href={href}
+        onClick={(e) => go(e, href)}
+        className="inline-flex items-center gap-1 self-start text-[12px] leading-4 text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+      >
+        Jump to note <ArrowUpRight size={12} aria-hidden />
+      </a>
+    </div>
+  );
+}
+
+/** Drift badge (F-3): toggles an inline Then / Now comparison for each pair this decision is part of. */
+function DriftBadge({ pairs }: { pairs: readonly DriftPair[] }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div className="px-3 pb-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        className="press inline-flex items-center gap-1 rounded-lg bg-sunken px-2 py-1 text-[12px] leading-4 text-accent-text [@media(pointer:coarse)]:min-h-11"
+      >
+        <ArrowsClockwise size={12} weight="bold" aria-hidden />
+        Drift
+        <span className="sr-only">: this decision changed over time</span>
+        <CaretDown size={12} weight="bold" aria-hidden className={open ? 'rotate-180' : undefined} />
+      </button>
+      {open && (
+        <div id={panelId} className="mt-2 flex flex-col gap-2">
+          {pairs.map((p) => (
+            <div key={p.id} className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              <DriftSideView label="Then" side={p.then} />
+              <DriftSideView label="Now" side={p.now} />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function DecisionsSkeleton({ count }: { count: number }) {
@@ -101,6 +159,30 @@ export function DecisionsView() {
   }, [hasBacklog, failed, attempt]);
 
   const groups = useMemo(() => groupDecisions(notes, query), [notes, query]);
+  // Decision drift (F-3). Local calendar day, to match the note list (see 03.1-02).
+  const drift = useMemo(
+    () =>
+      findDrift(
+        notes
+          .filter((n) => n.extraction)
+          .map((n) => ({ noteId: n.id, title: n.title, date: todayIso(new Date(n.createdAt)), decisions: n.extraction!.decisions })),
+      ),
+    [notes],
+  );
+  const driftByDecision = useMemo(() => {
+    const out = new Map<string, DriftPair[]>();
+    const add = (side: DriftSide, p: DriftPair) => {
+      const k = `${side.noteId}:${side.start}`;
+      const list = out.get(k);
+      if (list) list.push(p);
+      else out.set(k, [p]);
+    };
+    for (const p of drift) {
+      add(p.then, p);
+      add(p.now, p);
+    }
+    return out;
+  }, [drift]);
   const total = useMemo(() => groups.reduce((n, g) => n + g.items.length, 0), [groups]);
   const terms = useMemo(() => new Set(tokenize(query).map((t) => t.term)), [query]);
   const anyDecisions = useMemo(() => notes.some((n) => (n.extraction?.decisions.length ?? 0) > 0), [notes]);
@@ -165,15 +247,12 @@ export function DecisionsView() {
             <ul className="flex flex-col">
               {g.items.map((d) => {
                 const href = noteHref(g.noteId, d.start);
+                const pairs = driftByDecision.get(`${g.noteId}:${d.start}`);
                 return (
                   <li key={`${d.start}:${d.end}`}>
                     <a
                       href={href}
-                      onClick={(e) => {
-                        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                        e.preventDefault();
-                        navigate(href);
-                      }}
+                      onClick={(e) => go(e, href)}
                       className="group flex flex-col gap-1 rounded-lg p-3 text-ink transition-colors duration-[120ms] hover:bg-sunken"
                     >
                       <span className="text-[14px] leading-5">
@@ -191,6 +270,7 @@ export function DecisionsView() {
                         Jump to note <ArrowUpRight size={12} aria-hidden />
                       </span>
                     </a>
+                    {pairs && <DriftBadge pairs={pairs} />}
                   </li>
                 );
               })}
@@ -225,6 +305,12 @@ export function DecisionsView() {
             </span>
           </div>
         </div>
+        {drift.length > 0 && !failed && (
+          <p className="flex items-center gap-2 text-[14px] leading-5 text-accent-text">
+            <ArrowsClockwise size={16} weight="bold" aria-hidden />
+            {drift.length === 1 ? '1 decision changed over time' : `${drift.length} decisions changed over time`}
+          </p>
+        )}
         <CommitmentsPanel />
         {content}
       </div>
