@@ -58,13 +58,19 @@ Plans:
 ### Phase 3: Landing Experience
 **Goal**: A visitor landing on the site immediately sees a smooth, emotional, professional product story and watches the real engine turn a transcript into tasks
 **Depends on**: Phase 1 (engine powers the demo); Phase 2 design system
-**Requirements**: UI-01, UI-02, UI-03, UI-05
+**Requirements**: UI-01, UI-02, UI-03, UI-05, SIG-01, SIG-02, BR-01
 **Success Criteria** (what must be TRUE):
   1. Hero shows a live WebGL gradient that reacts to the pointer, follows the light or dark theme, and becomes static under prefers-reduced-motion
   2. Demo types a transcript in, then types out the extracted tasks with owners and dates (typing effect, not static highlights)
   3. Scrolling plays a GSAP-pinned story showing capture, extract and board
   4. Animations hold 60 fps, light and dark themes pass WCAG AA contrast, and Lighthouse performance on the landing page is at least 90
-**Plans**: TBD
+**Note**: Per 03-CONTEXT (L-08, L-05) a canvas gradient replaces WebGL and motion/react sticky scroll replaces GSAP; both satisfy UI-01/UI-03 intent.
+**Plans**: 4 plans
+Plans:
+- [ ] 03-01-PLAN.md — Live capture incremental engine + commitment memory logic (node-tested)
+- [ ] 03-02-PLAN.md — Brand mark, favicon, glass nav, zoom intro, pointer gradient
+- [ ] 03-03-PLAN.md — Live capture in record dialog + commitment chips, board history, Commitments panel
+- [ ] 03-04-PLAN.md — MacBook scroll story, tutorial ad, signature features, try-it demo, perf/a11y pass
 **UI hint**: yes
 
 ### Phase 4: Cloud Teams & Deploy
