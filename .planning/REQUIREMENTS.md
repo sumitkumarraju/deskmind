@@ -35,8 +35,8 @@
 ### Interface
 
 - [x] **UI-01**: Landing hero has a live WebGL gradient background that reacts to the pointer, theme aware, static under reduced motion
-- [ ] **UI-02**: Landing demo types a transcript in, then types out the extracted tasks with owners and dates (typing effect, not static highlights)
-- [ ] **UI-03**: Landing has a GSAP-pinned scroll story showing capture, extract and board
+- [x] **UI-02**: Landing demo types a transcript in, then types out the extracted tasks with owners and dates (typing effect, not static highlights)
+- [x] **UI-03**: Landing has a GSAP-pinned scroll story showing capture, extract and board
 - [x] **UI-04**: UI uses Aceternity-derived components restyled to one design system; nothing reads as a stock template
 - [x] **SIG-01**: While recording, tasks and decisions appear live from on-device transcription (incremental engine with stable ids, final pass reconciles)
 - [x] **SIG-02**: Commitment memory links the same promise across meetings and flags repeated, slipped and done, shown in review, board and decisions view
@@ -93,8 +93,8 @@
 | WS-10 | Phase 2 | Complete |
 | WS-11 | Phase 4 | Pending |
 | UI-01 | Phase 3 | Complete |
-| UI-02 | Phase 3 | Pending |
-| UI-03 | Phase 3 | Pending |
+| UI-02 | Phase 3 | Complete |
+| UI-03 | Phase 3 | Complete |
 | UI-04 | Phase 2 | Complete |
 | UI-05 | Phase 3 | Complete |
 | SIG-01 | Phase 3 | Complete |

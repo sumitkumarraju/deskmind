@@ -70,7 +70,7 @@ Plans:
 - [x] 03-01-PLAN.md — Live capture incremental engine + commitment memory logic (node-tested)
 - [x] 03-02-PLAN.md — Brand mark, favicon, glass nav, zoom intro, pointer gradient
 - [x] 03-03-PLAN.md — Live capture in record dialog + commitment chips, board history, Commitments panel
-- [ ] 03-04-PLAN.md — MacBook scroll story, tutorial ad, signature features, try-it demo, perf/a11y pass
+- [x] 03-04-PLAN.md — MacBook scroll story, tutorial ad, signature features, try-it demo, perf/a11y pass
 **UI hint**: yes
 
 ### Phase 4: Cloud Teams & Deploy
