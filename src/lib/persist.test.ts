@@ -101,7 +101,7 @@ test('sanitizeState drops malformed records and coerces fields', () => {
   const p1 = s.tasks[1];
   assert.equal(p1.priority, 'medium');
   assert.equal(p1.due, null);
-  assert.equal(p1.position, 2);
+  assert.equal(p1.position, 3); // index 2 in the raw array + 1
 });
 
 test('sanitizeState returns null for non-objects', () => {
