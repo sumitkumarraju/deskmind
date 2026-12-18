@@ -11,7 +11,7 @@ import {
   WarningCircle,
   type Icon,
 } from '@phosphor-icons/react';
-import { Logo } from '../components/Logo.tsx';
+import { Logo, Mark } from '../components/Logo.tsx';
 import { Avatar } from '../components/TaskCard.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
@@ -85,9 +85,7 @@ function newNote() {
 function LogoMark() {
   return (
     <a href="/" aria-label="Deskmind home" className="grid size-11 place-items-center">
-      <span aria-hidden className="grid size-5 place-items-center rounded-[4px] bg-ink">
-        <span className="size-2 rounded-[4px] bg-accent" />
-      </span>
+      <Mark size={20} className="text-ink" />
     </a>
   );
 }
