@@ -1,0 +1,87 @@
+{"text":"Morning all, okay, quick round today because we've got the demo at eleven.","label":"info","speaker":"Priya","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Um, yesterday I finished the retry logic for the webhook consumer.","label":"info","speaker":"Priya","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Today I'm, uh, I'm going to wire it into the billing service and get a PR up today.","label":"action","speaker":"Priya","owner":"Priya","due":"today","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Uh, no blockers on my side.","label":"info","speaker":"Priya","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"So, um, I spent most of yesterday chasing that flaky checkout test.","label":"info","speaker":"Tomas","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Turns out it was a timezone thing in the fixture, not the code.","label":"info","speaker":"Tomas","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"I'll push the fix and add a regression test by tomorrow.","label":"action","speaker":"Tomas","owner":"Tomas","due":"by tomorrow","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Does anyone know if staging got reset last night?","label":"question","speaker":"Tomas","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Yeah, it was reset around ten, Kenji did it.","label":"info","speaker":"Aisha","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Kenji, can you post in the channel next time you reset it so we're not surprised?","label":"action","speaker":"Aisha","owner":"Kenji","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Yep, will do.","label":"action","speaker":"Kenji","owner":"Kenji","prev":"Kenji, can you post in the channel next time you reset it so we're not surprised?","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"I'm still on the onboarding email redesign, it's maybe sixty percent there.","label":"info","speaker":"Aisha","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Should have the first version ready for review Friday.","label":"action","speaker":"Aisha","owner":"Aisha","due":"Friday","source":"hand:standups:s01","group":"hand:standups:s01"}
+{"text":"Okay, data team, quick one.","label":"info","speaker":"Wei","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"The nightly export ran clean for the third day in a row.","label":"info","speaker":"Wei","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"Did the row counts match the warehouse this time?","label":"question","speaker":"Dmitri","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"Yeah, they matched to within two rows, which is the late-arriving events.","label":"info","speaker":"Wei","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"I'll write up the late-arrival thing in the runbook this Thursday.","label":"action","speaker":"Dmitri","owner":"Dmitri","due":"this Thursday","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"I'm blocked on the dashboard because the finance schema changed under me.","label":"info","speaker":"Hana","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"Who owns the finance schema now that Sanjay moved teams?","label":"question","speaker":"Hana","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"I think it's technically still Sanjay until the reorg is official.","label":"info","speaker":"Wei","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"Hana, just message him directly, he's usually quick.","label":"action","speaker":"Wei","owner":"Hana","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"Okay, I'll ping Sanjay today and update the ticket.","label":"action","speaker":"Hana","owner":"Hana","due":"today","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"Honestly the schema has changed like four times this quarter.","label":"info","speaker":"Dmitri","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"We could maybe add a contract test at some point, but, yeah, not this sprint.","label":"info","speaker":"Dmitri","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"Yeah, let's keep the contract tests out of this sprint.","label":"decision","speaker":"Wei","source":"hand:standups:s02","group":"hand:standups:s02"}
+{"text":"ios build green again","label":"info","speaker":"Kwame","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"crash rate down to 0.3% after the hotfix","label":"info","speaker":"Kwame","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"will tag 4.12 by EOD","label":"action","speaker":"Kwame","owner":"Kwame","due":"by EOD","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"is the android beta still going out monday?","label":"question","speaker":"Mei","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"Mei, I mean, it's in QA, so probably, but don't quote me.","label":"info","speaker":"Kwame","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"ok I'll move the store listing update to next Tuesday to be safe","label":"action","speaker":"Mei","owner":"Mei","due":"next Tuesday","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"I reviewed the deep link PR, left a few comments.","label":"info","speaker":"Lucía","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"José needs to address the null check before it merges.","label":"action","speaker":"Lucía","owner":"José","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"Fair, I missed that one.","label":"info","speaker":"José","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"On it.","label":"action","speaker":"José","owner":"José","prev":"José needs to address the null check before it merges.","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"Okay, decided, deep links ship behind the flag.","label":"decision","speaker":"Lucía","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"Are we still doing the release notes in Notion or did we move to the wiki?","label":"question","speaker":"Mei","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"Still Notion for now.","label":"info","speaker":"Kwame","source":"hand:standups:s03","group":"hand:standups:s03"}
+{"text":"So, um, I'm still kind of buried in the vendor contracts from last week.","label":"info","speaker":"Siobhan","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"The Hartwell one came back with redlines on liability, which, you know, was expected.","label":"info","speaker":"Siobhan","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"I'm going to get our comments back to their counsel by end of week.","label":"action","speaker":"Siobhan","owner":"Siobhan","due":"by end of week","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"Arjun, could you double check the payment terms section before I send it?","label":"action","speaker":"Siobhan","owner":"Arjun","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"Yeah, I can look at it tomorrow morning.","label":"action","speaker":"Arjun","owner":"Arjun","due":"tomorrow","prev":"Arjun, could you double check the payment terms section before I send it?","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"On my side, the expense tool migration is basically done.","label":"info","speaker":"Arjun","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"We moved about two hundred people over on Tuesday and only had three tickets.","label":"info","speaker":"Arjun","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"Um, three tickets total, or three that are still open?","label":"question","speaker":"Siobhan","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"Three total, all closed.","label":"info","speaker":"Arjun","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"Nice, that's way better than the last rollout.","label":"info","speaker":"Siobhan","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"I'll, uh, I'll send the leftover cleanup list to IT next week.","label":"action","speaker":"Arjun","owner":"Arjun","due":"next week","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"Nothing from me today, I was out yesterday.","label":"info","speaker":"Yuki","source":"hand:standups:s04","group":"hand:standups:s04"}
+{"text":"Queue's at forty-one, down from sixty on Monday.","label":"info","speaker":"Nadia","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Most of the new ones are password reset loops on Safari.","label":"info","speaker":"Nadia","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Is that the same bug engineering said was fixed?","label":"question","speaker":"Diego","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Looks like a different one, it only happens with private browsing.","label":"info","speaker":"Nadia","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Diego, can you file a ticket with repro steps today?","label":"action","speaker":"Nadia","owner":"Diego","due":"today","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Sure, I'll take it.","label":"action","speaker":"Diego","owner":"Diego","prev":"Diego, can you file a ticket with repro steps today?","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Can someone update the macro so agents stop telling people to clear cookies?","label":"action","speaker":"Nadia","owner":null,"source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Yeah, the macro is from like 2023, honestly.","label":"info","speaker":"Diego","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"I closed the backlog of refund requests yesterday, all twenty-two.","label":"info","speaker":"Leila","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Do we have the new refund threshold in writing anywhere?","label":"question","speaker":"Leila","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Not yet, finance said it's coming.","label":"info","speaker":"Nadia","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"Um, I'll chase finance for it again Monday.","label":"action","speaker":"Nadia","owner":"Nadia","due":"Monday","source":"hand:standups:s05","group":"hand:standups:s05"}
+{"text":"I've got the new settings page mocks in Figma, they're rough.","label":"info","speaker":"Camille","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"Let me clean up the spacing before anyone reviews them.","label":"action","speaker":"Camille","owner":"Camille","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"Are we using the new icon set or the old one?","label":"question","speaker":"Matteo","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"We're going with the new set, the old one is being retired.","label":"decision","speaker":"Camille","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"Okay cool, I mean that changes like half my screens.","label":"info","speaker":"Matteo","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"I'll probably need some help if we want it all swapped before the demo.","label":"info","speaker":"Matteo","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"Bea can pair with you on the icon swap this afternoon.","label":"action","speaker":"Camille","owner":"Bea","due":"this afternoon","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"I've got a call at one but I'm free after that.","label":"info","speaker":"Bea","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"Also, the usability sessions from last week are all transcribed now.","label":"info","speaker":"Bea","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"So, um, anything surprising in them?","label":"question","speaker":"Camille","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"Mostly people couldn't find the export button, which, yeah, we kind of knew.","label":"info","speaker":"Bea","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"I'll put the highlights in a deck for the Jan 12 review.","label":"action","speaker":"Bea","owner":"Bea","due":"Jan 12","source":"hand:standups:s06","group":"hand:standups:s06"}
+{"text":"Status update for the payments squad.","label":"info","speaker":"Jonas","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"The Stripe webhook migration is complete in staging.","label":"info","speaker":"Jonas","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"Production cutover is scheduled but not yet confirmed with ops.","label":"info","speaker":"Jonas","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"Femi, please confirm the cutover window with ops by Monday.","label":"action","speaker":"Jonas","owner":"Femi","due":"by Monday","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"Do they want it on a weekend or is a weekday evening okay?","label":"question","speaker":"Femi","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"Last time they preferred a Tuesday evening.","label":"info","speaker":"Jonas","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"Okay, uh, I'll propose Tuesday evening and see what they say.","label":"action","speaker":"Femi","owner":"Femi","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"I was mostly in interviews yesterday, so not much progress.","label":"info","speaker":"Ewa","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"The invoice PDF bug is still open, I couldn't reproduce it locally.","label":"info","speaker":"Ewa","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"Can someone with prod access grab me a failing invoice ID?","label":"action","speaker":"Ewa","owner":null,"source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"Is it only the EU invoices?","label":"question","speaker":"Jonas","source":"hand:standups:s07","group":"hand:standups:s07"}
+{"text":"As far as I can tell, yeah, only euro amounts.","label":"info","speaker":"Ewa","source":"hand:standups:s07","group":"hand:standups:s07"}

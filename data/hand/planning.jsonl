@@ -1,0 +1,85 @@
+{"text":"Okay so this sprint we have about thirty-two points of capacity with Grace out.","label":"info","speaker":"Rahul","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"What are we pulling in from the top of the backlog?","label":"question","speaker":"Rahul","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"The SSO bug and the audit log export are both pretty well specced.","label":"info","speaker":"Grace","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Let's take both, SSO first.","label":"decision","speaker":"Rahul","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Omar, you take the audit log export, you wrote the original.","label":"action","speaker":"Rahul","owner":"Omar","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Fine by me, I'll grab it.","label":"action","speaker":"Omar","owner":"Omar","prev":"Omar, you take the audit log export, you wrote the original.","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Though I should say the original was, um, not my finest work.","label":"info","speaker":"Omar","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Do we need design for the export or is it just a CSV?","label":"question","speaker":"Tariq","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Just a CSV for now.","label":"info","speaker":"Rahul","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Then I'll write the acceptance criteria by Wednesday so QA isn't guessing.","label":"action","speaker":"Tariq","owner":"Tariq","due":"by Wednesday","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"We could think about PDF export later if customers ask.","label":"info","speaker":"Grace","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Agreed, no PDF this sprint.","label":"decision","speaker":"Rahul","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"Dark mode goes back to the icebox.","label":"decision","speaker":"Rahul","source":"hand:planning:p01","group":"hand:planning:p01"}
+{"text":"The goal for Q2 is getting churn under three percent.","label":"info","speaker":"Amara","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"Right now we're sitting at about four point one.","label":"info","speaker":"Amara","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"How much of that is the annual renewals versus monthly?","label":"question","speaker":"Sanjay","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"Monthly is most of it, the annuals are actually pretty sticky.","label":"info","speaker":"Amara","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"Sanjay, can you break the churn number down by plan by end of month?","label":"action","speaker":"Amara","owner":"Sanjay","due":"by end of month","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"Yeah, yeah, the data's there, it's just messy.","label":"info","speaker":"Sanjay","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"I'll clean up the cohort query first and then do the breakdown.","label":"action","speaker":"Sanjay","owner":"Sanjay","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"We're not adding new pricing tiers this quarter, that's final.","label":"decision","speaker":"Amara","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"I think, I mean, the win-back emails were doing okay before we paused them.","label":"info","speaker":"Noor","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"Why did we pause them in the first place?","label":"question","speaker":"Amara","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"Legal wanted the unsubscribe flow fixed, which it is now.","label":"info","speaker":"Noor","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"So I'll restart the win-back campaign in Q2 and report numbers monthly.","label":"action","speaker":"Noor","owner":"Noor","due":"in Q2","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"Okay, approved, restart it.","label":"decision","speaker":"Amara","source":"hand:planning:p02","group":"hand:planning:p02"}
+{"text":"So the offsite is the second week of March, we've got the date locked.","label":"info","speaker":"Ingrid","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Lisbon or Porto, any strong opinions?","label":"question","speaker":"Ingrid","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Um, Porto was cheaper last I checked, like by a third.","label":"info","speaker":"Femi","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Lisbon has way more direct flights for the US folks though.","label":"info","speaker":"Kwame","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Okay, we'll stick with Lisbon, flights matter more.","label":"decision","speaker":"Ingrid","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Femi, could you get three venue quotes by next week?","label":"action","speaker":"Ingrid","owner":"Femi","due":"by next week","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Leave it with me.","label":"action","speaker":"Femi","owner":"Femi","prev":"Femi, could you get three venue quotes by next week?","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Kwame will handle the agenda, with input from each team lead.","label":"action","speaker":"Ingrid","owner":"Kwame","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Uh, how long do we want each session to be?","label":"question","speaker":"Kwame","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Last year the ninety-minute blocks dragged a bit.","label":"info","speaker":"Ingrid","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"Final call: sixty minute sessions, with long breaks.","label":"decision","speaker":"Ingrid","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"We need to send the save-the-date by the 5th.","label":"action","speaker":"Ingrid","owner":null,"due":"by the 5th","source":"hand:planning:p03","group":"hand:planning:p03"}
+{"text":"The launch is on track for 2027-01-15, assuming the security review passes.","label":"info","speaker":"Hana","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Has the security review actually been scheduled?","label":"question","speaker":"Hana","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Yeah, not yet, their calendar is packed until after the holidays.","label":"info","speaker":"Arjun","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Arjun, please get it on their calendar tomorrow, even if it's a tentative slot.","label":"action","speaker":"Hana","owner":"Arjun","due":"tomorrow","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Mei is writing the launch blog post and will have a draft by Friday.","label":"action","speaker":"Hana","owner":"Mei","due":"by Friday","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"I have an outline, I just need the final screenshots.","label":"info","speaker":"Mei","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Camille, can you send me the final screenshots once the copy is locked?","label":"action","speaker":"Mei","owner":"Camille","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Copy should lock Thursday, assuming no more legal changes.","label":"info","speaker":"Camille","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"If the review slips, we'd probably have to push the whole thing a week.","label":"info","speaker":"Hana","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Should we tell sales about the date yet or wait?","label":"question","speaker":"Mei","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Let's wait until the review is booked.","label":"decision","speaker":"Hana","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"Action: Hana to confirm the go/no-go with leadership by 2027-01-15.","label":"action","speaker":"Hana","owner":"Hana","due":"by 2027-01-15","source":"hand:planning:p04","group":"hand:planning:p04"}
+{"text":"So I've been thinking about the roadmap and, honestly, we have too many bets.","label":"info","speaker":"Diego","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"We've got search, the mobile rewrite, integrations, and the admin console all in flight.","label":"info","speaker":"Diego","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"Which of these would we drop if we had to drop one?","label":"question","speaker":"Diego","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"The mobile rewrite, probably, the current app is fine for most people.","label":"info","speaker":"Leila","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"I'd push back a bit, the app reviews are getting worse every month.","label":"info","speaker":"Matteo","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"Yeah, fair, but worse reviews isn't the same as losing customers.","label":"info","speaker":"Diego","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"Okay, we'll pause the mobile rewrite until the admin console ships.","label":"decision","speaker":"Diego","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"Matteo, can you write up what we'd need to restart it, say end of quarter?","label":"action","speaker":"Diego","owner":"Matteo","due":"end of quarter","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"Sure, happy to.","label":"action","speaker":"Matteo","owner":"Matteo","prev":"Matteo, can you write up what we'd need to restart it, say end of quarter?","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"I'll let the mobile team know today, before it leaks.","label":"action","speaker":"Diego","owner":"Diego","due":"today","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"Do we need to update the public roadmap page too?","label":"question","speaker":"Leila","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"It doesn't actually list mobile, so no.","label":"info","speaker":"Diego","source":"hand:planning:p05","group":"hand:planning:p05"}
+{"text":"Q1 content calendar is half empty","label":"info","speaker":"Rosa","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"who wants the customer story with Northwind?","label":"question","speaker":"Rosa","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"I'll do it, I know their team.","label":"action","speaker":"Liz","owner":"Liz","prev":"who wants the customer story with Northwind?","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"great, Liz send me an outline in 3 days","label":"action","speaker":"Rosa","owner":"Liz","due":"in 3 days","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"TODO: book a photographer for the Northwind visit","label":"action","speaker":"Rosa","owner":null,"source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"the webinar last month got 340 signups, best one yet","label":"info","speaker":"Ben","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"mostly from the LinkedIn ads, the newsletter barely moved it","label":"info","speaker":"Ben","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"ok we keep the LinkedIn budget as is for Q1","label":"decision","speaker":"Rosa","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"are we doing a webinar in February at all?","label":"question","speaker":"Ben","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"maybe, depends on the product launch timing","label":"info","speaker":"Rosa","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"I'll draft two webinar topics and share them on 1/12","label":"action","speaker":"Ben","owner":"Ben","due":"on 1/12","source":"hand:planning:p06","group":"hand:planning:p06"}
+{"text":"Alright, budget planning for next year, I'll try to keep this under thirty minutes.","label":"info","speaker":"Olu","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"Headcount is flat, so any new spend has to come from tooling or travel.","label":"info","speaker":"Olu","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"Is the observability contract up for renewal this year?","label":"question","speaker":"Fatima","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"It renews in April, and they've already hinted at a fifteen percent increase.","label":"info","speaker":"Olu","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"Fatima, can you get a quote from at least one alternative within a week?","label":"action","speaker":"Olu","owner":"Fatima","due":"within a week","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"I already talked to two vendors informally last year.","label":"info","speaker":"Fatima","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"One of them was half the price but, uh, missing tracing.","label":"info","speaker":"Fatima","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"We use tracing every single day, so that's probably a dealbreaker.","label":"info","speaker":"Sven","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"Okay, tracing is a hard requirement for whatever we pick.","label":"decision","speaker":"Olu","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"Sven, please list the dashboards we'd have to rebuild if we switched.","label":"action","speaker":"Olu","owner":"Sven","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"Do you want effort estimates too, or just the list?","label":"question","speaker":"Sven","source":"hand:planning:p07","group":"hand:planning:p07"}
+{"text":"A rough T-shirt size is fine.","label":"info","speaker":"Olu","source":"hand:planning:p07","group":"hand:planning:p07"}

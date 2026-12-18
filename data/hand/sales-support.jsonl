@@ -1,0 +1,81 @@
+{"text":"So the Globex deal is stuck in procurement again.","label":"info","speaker":"Marco","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"What's the holdup this time?","label":"question","speaker":"Liz","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"They want net ninety payment terms and we only do net thirty.","label":"info","speaker":"Marco","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"We gave Initech net sixty last year, for what it's worth.","label":"info","speaker":"Liz","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"We can do net sixty, not ninety, that's the ceiling.","label":"decision","speaker":"Olu","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"Marco, send Globex the revised terms today.","label":"action","speaker":"Olu","owner":"Marco","due":"today","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"Okay, I'll send them over and copy legal.","label":"action","speaker":"Marco","owner":"Marco","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"Do we need finance approval for net sixty?","label":"question","speaker":"Liz","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"I already cleared it with finance on Monday.","label":"info","speaker":"Olu","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"Honestly I think they'll take it, they're just testing us.","label":"info","speaker":"Marco","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"Liz, can you update the forecast in Salesforce once we hear back, or Friday at the latest?","label":"action","speaker":"Olu","owner":"Liz","due":"Friday","source":"hand:sales-support:ss01","group":"hand:sales-support:ss01"}
+{"text":"Northwind escalated this morning, their exports have been failing since Tuesday.","label":"info","speaker":"Nadia","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"They have a board meeting Thursday and need the numbers.","label":"info","speaker":"Nadia","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"Is it all exports or just the scheduled ones?","label":"question","speaker":"Kenji","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"Just the scheduled ones, manual exports work fine.","label":"info","speaker":"Nadia","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"I'll pull the job logs and have an answer for you in two hours.","label":"action","speaker":"Kenji","owner":"Kenji","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"In the meantime I'll send them manual exports so they're not stuck.","label":"action","speaker":"Nadia","owner":"Nadia","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"Could be the timeout change we rolled out last week.","label":"info","speaker":"Kenji","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"Rahul, please call their admin and walk them through the workaround tonight.","label":"action","speaker":"Nadia","owner":"Rahul","due":"tonight","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"Do they know about the workaround already or is it news to them?","label":"question","speaker":"Rahul","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"Um, it's news, I only found it an hour ago.","label":"info","speaker":"Nadia","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"Got it, calling them after this.","label":"action","speaker":"Rahul","owner":"Rahul","prev":"Rahul, please call their admin and walk them through the workaround tonight.","source":"hand:sales-support:ss02","group":"hand:sales-support:ss02"}
+{"text":"triage time, 14 new since yesterday","label":"info","speaker":"Diego","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"9 are the same SSO login loop","label":"info","speaker":"Diego","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"@Ahmed can you take the SSO ones and merge them into one ticket","label":"action","speaker":"Diego","owner":"Ahmed","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"yep taking them now","label":"action","speaker":"Ahmed","owner":"Ahmed","prev":"@Ahmed can you take the SSO ones and merge them into one ticket","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"did engineering confirm it's the IdP side?","label":"question","speaker":"Leila","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"not yet, they think it's Okta's clock skew thing again","label":"info","speaker":"Diego","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"we had exactly this in March and it was Okta","label":"info","speaker":"Leila","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"let me dig up the March ticket and link it","label":"action","speaker":"Leila","owner":"Leila","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"the other five are random, two feature requests, three how-tos","label":"info","speaker":"Diego","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"feature requests go to the product board, not the queue, from now on","label":"decision","speaker":"Diego","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"I'll answer the how-tos EOD","label":"action","speaker":"Diego","owner":"Diego","due":"EOD","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"should I reply to the customers now or wait for the fix?","label":"question","speaker":"Ahmed","source":"hand:sales-support:ss03","group":"hand:sales-support:ss03"}
+{"text":"Thanks for making time, I know it's a busy week for you.","label":"info","speaker":"Liz","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Could you tell me a bit about how your team handles meeting notes today?","label":"question","speaker":"Liz","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Honestly it's chaos, everyone writes their own and nothing gets followed up.","label":"info","speaker":"Jonas","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"We tried a couple of AI tools but security shut them down.","label":"info","speaker":"Jonas","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Was that a blanket policy or about specific vendors?","label":"question","speaker":"Liz","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Blanket, nothing with meeting audio can leave our network.","label":"info","speaker":"Jonas","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"That's actually the exact case we built for.","label":"info","speaker":"Liz","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"I'll send you our security overview and a trial link tomorrow.","label":"action","speaker":"Liz","owner":"Liz","due":"tomorrow","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Jonas, could you loop in someone from your security team for the next call?","label":"action","speaker":"Liz","owner":"Jonas","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Sure, I'll bring Petra next Tuesday.","label":"action","speaker":"Jonas","owner":"Jonas","due":"next Tuesday","prev":"Jonas, could you loop in someone from your security team for the next call?","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Is there a minimum seat count for the team plan?","label":"question","speaker":"Jonas","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Uh, five seats, and there's no annual commitment.","label":"info","speaker":"Liz","source":"hand:sales-support:ss04","group":"hand:sales-support:ss04"}
+{"text":"Three renewals coming up this month: Initech, Hooli and Vandelay.","label":"info","speaker":"Amara","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"Initech is fine, they already signed.","label":"info","speaker":"Amara","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"Hooli wants a discount because they lost half their team.","label":"info","speaker":"Amara","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"How many seats are they actually using now?","label":"question","speaker":"Femi","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"Um, twenty-two out of fifty.","label":"info","speaker":"Amara","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"Let's offer them a downgrade to twenty-five seats instead of a discount.","label":"decision","speaker":"Femi","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"Amara, can you put that proposal together by Thursday?","label":"action","speaker":"Femi","owner":"Amara","due":"by Thursday","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"Vandelay hasn't responded to any of my emails since November.","label":"info","speaker":"Amara","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"I'll try their CFO directly, I met her at the conference.","label":"action","speaker":"Femi","owner":"Femi","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"If they don't renew we'd lose about forty thousand in ARR.","label":"info","speaker":"Femi","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"Should we flag that in the forecast now or wait?","label":"question","speaker":"Amara","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"Flag it now, better to be conservative.","label":"decision","speaker":"Femi","source":"hand:sales-support:ss05","group":"hand:sales-support:ss05"}
+{"text":"The Pied Piper onboarding call went well yesterday.","label":"info","speaker":"Mei","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"They imported about three thousand tasks from their old tool without issues.","label":"info","speaker":"Mei","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"Their admin, Gavin, was a bit confused by the permissions model.","label":"info","speaker":"Mei","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"I'll record a short walkthrough video on permissions for them this week.","label":"action","speaker":"Mei","owner":"Mei","due":"this week","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"Do we have a help article on permissions or is that a gap?","label":"question","speaker":"Arjun","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"We have one but it's out of date since the roles change.","label":"info","speaker":"Mei","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"Okay, I'll rewrite the permissions article, target 12 Jan.","label":"action","speaker":"Arjun","owner":"Arjun","due":"12 Jan","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"We should also add a permissions step to the onboarding checklist.","label":"action","speaker":"Mei","owner":null,"source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"Uh, who's their CSM after onboarding ends?","label":"question","speaker":"Arjun","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"It's Sven, he's taking over in January.","label":"info","speaker":"Mei","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"Sven, please join the next Pied Piper check-in so the handoff isn't abrupt.","label":"action","speaker":"Mei","owner":"Sven","source":"hand:sales-support:ss06","group":"hand:sales-support:ss06"}
+{"text":"Okay pipeline review, um, I'll go fast because we're over time already.","label":"info","speaker":"Olu","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"We're at sixty-two percent of the quarterly target with three weeks left.","label":"info","speaker":"Olu","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Most of the gap is the two enterprise deals that slipped into January.","label":"info","speaker":"Ben","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Is there anything we can actually pull in, or is that wishful thinking?","label":"question","speaker":"Olu","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Maybe the Soylent deal, they said they had budget left this year.","label":"info","speaker":"Ben","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Ben, call them tomorrow and ask straight out if they can sign before the 31st.","label":"action","speaker":"Olu","owner":"Ben","due":"tomorrow","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Okay, I'm on it.","label":"action","speaker":"Ben","owner":"Ben","prev":"Ben, call them tomorrow and ask straight out if they can sign before the 31st.","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Yeah, I'd be careful pushing them, they hate being rushed.","label":"info","speaker":"Liz","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Noted, I mean, it's a question, not a push.","label":"info","speaker":"Olu","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"We're not discounting to close this quarter, full stop.","label":"decision","speaker":"Olu","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Everyone please update your close dates in the CRM by Monday.","label":"action","speaker":"Olu","owner":null,"due":"by Monday","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}
+{"text":"Mine are already updated, for the record.","label":"info","speaker":"Ben","source":"hand:sales-support:ss07","group":"hand:sales-support:ss07"}

@@ -1,0 +1,81 @@
+{"text":"I went through the PR, overall it looks solid.","label":"info","speaker":"Tomas","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"The caching layer is a nice idea, but the invalidation is a bit scary.","label":"info","speaker":"Tomas","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"What happens if two writes land in the same millisecond?","label":"question","speaker":"Tomas","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"Um, then the second one wins, which I think is fine for this table.","label":"info","speaker":"Priya","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"Hmm, I'm not totally convinced, but it's probably fine.","label":"info","speaker":"Tomas","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"Could you add a test for the concurrent write case anyway?","label":"action","speaker":"Tomas","owner":"Priya","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"Yeah, fair, I'll add one.","label":"action","speaker":"Priya","owner":"Priya","prev":"Could you add a test for the concurrent write case anyway?","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"The naming in the config module is a little inconsistent too.","label":"info","speaker":"Tomas","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"You should always prefix the env vars with the service name, it saves pain later.","label":"info","speaker":"Tomas","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"Okay, I'll rename them tonight and re-request review.","label":"action","speaker":"Priya","owner":"Priya","due":"tonight","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"Do you want me to squash the commits before merge?","label":"question","speaker":"Priya","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"Doesn't matter, we squash on merge anyway.","label":"info","speaker":"Tomas","source":"hand:reviews:r01","group":"hand:reviews:r01"}
+{"text":"So this is the third iteration of the onboarding flow.","label":"info","speaker":"Chloé","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"We cut it from seven steps to four.","label":"info","speaker":"Chloé","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"I really like the progress bar, it makes it feel shorter.","label":"info","speaker":"Zoë","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"Why is the team invite step before the workspace name?","label":"question","speaker":"Zoë","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"Research said people want to know who's in it before they name it.","label":"info","speaker":"Chloé","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"That's surprising, but okay, I believe the research.","label":"info","speaker":"Will","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"The empty state on step three feels a bit lonely.","label":"info","speaker":"Will","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"Let me try an illustration there and bring it back next review.","label":"action","speaker":"Chloé","owner":"Chloé","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"Are we testing this with existing users or only new signups?","label":"question","speaker":"Zoë","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"Only new signups, existing users keep the old flow.","label":"decision","speaker":"Chloé","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"I'll set up the A/B flag so we can start this Thursday.","label":"action","speaker":"Zoë","owner":"Zoë","due":"this Thursday","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"Nice work overall, honestly.","label":"info","speaker":"Will","source":"hand:reviews:r02","group":"hand:reviews:r02"}
+{"text":"Alright, retro time, we'll start with what went well.","label":"info","speaker":"Alex","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"The release went out without a rollback for once.","label":"info","speaker":"Kenji","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"Pairing on the migration really helped, I learned a lot from Sven.","label":"info","speaker":"Aisha","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"Okay, what didn't go so well?","label":"info","speaker":"Alex","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"Standups ran way too long, like twenty-five minutes some days.","label":"info","speaker":"Kenji","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"And, um, we kept getting pulled into support stuff without warning.","label":"info","speaker":"Aisha","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"Should we try a hard fifteen minute cap on standup?","label":"question","speaker":"Alex","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"Yeah let's do the fifteen minute cap.","label":"decision","speaker":"Kenji","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"I'll set up a timer bot in the standup channel.","label":"action","speaker":"Alex","owner":"Alex","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"Aisha, can you talk to support about a rotation so it's not random interruptions?","label":"action","speaker":"Alex","owner":"Aisha","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"I mean, I can try, they're pretty stretched too.","label":"info","speaker":"Aisha","source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"Let's review whether the cap worked at the next retro.","label":"action","speaker":"Alex","owner":null,"source":"hand:reviews:r03","group":"hand:reviews:r03"}
+{"text":"Thanks for joining, this is our quarterly review with the Acme team.","label":"info","speaker":"Marco","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"Usage grew about eighteen percent quarter over quarter.","label":"info","speaker":"Marco","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"Is the team happy with the reporting module so far?","label":"question","speaker":"Marco","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"Yeah, mostly, but the finance folks still export everything to Excel.","label":"info","speaker":"Nadia","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"They say the charts don't match how they report internally.","label":"info","speaker":"Nadia","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"I'll set up a session with our product team by the 20th to go through their format.","label":"action","speaker":"Marco","owner":"Marco","due":"by the 20th","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"Is there any chance of a custom fiscal calendar?","label":"question","speaker":"Nadia","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"It's on the roadmap, I can't promise a date yet.","label":"info","speaker":"Marco","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"Rahul, please send Acme the roadmap one-pager after this call.","label":"action","speaker":"Marco","owner":"Rahul","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"Will do.","label":"action","speaker":"Rahul","owner":"Rahul","prev":"Rahul, please send Acme the roadmap one-pager after this call.","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"We're renewing for another year, by the way, procurement signed off.","label":"decision","speaker":"Nadia","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"That's great to hear, thank you.","label":"info","speaker":"Marco","source":"hand:reviews:r04","group":"hand:reviews:r04"}
+{"text":"Review of the data retention policy draft, version 3.","label":"info","speaker":"Ahmed","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Sections one through four are unchanged from the previous version.","label":"info","speaker":"Ahmed","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Section five still says ninety days, but legal agreed to sixty.","label":"info","speaker":"Ewa","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Update section five to sixty days.","label":"action","speaker":"Ahmed","owner":null,"source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Does sixty days apply to backups or only primary storage?","label":"question","speaker":"Ewa","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Uh, primary storage only, backups are covered in section seven.","label":"info","speaker":"Ahmed","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Then we should add a cross reference in section seven, otherwise people will read it wrong.","label":"action","speaker":"Ewa","owner":null,"source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Agreed, the policy applies to all regions, no EU exception.","label":"decision","speaker":"Ahmed","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Who signs off on the final version?","label":"question","speaker":"Siobhan","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"The DPO and the CTO, in that order.","label":"info","speaker":"Ahmed","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Siobhan will route it to the DPO for signature before end of month.","label":"action","speaker":"Ahmed","owner":"Siobhan","due":"before end of month","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Fine, though the DPO is on leave for part of December.","label":"info","speaker":"Siobhan","source":"hand:reviews:r05","group":"hand:reviews:r05"}
+{"text":"Okay, demo time, give me a second to share my screen.","label":"info","speaker":"Grace","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"This is the new bulk edit view, you can select up to five hundred rows.","label":"info","speaker":"Grace","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"What happens if you select more than that?","label":"question","speaker":"Mike","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"It just disables the checkbox and shows a tooltip.","label":"info","speaker":"Grace","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"Yeah, that tooltip is going to generate support tickets, I promise you.","label":"info","speaker":"Mike","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"Fair, I'll reword it so it explains the limit.","label":"action","speaker":"Grace","owner":"Grace","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"The performance looks much better than the old version.","label":"info","speaker":"Yuki","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"Did you test it with the Globex account, they have like ninety thousand rows?","label":"question","speaker":"Yuki","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"Um, not yet, that's a good call.","label":"info","speaker":"Grace","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"Yuki, could you get me a copy of the Globex dataset tomorrow?","label":"action","speaker":"Grace","owner":"Yuki","due":"tomorrow","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"Okay, I'm happy with it, ship it behind the beta flag.","label":"decision","speaker":"Mike","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"Nice job, Grace.","label":"info","speaker":"Mike","source":"hand:reviews:r06","group":"hand:reviews:r06"}
+{"text":"so um what went well, I guess the new deploy pipeline","label":"info","speaker":"Sanjay","source":"hand:reviews:r07","group":"hand:reviews:r07"}
+{"text":"yeah deploys went from like twenty minutes to six","label":"info","speaker":"Leila","source":"hand:reviews:r07","group":"hand:reviews:r07"}
+{"text":"what didn't go well is we shipped the pricing page with the wrong currency","label":"info","speaker":"Sanjay","source":"hand:reviews:r07","group":"hand:reviews:r07"}
+{"text":"how did that get past review?","label":"question","speaker":"Leila","source":"hand:reviews:r07","group":"hand:reviews:r07"}
+{"text":"nobody checked the EU locale, we only looked at USD","label":"info","speaker":"Sanjay","source":"hand:reviews:r07","group":"hand:reviews:r07"}
+{"text":"I'll add the EU locale to the visual regression suite","label":"action","speaker":"Leila","owner":"Leila","source":"hand:reviews:r07","group":"hand:reviews:r07"}
+{"text":"and let's add a pricing checklist to the release template","label":"action","speaker":"Sanjay","owner":null,"source":"hand:reviews:r07","group":"hand:reviews:r07"}
+{"text":"we'll keep the six minute pipeline, no more manual approval step","label":"decision","speaker":"Sanjay","source":"hand:reviews:r07","group":"hand:reviews:r07"}
+{"text":"uh honestly I think the manual step was catching nothing anyway","label":"info","speaker":"Leila","source":"hand:reviews:r07","group":"hand:reviews:r07"}
