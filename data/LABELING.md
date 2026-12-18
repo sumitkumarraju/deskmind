@@ -148,7 +148,7 @@ One `data/eval/<id>.gold.json` per eval transcript:
 - `format` is one of: `vtt | srt | vtt-like | timestamp-name | name-timestamp | zoom-live | meet | name-colon | plain` (same union as `TranscriptFormat` in src/engine/types.ts).
 - `owner` is a roster entry exactly, or null. `due` is `YYYY-MM-DD` or null; `duePhrase` is null iff `due` is null, and when non-null it appears (case-insensitive) inside `text`.
 - `alsoAt` is optional; omit when the action is not repeated.
-- Gold `title` is built only from the words of `text` itself: strip owner prefix, modal, filler ("I think", "maybe", "so", "okay", "um", "yeah"), the due phrase and trailing punctuation, capitalize, imperative verb first (D-08). Never paraphrase from other turns.
+- Gold `title` is built only from the words of `text` itself: strip owner prefix, modal, filler ("I think", "maybe", "so", "okay", "um", "yeah"), the due phrase, a trailing comma clause that only explains why (", it is blocking two customers", ", because legal asked", ", so that support can reply") and trailing punctuation, capitalize, imperative verb first (D-08). Never paraphrase from other turns.
 - Every `text` and `alsoAt` entry occurs exactly once in the transcript, and no two spans in one file overlap.
 - `scripts/gold.test.ts` enforces all of the above.
 
