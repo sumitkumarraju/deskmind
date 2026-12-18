@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { CalendarBlank, Check, Warning } from '@phosphor-icons/react';
+import { CalendarBlank, Check, ClockCounterClockwise, Warning } from '@phosphor-icons/react';
 import { Checkbox } from '../components/ui/Checkbox.tsx';
 import { Combobox } from '../components/ui/Combobox.tsx';
 import { Segmented } from '../components/ui/Segmented.tsx';
@@ -7,7 +7,8 @@ import { Spotlight } from '../components/ui/Spotlight.tsx';
 import { TypeText, type TypeBatch } from '../components/ui/TypeText.tsx';
 import type { Priority } from '../engine/types.ts';
 import { cn } from '../lib/cn.ts';
-import { formatDue } from '../lib/format.ts';
+import type { PriorMentions } from '../lib/commitments.ts';
+import { formatDue, formatListDate } from '../lib/format.ts';
 import { LOW_CONFIDENCE, type ReviewItem } from '../lib/review.ts';
 
 export type ReviewPatch = Partial<Pick<ReviewItem, 'title' | 'owner' | 'due' | 'priority' | 'include'>>;
@@ -28,11 +29,28 @@ type Props = {
   batch: TypeBatch;
   today: string;
   onChange(patch: ReviewPatch): void;
+  /** Commitment memory (S-04): earlier mentions of this promise by the same owner. */
+  prior?: PriorMentions | null;
 };
 
+/** Chip copy for a repeated or slipped promise: short label plus the full sentence. */
+function priorChip(prior: PriorMentions): { label: string; sentence: string; warn: boolean } {
+  const first = formatListDate(prior.firstDate);
+  const times = prior.count === 1 ? 'once' : `${prior.count} times`;
+  if (prior.slipCount >= 2) {
+    return { label: `Slipped ${prior.slipCount} times`, sentence: `Promised before (${times}, first on ${first}) and slipped ${prior.slipCount} times.`, warn: true };
+  }
+  if (prior.slipCount === 1) {
+    return { label: 'Slipped once', sentence: `Promised before (${times}, first on ${first}) and slipped once.`, warn: true };
+  }
+  return { label: `Mentioned before · ${first}`, sentence: `Mentioned before in an earlier meeting (${times}, first on ${first}).`, warn: false };
+}
+
 /** One extracted task in the review step (D-04, D-05): editable before it is added to the board. */
-export function ReviewCard({ item, index, members, batch, today, onChange }: Props) {
+export function ReviewCard({ item, index, members, batch, today, onChange, prior }: Props) {
   const descId = useId();
+  const priorId = useId();
+  const chip = prior ? priorChip(prior) : null;
   // Typing state lives in the batch (rAF loop, no React state per frame); re-render once this item finishes.
   const [, setDoneTick] = useState(0);
   const typing = batch.active && !batch.isDone(index);
@@ -76,7 +94,7 @@ export function ReviewCard({ item, index, members, batch, today, onChange }: Pro
 
   return (
     <Spotlight
-      aria-describedby={low ? descId : undefined}
+      aria-describedby={[low ? descId : '', chip ? priorId : ''].filter(Boolean).join(' ') || undefined}
       className={cn(
         'rounded-xl border bg-surface p-3 shadow-card transition-opacity duration-150',
         low ? 'border-dashed border-line-strong' : 'border-line',
@@ -138,11 +156,30 @@ export function ReviewCard({ item, index, members, batch, today, onChange }: Pro
               />
             )}
             {titleError && <p className="px-2 pt-1 text-[12px] leading-4 text-danger">A task needs a title.</p>}
-            {low && (
-              <p className="flex items-center gap-1 px-2 pt-1 text-[12px] font-medium leading-4 text-ink">
-                <Warning size={14} aria-hidden className="text-accent-text" />
-                Check this
-              </p>
+            {(low || chip) && (
+              <div className="flex flex-wrap items-center gap-2 px-2 pt-1">
+                {low && (
+                  <p className="flex items-center gap-1 text-[12px] font-medium leading-4 text-ink">
+                    <Warning size={14} aria-hidden className="text-accent-text" />
+                    Check this
+                  </p>
+                )}
+                {chip && (
+                  <span
+                    title={chip.sentence}
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[12px] font-medium leading-4',
+                      chip.warn ? 'bg-accent-soft text-accent-text' : 'bg-sunken text-muted',
+                    )}
+                  >
+                    <ClockCounterClockwise size={12} weight="bold" aria-hidden />
+                    <span aria-hidden>{chip.label}</span>
+                    <span id={priorId} className="sr-only">
+                      {chip.sentence}
+                    </span>
+                  </span>
+                )}
+              </div>
             )}
             {item.onBoard && (
               <p className="flex items-center gap-1 px-2 pt-1 text-[12px] leading-4 text-muted">

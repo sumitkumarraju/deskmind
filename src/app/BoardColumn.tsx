@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
-import type { KeyboardEvent, PointerEvent, Ref } from 'react';
+import { useMemo, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
 import { TaskCard } from '../components/TaskCard.tsx';
 import { Spotlight } from '../components/ui/Spotlight.tsx';
 import { cn } from '../lib/cn.ts';
 import { COL_LABEL, type Col } from '../lib/board.ts';
-import type { Task } from '../lib/store.ts';
+import { buildThreads } from '../lib/commitments.ts';
+import { historyLabel, type TaskHistory } from '../lib/format.ts';
+import { useWorkspace, type Task } from '../lib/store.ts';
 
 const EMPTY_COPY: Record<Col, string> = {
   todo: 'Nothing to do. Add tasks from a note.',
@@ -47,6 +49,17 @@ export function BoardColumn(p: Props) {
   const keyboardLift = liftedId !== null;
   const count = p.filtered ? `${ids.length} of ${p.total}` : `${ids.length}`;
   const headingId = `board-col-${col}`;
+
+  // Commitment memory (S-04): tasks that belong to a thread show a small history indicator.
+  const { tasks, notes } = useWorkspace();
+  const history = useMemo(() => {
+    const out = new Map<string, TaskHistory>();
+    for (const th of buildThreads(tasks, notes, p.today)) {
+      const h: TaskHistory = { mentions: th.mentions.length, slipCount: th.slipCount, status: th.status };
+      for (const id of th.taskIds) out.set(id, h);
+    }
+    return out;
+  }, [tasks, notes, p.today]);
 
   // The placeholder index counts cards other than the dragged one.
   const rows: Array<{ kind: 'card'; id: string } | { kind: 'placeholder' }> = [];
@@ -103,6 +116,7 @@ export function BoardColumn(p: Props) {
             if (!task) return null;
             const lifted = liftedId === id;
             const instant = instantId === id;
+            const hist = history.get(id);
             return (
               <motion.li
                 key={id}
@@ -119,7 +133,7 @@ export function BoardColumn(p: Props) {
                   tabIndex={0}
                   aria-roledescription="Draggable task"
                   aria-describedby="board-instructions"
-                  aria-label={task.title}
+                  aria-label={hist ? `${task.title}. ${historyLabel(hist)}` : task.title}
                   data-task-id={id}
                   disabled={keyboardLift || draggingId !== null}
                   onKeyDown={(e) => p.onCardKeyDown(e, id)}
@@ -132,7 +146,7 @@ export function BoardColumn(p: Props) {
                     lifted && 'scale-[1.02] shadow-popover outline-2 outline-offset-2 outline-[var(--focus)] [outline-style:solid]',
                   )}
                 >
-                  <TaskCard title={task.title} assignee={task.assignee} due={task.due} priority={task.priority} today={p.today} status={task.status} />
+                  <TaskCard title={task.title} assignee={task.assignee} due={task.due} priority={task.priority} today={p.today} status={task.status} history={hist} />
                 </Spotlight>
               </motion.li>
             );

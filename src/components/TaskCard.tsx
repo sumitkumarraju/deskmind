@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { CalendarBlank, Flag } from '@phosphor-icons/react';
+import { CalendarBlank, ClockCounterClockwise, Flag } from '@phosphor-icons/react';
 import type { Priority } from '../engine/types.ts';
 import type { Status } from '../lib/store.ts';
-import { formatDue as formatRelativeDue, isOverdue } from '../lib/format.ts';
+import { formatDue as formatRelativeDue, historyLabel, isOverdue, type TaskHistory } from '../lib/format.ts';
 
 function formatDue(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
@@ -42,9 +42,11 @@ type Props = {
   status?: Status;
   /** Replaces the plain title text (e.g. a typed-in title); `title` stays the source of truth. */
   titleNode?: ReactNode;
+  /** Commitment memory (S-04): set when the task belongs to a cross-meeting thread. */
+  history?: TaskHistory;
 };
 
-export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status, titleNode }: Props) {
+export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status, titleNode, history }: Props) {
   const done = status === 'done';
   const dim = muted || done;
   const overdue = today !== undefined && isOverdue(due, today, done);
@@ -72,6 +74,17 @@ export function TaskCard({ title, assignee, due, priority, muted, confidence, to
           <span className="font-mono text-[12px] tabular-nums text-muted">
             <span className="sr-only">Model confidence </span>
             {Math.round(confidence * 100)}%
+          </span>
+        )}
+        {history && (
+          <span
+            role="img"
+            aria-label={historyLabel(history)}
+            title={historyLabel(history)}
+            className={`flex shrink-0 items-center gap-1 font-mono tabular-nums ${history.slipCount > 0 ? 'text-accent-text' : 'text-muted'}`}
+          >
+            <ClockCounterClockwise size={12} weight="bold" aria-hidden />
+            <span aria-hidden>x{history.mentions}</span>
           </span>
         )}
         {priority === 'high' && (

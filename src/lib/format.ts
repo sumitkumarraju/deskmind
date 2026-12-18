@@ -64,3 +64,11 @@ export function formatDuration(sec: number): string {
   const r = s % 60;
   return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
 }
+
+/** Board card history indicator data for a task inside a commitment thread (S-04). */
+export type TaskHistory = { mentions: number; slipCount: number; status: 'open' | 'done' };
+
+/** Accessible sentence for a task's commitment history. */
+export function historyLabel(h: TaskHistory): string {
+  return `Promised in ${h.mentions} meetings, slipped ${h.slipCount} ${h.slipCount === 1 ? 'time' : 'times'}`;
+}

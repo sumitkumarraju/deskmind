@@ -9,7 +9,8 @@ import type { MeetingResult } from '../engine/types.ts';
 import { cn } from '../lib/cn.ts';
 import { plural, resultsHeader } from '../lib/format.ts';
 import { buildReviewItems, selectedForAdd, taskKey, type ReviewItem } from '../lib/review.ts';
-import { addTasks, getState, type Note, type Task } from '../lib/store.ts';
+import { priorMentions } from '../lib/commitments.ts';
+import { addTasks, getState, useWorkspace, type Note, type Task } from '../lib/store.ts';
 import { hasRevealed } from '../lib/typing.ts';
 import { ReviewCard, type ReviewPatch } from './ReviewCard.tsx';
 
@@ -55,6 +56,12 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
   const view = useMemo(
     () => items.map((i) => (i.onBoard || !boardKeys.has(taskKey(note.id, i.title)) ? i : { ...i, onBoard: true, include: false })),
     [items, boardKeys, note.id],
+  );
+  // Commitment memory (S-04): has this owner promised something similar in an earlier meeting?
+  const { notes } = useWorkspace();
+  const prior = useMemo(
+    () => items.map((i) => priorMentions(tasks, notes, { owner: i.owner, title: i.title, noteId: note.id })),
+    [items, tasks, notes, note.id],
   );
   const selected = selectedForAdd(view, note.id, tasks);
   const addable = view.filter((i) => !i.onBoard);
@@ -160,7 +167,7 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
                 animate={{ opacity: 1, transform: 'translateY(0px)' }}
                 transition={{ duration: 0.2, ease: EASE_OUT, delay: Math.min(i, 12) * 0.06 }}
               >
-                <ReviewCard item={item} index={i} members={members} batch={batch} today={today} onChange={(p) => patch(i, p)} />
+                <ReviewCard item={item} index={i} members={members} batch={batch} today={today} prior={prior[i]} onChange={(p) => patch(i, p)} />
               </motion.li>
             ))}
           </ul>
