@@ -1,20 +1,12 @@
 import { motion } from 'motion/react';
-import {
-  ArrowRight,
-  ChatCircleText,
-  CloudCheck,
-  Desktop,
-  Kanban,
-  MagnifyingGlass,
-  Microphone,
-  WifiSlash,
-} from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
 import { Logo } from '../components/Logo.tsx';
-import { TaskCard } from '../components/TaskCard.tsx';
 import { Glass } from './Glass.tsx';
 import { Intro } from './Intro.tsx';
 import { MacbookScroll } from './MacbookScroll.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
+import { Signature } from './Signature.tsx';
+import { TutorialAd } from './TutorialAd.tsx';
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -72,105 +64,18 @@ function Statement() {
   );
 }
 
-function Features() {
+function Watch() {
   return (
-    <section id="features" className="mx-auto max-w-7xl px-4 py-24 md:px-8">
-      <motion.h2 {...reveal} className="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">
-        A full team workspace, with the AI kept local.
+    <section id="watch" aria-labelledby="watch-title" className="mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32">
+      <motion.p {...reveal} className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted">
+        Product tour
+      </motion.p>
+      <motion.h2 {...reveal} id="watch-title" className="mt-3 text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">
+        Watch it in 30 seconds.
       </motion.h2>
-      <div className="mt-14 grid grid-cols-1 gap-3 md:grid-cols-6 md:auto-rows-[minmax(220px,auto)]">
-        <motion.article {...reveal} className="flex flex-col overflow-hidden rounded-3xl bg-accent-soft p-6 md:col-span-4 md:row-span-2 md:p-8">
-          <Kanban size={22} weight="duotone" className="text-accent" aria-hidden />
-          <h3 className="mt-4 text-2xl font-semibold tracking-tight">Live team board</h3>
-          <p className="mt-2 max-w-[40ch] text-[15px] leading-relaxed text-muted">Tasks land with owners and dates already filled in. Teammates see moves the moment they happen.</p>
-          <div className="mt-8 grid flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="flex flex-col gap-2">
-              <TaskCard title="Draft welcome email sequence" assignee="Amara" due="2026-12-24" priority="medium" />
-              <TaskCard title="Book offsite venue" assignee="Marco" due={null} priority="low" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <TaskCard title="Fix CSV import crash" assignee="Tomas" due={null} priority="high" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <TaskCard title="Send pricing deck to Acorn" assignee="Priya" due={null} priority="medium" muted />
-            </div>
-          </div>
-        </motion.article>
-
-        <motion.article {...reveal} className="rounded-3xl border border-line bg-surface p-6 md:col-span-2">
-          <MagnifyingGlass size={22} weight="duotone" className="text-accent" aria-hidden />
-          <h3 className="mt-4 text-xl font-semibold tracking-tight">Search by meaning</h3>
-          <p className="mt-2 text-[14px] leading-relaxed text-muted">Ask for “what did we promise Acorn” and find the note, even without those words.</p>
-        </motion.article>
-
-        <motion.article {...reveal} className="relative overflow-hidden rounded-3xl bg-ink p-6 text-bg md:col-span-2">
-          <Microphone size={22} weight="duotone" className="text-accent" aria-hidden />
-          <h3 className="mt-4 text-xl font-semibold tracking-tight">Transcribe on device</h3>
-          <p className="mt-2 text-[14px] leading-relaxed opacity-70">Record the meeting. Whisper turns it into text inside the browser.</p>
-          <div aria-hidden className="mt-6 flex h-8 items-end gap-1">
-            {[0.4, 0.8, 0.55, 1, 0.7, 0.35, 0.9, 0.6, 0.45, 0.85, 0.5, 0.75].map((h, i) => (
-              <span
-                key={i}
-                className="w-1.5 origin-bottom rounded-full bg-accent motion-safe:animate-[pulse-bar_1.2s_ease-in-out_infinite]"
-                style={{ height: `${h * 100}%`, animationDelay: `${i * 90}ms` }}
-              />
-            ))}
-          </div>
-        </motion.article>
-
-        <motion.article
-          {...reveal}
-          className="rounded-3xl border border-line p-6 md:col-span-3"
-          style={{ backgroundImage: 'radial-gradient(var(--line) 1px, transparent 1px)', backgroundSize: '16px 16px' }}
-        >
-          <ChatCircleText size={22} weight="duotone" className="text-accent" aria-hidden />
-          <h3 className="mt-4 text-xl font-semibold tracking-tight">Ask your workspace</h3>
-          <p className="mt-2 max-w-[42ch] text-[14px] leading-relaxed text-muted">A small language model answers questions across team notes and cites the source note.</p>
-        </motion.article>
-
-        <motion.article {...reveal} className="flex flex-col justify-between rounded-3xl bg-sunken p-6 md:col-span-3">
-          <WifiSlash size={22} weight="duotone" className="text-accent" aria-hidden />
-          <div>
-            <h3 className="mt-4 text-xl font-semibold tracking-tight">Keeps working offline</h3>
-            <p className="mt-2 max-w-[42ch] text-[14px] leading-relaxed text-muted">Models are cached after the first load. Extraction works on a plane.</p>
-          </div>
-        </motion.article>
-      </div>
-    </section>
-  );
-}
-
-const STORED = ['Notes your team saves', 'Task titles, owners and dates', 'Team member names'];
-const LOCAL = ['Audio recordings', 'Everything the models read and write', 'Questions you ask the workspace'];
-
-function Privacy() {
-  return (
-    <section id="privacy" className="mx-auto max-w-7xl px-4 py-24 md:px-8">
-      <motion.h2 {...reveal} className="text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">
-        What leaves your device.
-      </motion.h2>
-      <div className="mt-12 grid gap-10 border-t border-line pt-10 md:grid-cols-2 md:gap-16">
-        <motion.div {...reveal}>
-          <h3 className="flex items-center gap-2 text-[15px] font-medium">
-            <CloudCheck size={18} weight="duotone" aria-hidden /> Stored in your team's AWS database
-          </h3>
-          <ul className="mt-5 flex flex-col gap-3 text-[17px] text-muted">
-            {STORED.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </motion.div>
-        <motion.div {...reveal}>
-          <h3 className="flex items-center gap-2 text-[15px] font-medium">
-            <Desktop size={18} weight="duotone" className="text-accent" aria-hidden /> Never leaves the browser
-          </h3>
-          <ul className="mt-5 flex flex-col gap-3 text-[17px] text-ink">
-            {LOCAL.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </motion.div>
-      </div>
+      <motion.div {...reveal} className="mt-10">
+        <TutorialAd />
+      </motion.div>
     </section>
   );
 }
@@ -198,8 +103,8 @@ export function Landing() {
         <Intro />
         <Statement />
         <MacbookScroll />
-        <Features />
-        <Privacy />
+        <Watch />
+        <Signature />
       </main>
       <Closing />
     </>
