@@ -131,6 +131,13 @@ test('stepsFor marks the failing step on errors', () => {
   assert.deepEqual(stepsFor(initialRecordState, SIZES), []);
 });
 
+test('stepsFor when done keeps every step checked while the dialog closes', () => {
+  assert.deepEqual(
+    stepsFor({ phase: 'done', noteId: 'n' }, SIZES).map((s) => s.state),
+    ['done', 'done', 'done'],
+  );
+});
+
 test('invalid transitions return the same state object', () => {
   const ready = initialRecordState;
   assert.equal(recordReducer(ready, { type: 'stop', durationSec: 5 }), ready);

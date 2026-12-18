@@ -101,6 +101,14 @@ export function stepsFor(s: RecordState, sizes: { totalMb: number }): RecordStep
     }
     return [];
   }
+  if (s.phase === 'done') {
+    // Shown for the 150 ms the dialog takes to close.
+    return [
+      { id: 'model', label: 'Speech model', state: 'done', detail: 'Ready' },
+      { id: 'transcribe', label: 'Transcribing', state: 'done' },
+      { id: 'create', label: 'Creating note', state: 'done' },
+    ];
+  }
   if (s.phase !== 'transcribing') return [];
 
   let model: RecordStep;
