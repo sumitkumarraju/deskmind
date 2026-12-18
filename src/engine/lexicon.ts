@@ -88,3 +88,16 @@ export const SPEAKER_DENY: ReadonlySet<string> = new Set([
   'q', 'a', 're', 'fyi', 'next steps', 'update', 'summary', 'owner', 'due', 'http', 'https', 'attendees', 'title',
   'date', 'time', 'subject', 'topic',
 ]);
+
+// Past-tense evidence: a sentence that reports finished work is info, not an action.
+export const PAST_MARKERS: readonly string[] = [
+  'yesterday', 'last', 'ago', 'already', 'earlier', 'was', 'were', 'did', 'had', "didn't", "wasn't", "weren't",
+];
+
+export const IRREGULAR_PAST: readonly string[] = [
+  'sent', 'wrote', 'took', 'made', 'went', 'met', 'ran', 'built', 'bought', 'gave', 'told', 'said', 'got',
+  'found', 'spoke', 'began', 'chose', 'drew', 'fell', 'felt', 'kept', 'left', 'lost', 'paid', 'saw', 'sold',
+  'spent', 'stood', 'thought', 'won', 'brought', 'caught', 'taught', 'heard', 'held', 'led', 'meant', 'knew',
+  'grew', 'threw', 'flew', 'drove', 'rode', 'broke', 'woke', 'forgot', 'understood', 'became', 'came', 'did',
+  'had', 'was', 'were', 'shipped', 'merged', 'fixed', 'done', 'gone', 'written', 'taken', 'given', 'seen',
+];

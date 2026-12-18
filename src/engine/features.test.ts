@@ -119,4 +119,8 @@ test('featurize bounds and scaling', () => {
   for (const v of big.val) assert.ok(Math.abs(Math.abs(v) - 1 / Math.sqrt(n)) < 1e-6);
 });
 
-const SNAPSHOT: number[] = [];
+// Recorded with FEATURE_VERSION 1. Update only together with a FEATURE_VERSION bump.
+const SNAPSHOT: number[] = [
+  671, 19930, 38791, 47946, 51223, 67812, 73492, 96646, 111138, 118147, 126245, 127620, 143690, 195613, 197148,
+  197910, 207712, 235393, 239327, 248451,
+];
