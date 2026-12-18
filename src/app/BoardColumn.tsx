@@ -5,7 +5,7 @@ import { Spotlight } from '../components/ui/Spotlight.tsx';
 import { cn } from '../lib/cn.ts';
 import { COL_LABEL, type Col } from '../lib/board.ts';
 import { buildThreads } from '../lib/commitments.ts';
-import { historyLabel, type TaskHistory } from '../lib/format.ts';
+import { historyLabel, isOverdue, type TaskHistory } from '../lib/format.ts';
 import { useWorkspace, type Task } from '../lib/store.ts';
 
 const EMPTY_COPY: Record<Col, string> = {
@@ -42,6 +42,8 @@ type Props = {
   listRef: Ref<HTMLUListElement>;
   placeholderAt: number | null;
   placeholderHeight: number;
+  /** Task ids on the critical path while the board toggle is on (SIG-04), else null. */
+  criticalIds: ReadonlySet<string> | null;
 };
 
 export function BoardColumn(p: Props) {
@@ -60,6 +62,18 @@ export function BoardColumn(p: Props) {
     }
     return out;
   }, [tasks, notes, p.today]);
+
+  // Blocker chains (SIG-04): resolve against all tasks, so blockers hidden by the filter still show.
+  const allById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+  function blockersOf(task: Task) {
+    const out: { title: string; overdue: boolean }[] = [];
+    for (const bid of task.blockedBy) {
+      const b = allById.get(bid);
+      if (!b || b.status === 'done' || bid === task.id) continue;
+      out.push({ title: b.title, overdue: isOverdue(b.due, p.today, false) });
+    }
+    return out;
+  }
 
   // The placeholder index counts cards other than the dragged one.
   const rows: Array<{ kind: 'card'; id: string } | { kind: 'placeholder' }> = [];
@@ -117,6 +131,18 @@ export function BoardColumn(p: Props) {
             const lifted = liftedId === id;
             const instant = instantId === id;
             const hist = history.get(id);
+            const blockers = blockersOf(task);
+            const locked = task.status === 'todo' && blockers.length > 0;
+            const critical = p.criticalIds?.has(id) ?? false;
+            const label = [
+              task.title,
+              hist && historyLabel(hist),
+              blockers.length > 0 && `Blocked by ${blockers.map((b) => b.title).join(', ')}`,
+              blockers.some((b) => b.overdue) && 'Blocker overdue',
+              critical && 'On the critical path',
+            ]
+              .filter(Boolean)
+              .join('. ');
             return (
               <motion.li
                 key={id}
@@ -133,7 +159,7 @@ export function BoardColumn(p: Props) {
                   tabIndex={0}
                   aria-roledescription="Draggable task"
                   aria-describedby="board-instructions"
-                  aria-label={hist ? `${task.title}. ${historyLabel(hist)}` : task.title}
+                  aria-label={label}
                   data-task-id={id}
                   disabled={keyboardLift || draggingId !== null}
                   onKeyDown={(e) => p.onCardKeyDown(e, id)}
@@ -146,7 +172,7 @@ export function BoardColumn(p: Props) {
                     lifted && 'scale-[1.02] shadow-popover outline-2 outline-offset-2 outline-[var(--focus)] [outline-style:solid]',
                   )}
                 >
-                  <TaskCard title={task.title} assignee={task.assignee} due={task.due} priority={task.priority} today={p.today} status={task.status} history={hist} />
+                  <TaskCard title={task.title} assignee={task.assignee} due={task.due} priority={task.priority} today={p.today} status={task.status} history={hist} blockers={blockers} locked={locked} critical={critical} />
                 </Spotlight>
               </motion.li>
             );

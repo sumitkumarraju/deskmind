@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CalendarBlank, ClockCounterClockwise, Flag } from '@phosphor-icons/react';
+import { CalendarBlank, ClockCounterClockwise, Flag, LinkSimple, Lock, WarningCircle } from '@phosphor-icons/react';
 import type { Priority } from '../engine/types.ts';
 import type { Status } from '../lib/store.ts';
 import { formatDue as formatRelativeDue, historyLabel, isOverdue, type TaskHistory } from '../lib/format.ts';
@@ -44,15 +44,51 @@ type Props = {
   titleNode?: ReactNode;
   /** Commitment memory (S-04): set when the task belongs to a cross-meeting thread. */
   history?: TaskHistory;
+  /** Open tasks this one waits on (SIG-04); the chip row only renders when non-empty. */
+  blockers?: readonly { title: string; overdue: boolean }[];
+  /** In To do with an unfinished blocker: reduced emphasis plus a lock. Drag and keyboard moves still work. */
+  locked?: boolean;
+  /** Highlighted by the board's Critical path toggle. */
+  critical?: boolean;
 };
 
-export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status, titleNode, history }: Props) {
+function clip(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}\u2026` : text;
+}
+
+export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status, titleNode, history, blockers, locked, critical }: Props) {
   const done = status === 'done';
   const dim = muted || done;
   const overdue = today !== undefined && isOverdue(due, today, done);
+  const blockerOverdue = blockers?.some((b) => b.overdue) ?? false;
   return (
-    <div className="rounded-xl border border-line bg-surface p-3 shadow-card">
-      <p className={`text-[14px] leading-5 ${dim ? 'text-muted line-through decoration-line' : 'text-ink'}`}>{titleNode ?? title}</p>
+    <div className={`rounded-xl border border-line bg-surface p-3 shadow-card ${critical ? 'ring-2 ring-accent' : ''}`}>
+      {critical && <span className="sr-only">On the critical path. </span>}
+      <p className={`text-[14px] leading-5 ${dim ? 'text-muted line-through decoration-line' : locked ? 'text-muted' : 'text-ink'}`}>
+        {locked && (
+          <>
+            <Lock size={12} weight="bold" aria-hidden className="mr-1 inline-block align-[-1px]" />
+            <span className="sr-only">Blocked, waiting on another task. </span>
+          </>
+        )}
+        {titleNode ?? title}
+      </p>
+      {blockers && blockers.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] leading-4 text-muted">
+          <span title={blockers.map((b) => b.title).join('\n')} className="flex min-w-0 items-center gap-1 rounded-lg bg-sunken px-2 py-1">
+            <LinkSimple size={12} weight="bold" aria-hidden className="shrink-0" />
+            <span className="truncate">Blocked by {clip(blockers[0].title, 32)}</span>
+            {blockers.length > 1 && <span className="shrink-0 font-mono tabular-nums"> +{blockers.length - 1}</span>}
+          </span>
+          {blockerOverdue && (
+            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-sunken px-2 py-1 text-danger">
+              <WarningCircle size={12} weight="bold" aria-hidden />
+              <span className="sr-only">Warning: </span>
+              Blocker overdue
+            </span>
+          )}
+        </div>
+      )}
       <div className="mt-3 flex items-center gap-2 text-[12px] leading-4 text-muted">
         {assignee ? (
           <span className="flex min-w-0 items-center gap-2">

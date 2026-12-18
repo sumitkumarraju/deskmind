@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Kanban, UsersThree } from '@phosphor-icons/react';
+import { Kanban, Path, UsersThree } from '@phosphor-icons/react';
 import { AssigneeFilter } from './AssigneeFilter.tsx';
 import { BoardColumn } from './BoardColumn.tsx';
 import { TaskDrawer } from './TaskDrawer.tsx';
@@ -25,6 +25,7 @@ import {
   type Columns,
   type Loc,
 } from '../lib/board.ts';
+import { criticalPath } from '../lib/dependencies.ts';
 import { modLabel } from '../lib/platform.ts';
 import { navigate, useRoute } from '../lib/router.ts';
 import { deleteTask, getState, reorderColumn, restoreDeleted, useWorkspace } from '../lib/store.ts';
@@ -69,6 +70,7 @@ export function BoardView() {
   const [selected, setSelected] = useState<Set<string>>(readFilter);
   const [lift, setLift] = useState<Lift | null>(null);
   const [mobileCol, setMobileCol] = useState<Col>('todo');
+  const [showCritical, setShowCritical] = useState(false);
 
   const cards = useRef(new Map<string, HTMLElement>());
   const sections = useRef<Record<Col, HTMLElement | null>>({ todo: null, doing: null, done: null });
@@ -85,6 +87,9 @@ export function BoardView() {
   const visibleIds = useMemo(() => new Set(visibleTasks.map((t) => t.id)), [visibleTasks]);
   const cols = useMemo(() => toColumns(visibleTasks), [visibleTasks]);
   const shown = lift ? lift.preview : cols;
+  // SIG-04: longest open blocker chain, computed only while the toggle is on (T-03.1-10).
+  const pathIds = useMemo(() => (showCritical ? criticalPath(tasks) : []), [showCritical, tasks]);
+  const criticalIds = useMemo(() => (showCritical ? new Set(pathIds) : null), [showCritical, pathIds]);
   const openTaskObj = taskId ? (tasksById.get(taskId) ?? null) : null;
   const opener = useRef<string | null>(null);
 
@@ -315,7 +320,24 @@ export function BoardView() {
       <h1 tabIndex={-1} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink outline-none md:sr-only">
         Board
       </h1>
-      {tasks.length > 0 && <AssigneeFilter members={members} tasks={tasks} selected={selected} onChange={updateFilter} />}
+      {tasks.length > 0 && (
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <AssigneeFilter members={members} tasks={tasks} selected={selected} onChange={updateFilter} />
+          <div className="flex shrink-0 items-center gap-3">
+            {showCritical && pathIds.length === 0 && <span className="text-[12px] leading-4 text-muted">No blocked tasks yet.</span>}
+            <Button
+              variant={showCritical ? 'ink' : 'secondary'}
+              size="sm"
+              aria-pressed={showCritical}
+              onClick={() => setShowCritical((v) => !v)}
+              icon={<Path size={16} weight="bold" aria-hidden />}
+              className="[@media(pointer:coarse)]:h-11"
+            >
+              Critical path
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
   const drawer = <TaskDrawer task={openTaskObj} members={members} notes={notes} onClose={() => navigate('/app/board')} />;
@@ -408,6 +430,7 @@ export function BoardView() {
             }}
             placeholderAt={placeholderFor(col)}
             placeholderHeight={drag?.height ?? 0}
+            criticalIds={criticalIds}
           />
         ))}
       </div>
