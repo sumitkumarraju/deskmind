@@ -1,0 +1,46 @@
+{
+  "id": "04-zoom-live-captions",
+  "file": "04-zoom-live-captions.txt",
+  "format": "zoom-live",
+  "asr": true,
+  "meetingDate": "2026-12-31",
+  "locale": "en-US",
+  "roster": ["Hannah Brooks", "Diego Alvarez", "Mei Lin", "Tom O'Neill"],
+  "actions": [
+    { "text": "diego can you add an alert for queue depth before end of month",
+      "title": "Add an alert for queue depth",
+      "owner": "Diego Alvarez", "due": "2026-12-31", "duePhrase": "before end of month",
+      "alsoAt": ["ill do it this afternoon"] },
+    { "text": "tom can you write up the paging timeline tomorrow while its still fresh",
+      "title": "Write up the paging timeline while its still fresh",
+      "owner": "Tom O'Neill", "due": "2027-01-01", "duePhrase": "tomorrow" },
+    { "text": "ill remove the hotfix bypass from the deploy pipeline next week",
+      "title": "Remove the hotfix bypass from the deploy pipeline",
+      "owner": "Mei Lin", "due": "2027-01-04", "duePhrase": "next week" },
+    { "text": "i can run the refund script against that list in a couple of days once finance signs off",
+      "title": "Run the refund script against that list once finance signs off",
+      "owner": "Tom O'Neill", "due": "2027-01-02", "duePhrase": "in a couple of days" },
+    { "text": "ill write the postmortem",
+      "title": "Write the postmortem",
+      "owner": "Mei Lin", "due": null, "duePhrase": null },
+    { "text": "hannah will review it",
+      "title": "Review it",
+      "owner": "Hannah Brooks", "due": null, "duePhrase": null },
+    { "text": "diego can you clear the status page today",
+      "title": "Clear the status page",
+      "owner": "Diego Alvarez", "due": "2026-12-31", "duePhrase": "today" },
+    { "text": "lets get the load test environment fixed next week too",
+      "title": "Get the load test environment fixed",
+      "owner": null, "due": "2027-01-04", "duePhrase": "next week" }
+  ],
+  "decisions": [
+    { "text": "going forward we roll back first and debug second" },
+    { "text": "lets make config changes go through the same review as code from now on" }
+  ],
+  "questions": [
+    { "text": "did anyone page the database team during the incident" },
+    { "text": "should we have rolled back faster" },
+    { "text": "what about the customers who got double charged" },
+    { "text": "is the load test environment still broken" }
+  ]
+}

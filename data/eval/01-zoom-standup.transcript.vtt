@@ -1,0 +1,165 @@
+WEBVTT
+
+1
+00:00:02.450 --> 00:00:05.713
+Priya Patel: Morning everyone. Can you all hear me okay?
+
+2
+00:00:06.613 --> 00:00:10.096
+Tomas Silva: Yep, loud and clear. Marco's still joining, I think.
+
+3
+00:00:10.896 --> 00:00:16.481
+Marco Rossi: Here, here, sorry. My laptop decided this was a great moment to install updates.
+
+4
+00:00:16.781 --> 00:00:21.426
+Priya Patel: Classic. Okay, let's just go round quickly. Tomas, you want to start?
+
+5
+00:00:21.926 --> 00:00:28.893
+Tomas Silva: Sure. So we shipped the CSV fix on Monday and nobody's complained yet, which is a nice change.
+
+6
+00:00:29.493 --> 00:00:36.680
+Tomas Silva: The thing I'm stuck on is the Android crash on the upload screen. It only happens on older Samsungs.
+
+7
+00:00:37.180 --> 00:00:40.883
+Amara Okafor: Oh, that sounds like the one Halvorsen keeps emailing about.
+
+8
+00:00:41.583 --> 00:00:46.448
+Tomas Silva: Same one, yeah. I'll pull the device logs from the test lab tomorrow.
+
+9
+00:00:46.848 --> 00:00:48.648
+Priya Patel: Great. Marco?
+
+10
+00:00:49.448 --> 00:00:56.415
+Marco Rossi: Um, so the onboarding emails are basically done. I just need someone to sign off on the copy.
+
+11
+00:00:57.015 --> 00:01:01.439
+Priya Patel: Amara, could you review the onboarding copy before end of week?
+
+12
+00:01:02.039 --> 00:01:03.689
+Amara Okafor: Yeah, happy to.
+
+13
+00:01:04.389 --> 00:01:11.356
+Priya Patel: Okay, from me. I sent the deck to Acorn yesterday and they want a version with annual pricing.
+
+14
+00:01:11.956 --> 00:01:16.380
+Priya Patel: So I'll send the revised pricing deck to Acorn by Friday.
+
+15
+00:01:16.980 --> 00:01:22.785
+Marco Rossi: Do they want the annual discount shown as a percentage or as a flat number?
+
+16
+00:01:23.685 --> 00:01:30.652
+Priya Patel: Hmm. Percentage, I think. Actually yeah, let's just keep it as a percentage, that's what the website shows.
+
+17
+00:01:31.252 --> 00:01:34.735
+1: Sorry, there's a lot of echo on someone's line.
+
+18
+00:01:35.535 --> 00:01:39.239
+Tomas Silva: That's probably me, I'm on the train wifi. One sec.
+
+19
+00:01:39.939 --> 00:01:45.524
+Amara Okafor: For the release, are we still doing Thursday or does the crash block it?
+
+20
+00:01:45.824 --> 00:01:51.409
+Priya Patel: Good question. I really don't want to ship with a known crash on upload.
+
+21
+00:01:51.709 --> 00:01:57.515
+Marco Rossi: I mean, we could gate the upload screen behind the old flow for Samsung devices.
+
+22
+00:01:58.415 --> 00:02:01.678
+Tomas Silva: That's more work than just fixing it, honestly.
+
+23
+00:02:02.578 --> 00:02:07.443
+Priya Patel: Okay, then decision: we hold the release until the Android crash is fixed.
+
+24
+00:02:07.843 --> 00:02:09.643
+Tomas Silva: Makes sense.
+
+25
+00:02:10.443 --> 00:02:15.087
+Marco Rossi: I'll write the release notes now so they're ready whenever we unblock.
+
+26
+00:02:15.587 --> 00:02:22.554
+Priya Patel: Good. So Tomas will fix the upload crash and Marco will update the status page once it's out.
+
+27
+00:02:23.154 --> 00:02:26.196
+Amara Okafor: Who's talking to Halvorsen about the delay?
+
+28
+00:02:26.496 --> 00:02:30.200
+Priya Patel: Amara, can you give Halvorsen a heads-up by email today?
+
+29
+00:02:30.900 --> 00:02:32.550
+Amara Okafor: Yep, no problem.
+
+30
+00:02:33.250 --> 00:02:39.056
+Marco Rossi: One more thing. The analytics dashboard is showing double counts for signups since last week.
+
+31
+00:02:39.956 --> 00:02:44.380
+Priya Patel: Hmm, that lines up with when marketing changed the tag manager.
+
+32
+00:02:44.980 --> 00:02:47.302
+Tomas Silva: Not me this time, for once.
+
+33
+00:02:47.702 --> 00:02:51.406
+Marco Rossi: I'll dig through the tag manager history before standup tomorrow.
+
+34
+00:02:52.106 --> 00:02:57.911
+Amara Okafor: Honestly they should loop us in before touching tracking. It's the second time this quarter.
+
+35
+00:02:58.811 --> 00:03:00.811
+Priya Patel: Fair. Okay, wrapping up.
+
+36
+00:03:01.411 --> 00:03:05.115
+Tomas Silva: So Priya, you're on the pricing deck for Friday, right?
+
+37
+00:03:05.815 --> 00:03:07.465
+Priya Patel: Yep, that's me.
+
+38
+00:03:08.165 --> 00:03:13.030
+Marco Rossi: And should we skip standup on the 24th, or is anyone actually working?
+
+39
+00:03:13.430 --> 00:03:17.854
+Priya Patel: Let's skip it. No standup on the 24th, enjoy the break.
+
+40
+00:03:18.454 --> 00:03:23.098
+Tomas Silva: Amazing. Oh, and I'll book the test lab Samsung for Thursday morning.
+
+41
+00:03:23.598 --> 00:03:25.920
+Priya Patel: Great, thanks all. See you tomorrow.

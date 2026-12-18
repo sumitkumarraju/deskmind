@@ -1,0 +1,143 @@
+1
+00:00:01,000 --> 00:00:06,585
+Lena Fischer: Okay, I think we're recording. This is the design review for the reports redesign.
+
+2
+00:00:06,885 --> 00:00:11,750
+Omar Haddad: Hi all. Sorry, I've got a cold, so I'll be on mute mostly.
+
+3
+00:00:12,150 --> 00:00:15,633
+Grace Kim: Feel better. Lena, do you want to share first?
+
+4
+00:00:16,433 --> 00:00:23,841
+Lena Fischer: Yep. So this is the new reports landing page. The main change is the filter bar moved to the left.
+
+5
+00:00:24,241 --> 00:00:27,504
+Ravi Menon: I like it. It's much easier to scan.
+
+6
+00:00:28,404 --> 00:00:33,269
+[Grace Kim] The contrast on the secondary filters looks a bit low to me though.
+
+7
+00:00:33,669 --> 00:00:37,372
+Lena Fischer: Yeah, it's the grey we used on the old dashboard.
+
+8
+00:00:38,072 --> 00:00:40,072
+Ravi Menon: Does it pass AA?
+
+9
+00:00:40,672 --> 00:00:48,800
+Lena Fischer: I honestly don't know. @grace can you run the contrast checker on the filter states this Friday before you sign off?
+
+10
+00:00:49,100 --> 00:00:50,750
+[Grace Kim] Sure, it's quick.
+
+11
+00:00:51,450 --> 00:00:57,476
+Omar Haddad: The empty states are the weak spot. The icons look like they were drawn in 2015.
+
+12
+00:00:58,276 --> 00:01:03,141
+Lena Fischer: Ha. Fair. Right, so Omar's going to redo the empty-state icons by Friday.
+
+13
+00:01:03,541 --> 00:01:08,406
+Omar Haddad: Okay. I'll do them in the same line style as the nav icons.
+
+14
+00:01:08,806 --> 00:01:13,670
+Grace Kim: Should we drop the illustration on the no-results page? It's huge on mobile.
+
+15
+00:01:14,070 --> 00:01:17,333
+Lena Fischer: Yes, let's drop it. Text only for no-results.
+
+16
+00:01:18,233 --> 00:01:24,259
+Ravi Menon: Engineering-wise, the filter bar on the left means we need to rework the table width logic.
+
+17
+00:01:25,059 --> 00:01:28,102
+- I'll prototype the responsive table on Monday.
+
+18
+00:01:28,402 --> 00:01:33,046
+Lena Fischer: Great. And the export button stays top-right, like we said last time.
+
+19
+00:01:33,546 --> 00:01:35,196
+Grace Kim: Yes, matching settings.
+
+20
+00:01:35,896 --> 00:01:40,761
+- And keep the label next to it. Icon-only exports confused people in testing.
+
+21
+00:01:41,161 --> 00:01:43,111
+Lena Fischer: Agreed.
+
+22
+00:01:44,011 --> 00:01:46,113
+Ravi Menon: When's the handoff to engineering?
+
+23
+00:01:46,613 --> 00:01:52,419
+Omar Haddad: Lenna will send the redlines by Jan 8 so you have them after the break.
+
+24
+00:01:53,319 --> 00:01:55,319
+Lena Fischer: Yes, that's the plan.
+
+25
+00:01:55,919 --> 00:02:01,724
+Grace Kim: I'll write up the accessibility notes for the handoff doc by 8 January as well.
+
+26
+00:02:02,624 --> 00:02:08,430
+Ravi Menon: We could maybe try a darker palette someday. The dark mode folks would love it.
+
+27
+00:02:09,330 --> 00:02:11,652
+Lena Fischer: Ha, one thing at a time.
+
+28
+00:02:12,052 --> 00:02:15,535
+[Ravi Menon] Are we doing usability testing on this before launch?
+
+29
+00:02:16,335 --> 00:02:21,920
+Lena Fischer: Yes. Grace and Ravi will set up five sessions with pilot customers in January.
+
+30
+00:02:22,220 --> 00:02:28,026
+Lena Fischer: And so final call: the filter bar goes on the left and collapses on tablet.
+
+31
+00:02:28,926 --> 00:02:33,570
+Omar Haddad: Also, I'll ping the brand team about the new icon set licence.
+
+32
+00:02:34,070 --> 00:02:39,656
+Lena Fischer: Thanks. Ravi, could you check whether the chart library supports the new tooltip style?
+
+33
+00:02:39,956 --> 00:02:42,998
+Ravi Menon: I'm pretty sure it does, but yeah.
+
+34
+00:02:43,298 --> 00:02:47,722
+Lena Fischer: Okay, that's it. Ravi, you're doing the table prototype Monday, yes?
+
+35
+00:02:48,322 --> 00:02:49,972
+Ravi Menon: Yep, first thing.
+
+36
+00:02:50,672 --> 00:02:52,774
+Grace Kim: Have a good break, everyone!

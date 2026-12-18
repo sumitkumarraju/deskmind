@@ -1,0 +1,50 @@
+{
+  "id": "01-zoom-standup",
+  "file": "01-zoom-standup.transcript.vtt",
+  "format": "vtt",
+  "asr": false,
+  "meetingDate": "2026-12-16",
+  "locale": "en-US",
+  "roster": ["Priya Patel", "Tomas Silva", "Marco Rossi", "Amara Okafor"],
+  "actions": [
+    { "text": "I'll pull the device logs from the test lab tomorrow.",
+      "title": "Pull the device logs from the test lab",
+      "owner": "Tomas Silva", "due": "2026-12-17", "duePhrase": "tomorrow" },
+    { "text": "Amara, could you review the onboarding copy before end of week?",
+      "title": "Review the onboarding copy",
+      "owner": "Amara Okafor", "due": "2026-12-18", "duePhrase": "before end of week" },
+    { "text": "I'll send the revised pricing deck to Acorn by Friday.",
+      "title": "Send the revised pricing deck to Acorn",
+      "owner": "Priya Patel", "due": "2026-12-18", "duePhrase": "by Friday",
+      "alsoAt": ["So Priya, you're on the pricing deck for Friday, right?"] },
+    { "text": "I'll write the release notes now so they're ready whenever we unblock.",
+      "title": "Write the release notes now so they're ready whenever we unblock",
+      "owner": "Marco Rossi", "due": null, "duePhrase": null },
+    { "text": "Tomas will fix the upload crash",
+      "title": "Fix the upload crash",
+      "owner": "Tomas Silva", "due": null, "duePhrase": null },
+    { "text": "Marco will update the status page once it's out.",
+      "title": "Update the status page once it's out",
+      "owner": "Marco Rossi", "due": null, "duePhrase": null },
+    { "text": "Amara, can you give Halvorsen a heads-up by email today?",
+      "title": "Give Halvorsen a heads-up by email",
+      "owner": "Amara Okafor", "due": "2026-12-16", "duePhrase": "today" },
+    { "text": "I'll dig through the tag manager history before standup tomorrow.",
+      "title": "Dig through the tag manager history before standup",
+      "owner": "Marco Rossi", "due": "2026-12-17", "duePhrase": "tomorrow" },
+    { "text": "I'll book the test lab Samsung for Thursday morning.",
+      "title": "Book the test lab Samsung",
+      "owner": "Tomas Silva", "due": "2026-12-17", "duePhrase": "for Thursday morning" }
+  ],
+  "decisions": [
+    { "text": "let's just keep it as a percentage, that's what the website shows." },
+    { "text": "we hold the release until the Android crash is fixed." },
+    { "text": "Let's skip it. No standup on the 24th, enjoy the break." }
+  ],
+  "questions": [
+    { "text": "Do they want the annual discount shown as a percentage or as a flat number?" },
+    { "text": "For the release, are we still doing Thursday or does the crash block it?" },
+    { "text": "Who's talking to Halvorsen about the delay?" },
+    { "text": "And should we skip standup on the 24th, or is anyone actually working?" }
+  ]
+}

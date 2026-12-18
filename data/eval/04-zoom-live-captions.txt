@@ -1,0 +1,113 @@
+[Hannah Brooks] 14:02:15
+okay i think everyone is here lets get started
+
+[Diego Alvarez] 14:02:21
+yep im here sorry about the late night everyone
+
+[Hannah Brooks] 14:02:28
+so this is the retro for the payments outage on monday night
+
+[Mei Lin] 14:02:40
+quick summary the worker queue backed up and checkout timed out for about forty minutes
+
+[Tom O'Neill] 14:02:55
+and we rolled back on tuesday once we figured out it was the config change
+
+[Hannah Brooks] 14:03:06
+right and mei already patched the config so were stable now
+
+[Diego Alvarez] 14:03:18
+the scary part is nobody got paged until a customer tweeted at us
+
+[Hannah Brooks] 14:03:27
+yeah that cant happen again
+
+[Hannah Brooks] 14:03:33
+diego can you add an alert for queue depth before end of month
+
+[Diego Alvarez] 14:03:41
+yeah thats easy ill do it this afternoon
+
+[Mei Lin] 14:03:50
+did anyone page the database team during the incident
+
+[Tom O'Neill] 14:03:58
+not until about twenty minutes in which was way too late
+
+[Hannah Brooks] 14:04:07
+tom can you write up the paging timeline tomorrow while its still fresh
+
+[Tom O'Neill] 14:04:16
+sure no problem
+
+[Diego Alvarez] 14:04:22
+should we have rolled back faster
+
+[Mei Lin] 14:04:31
+honestly yes we spent twenty minutes debugging in prod before anyone even suggested it
+
+[Hannah Brooks] 14:04:44
+okay so going forward we roll back first and debug second
+
+[Tom O'Neill] 14:04:52
+agreed that should be the default
+
+[Mei Lin] 14:05:01
+the config change also skipped review because somebody flagged it as a hotfix
+
+[Hannah Brooks] 14:05:12
+lets make config changes go through the same review as code from now on
+
+[Diego Alvarez] 14:05:20
+fine by me i never liked the hotfix flag anyway
+
+[Mei Lin] 14:05:28
+ill remove the hotfix bypass from the deploy pipeline next week
+
+[Hannah Brooks] 14:05:37
+great what about the customers who got double charged
+
+[Diego Alvarez] 14:05:45
+support has a list of about sixty accounts so far
+
+[Tom O'Neill] 14:05:52
+i can run the refund script against that list in a couple of days once finance signs off
+
+[Mei Lin] 14:06:03
+ill write the postmortem and hannah will review it
+
+[Hannah Brooks] 14:06:10
+sounds good
+
+[Diego Alvarez] 14:06:14
+one more thing the status page still says degraded
+
+[Hannah Brooks] 14:06:21
+diego can you clear the status page today
+
+[Diego Alvarez] 14:06:27
+oh good catch
+
+[Mei Lin] 14:06:33
+we could also look at autoscaling the workers at some point
+
+[Tom O'Neill] 14:06:45
+is the load test environment still broken
+
+[Diego Alvarez] 14:06:51
+yeah ever since the kubernetes upgrade nobody has touched it
+
+[Hannah Brooks] 14:07:00
+lets get the load test environment fixed next week too
+
+[Mei Lin] 14:07:09
+i think the bigger lesson is that hotfix just meant skip the process
+
+[Tom O'Neill] 14:07:18
+yeah and on new years eve of all nights
+
+[Hannah Brooks] 14:07:24
+okay thats it thanks for staying late everyone and happy new year
+
+[Tom O'Neill] 14:07:31
+happy new year

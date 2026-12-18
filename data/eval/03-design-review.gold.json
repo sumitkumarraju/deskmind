@@ -1,0 +1,48 @@
+{
+  "id": "03-design-review",
+  "file": "03-design-review.srt",
+  "format": "srt",
+  "asr": false,
+  "meetingDate": "2026-12-18",
+  "locale": "en-US",
+  "roster": ["Lena Fischer", "Omar Haddad", "Grace Kim", "Ravi Menon"],
+  "actions": [
+    { "text": "@grace can you run the contrast checker on the filter states this Friday before you sign off?",
+      "title": "Run the contrast checker on the filter states before you sign off",
+      "owner": "Grace Kim", "due": "2026-12-18", "duePhrase": "this Friday" },
+    { "text": "Omar's going to redo the empty-state icons by Friday.",
+      "title": "Redo the empty-state icons",
+      "owner": "Omar Haddad", "due": "2026-12-25", "duePhrase": "by Friday",
+      "alsoAt": ["I'll do them in the same line style as the nav icons."] },
+    { "text": "I'll prototype the responsive table on Monday.",
+      "title": "Prototype the responsive table",
+      "owner": "Ravi Menon", "due": "2026-12-21", "duePhrase": "on Monday",
+      "alsoAt": ["Ravi, you're doing the table prototype Monday, yes?"] },
+    { "text": "Lenna will send the redlines by Jan 8 so you have them after the break.",
+      "title": "Send the redlines so you have them after the break",
+      "owner": "Lena Fischer", "due": "2027-01-08", "duePhrase": "by Jan 8" },
+    { "text": "I'll write up the accessibility notes for the handoff doc by 8 January",
+      "title": "Write up the accessibility notes for the handoff doc",
+      "owner": "Grace Kim", "due": "2027-01-08", "duePhrase": "by 8 January" },
+    { "text": "Grace and Ravi will set up five sessions with pilot customers in January.",
+      "title": "Set up five sessions with pilot customers in January",
+      "owner": "Grace Kim", "due": null, "duePhrase": null },
+    { "text": "I'll ping the brand team about the new icon set licence.",
+      "title": "Ping the brand team about the new icon set licence",
+      "owner": "Omar Haddad", "due": null, "duePhrase": null },
+    { "text": "Ravi, could you check whether the chart library supports the new tooltip style?",
+      "title": "Check whether the chart library supports the new tooltip style",
+      "owner": "Ravi Menon", "due": null, "duePhrase": null }
+  ],
+  "decisions": [
+    { "text": "Yes, let's drop it. Text only for no-results." },
+    { "text": "And the export button stays top-right, like we said last time." },
+    { "text": "the filter bar goes on the left and collapses on tablet." }
+  ],
+  "questions": [
+    { "text": "Does it pass AA?" },
+    { "text": "Should we drop the illustration on the no-results page?" },
+    { "text": "When's the handoff to engineering?" },
+    { "text": "Are we doing usability testing on this before launch?" }
+  ]
+}
