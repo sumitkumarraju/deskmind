@@ -42,8 +42,8 @@ test('selectedForAdd drops on-board, excluded, empty and duplicate items', () =>
       action('Send the deck', { start: 0 }),
       action('Book the room', { start: 10 }),
       action('Write release notes', { start: 20 }),
-      action('Fix bug', { start: 30 }),
-      action('Fix bugs', { start: 40 }),
+      action('Review designs', { start: 30 }),
+      action('Review the design', { start: 40 }),
     ],
     'n1',
     [{ sourceNoteId: 'n1', title: 'Send deck' }],
@@ -51,12 +51,12 @@ test('selectedForAdd drops on-board, excluded, empty and duplicate items', () =>
   items[1] = { ...items[1], include: false };
   items[2] = { ...items[2], title: '   ' };
   const picked = selectedForAdd(items, 'n1', [{ sourceNoteId: 'n1', title: 'Send deck' }]);
-  assert.deepEqual(picked.map((i) => i.title), ['Fix bug']);
+  assert.deepEqual(picked.map((i) => i.title), ['Review designs']);
 });
 
 test('selectedForAdd re-checks against tasks added since the panel opened', () => {
-  const items = buildReviewItems([action('Fix bug')], 'n1', []);
-  assert.equal(selectedForAdd(items, 'n1', [{ sourceNoteId: 'n1', title: 'fix bugs' }]).length, 0);
+  const items = buildReviewItems([action('Review designs')], 'n1', []);
+  assert.equal(selectedForAdd(items, 'n1', [{ sourceNoteId: 'n1', title: 'review the design' }]).length, 0);
 });
 
 test('toExtraction keeps what persistence needs', () => {
