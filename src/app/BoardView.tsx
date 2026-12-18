@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Kanban, UsersThree } from '@phosphor-icons/react';
 import { AssigneeFilter } from './AssigneeFilter.tsx';
 import { BoardColumn } from './BoardColumn.tsx';
+import { TaskDrawer } from './TaskDrawer.tsx';
 import { useBoardDrag, type DragActive, type DragDrop } from './useBoardDrag.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
@@ -25,7 +26,7 @@ import {
   type Loc,
 } from '../lib/board.ts';
 import { modLabel } from '../lib/platform.ts';
-import { navigate } from '../lib/router.ts';
+import { navigate, useRoute } from '../lib/router.ts';
 import { deleteTask, getState, reorderColumn, restoreDeleted, useWorkspace } from '../lib/store.ts';
 import { toast } from '../lib/toast.ts';
 
@@ -60,7 +61,9 @@ type Lift = { id: string; origin: Loc; preview: Columns };
 type PendingFocus = { kind: 'card'; id: string } | { kind: 'col'; col: Col } | null;
 
 export function BoardView() {
-  const { tasks, members } = useWorkspace();
+  const { tasks, members, notes } = useWorkspace();
+  const route = useRoute();
+  const taskId = route.view === 'board' ? route.taskId : null;
   const today = todayIso();
 
   const [selected, setSelected] = useState<Set<string>>(readFilter);
@@ -82,6 +85,25 @@ export function BoardView() {
   const visibleIds = useMemo(() => new Set(visibleTasks.map((t) => t.id)), [visibleTasks]);
   const cols = useMemo(() => toColumns(visibleTasks), [visibleTasks]);
   const shown = lift ? lift.preview : cols;
+  const openTaskObj = taskId ? (tasksById.get(taskId) ?? null) : null;
+  const opener = useRef<string | null>(null);
+
+  // T-02-30: ?task= is user-controlled. Unknown ids (deleted, mistyped) fall back to the board.
+  useEffect(() => {
+    if (taskId && !tasksById.has(taskId)) navigate('/app/board', { replace: true });
+  }, [taskId, tasksById]);
+
+  // Drawer closed: return focus to the card that opened it (the Drawer also restores its trigger).
+  const prevTaskId = useRef(taskId);
+  useEffect(() => {
+    const was = prevTaskId.current;
+    prevTaskId.current = taskId;
+    if (!was || taskId) return;
+    const id = opener.current ?? was;
+    opener.current = null;
+    const t = window.setTimeout(() => cards.current.get(id)?.focus({ preventScroll: true }), 220);
+    return () => window.clearTimeout(t);
+  }, [taskId]);
   const filtered = selected.size > 0;
 
   const say = useCallback((msg: string) => {
@@ -142,6 +164,7 @@ export function BoardView() {
   }
 
   function openTask(id: string) {
+    opener.current = id;
     navigate('/app/board?task=' + encodeURIComponent(id));
   }
 
@@ -295,6 +318,7 @@ export function BoardView() {
       {tasks.length > 0 && <AssigneeFilter members={members} tasks={tasks} selected={selected} onChange={updateFilter} />}
     </div>
   );
+  const drawer = <TaskDrawer task={openTaskObj} members={members} notes={notes} onClose={() => navigate('/app/board')} />;
   const liveRegion = <div ref={live} aria-live="assertive" aria-atomic="true" className="sr-only" />;
 
   if (tasks.length === 0) {
@@ -302,6 +326,7 @@ export function BoardView() {
       <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {toolbar}
         {liveRegion}
+        {drawer}
         <EmptyState
           icon={Kanban}
           heading="The board is empty"
@@ -322,6 +347,7 @@ export function BoardView() {
       <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {toolbar}
         {liveRegion}
+        {drawer}
         <EmptyState
           icon={UsersThree}
           heading={`No tasks for ${names}`}
@@ -339,6 +365,7 @@ export function BoardView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
       {toolbar}
+      {drawer}
       <p id="board-instructions" className="sr-only">
         Press Space to pick up, Enter to open.
       </p>
