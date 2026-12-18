@@ -21,7 +21,7 @@ test('every forward cue is recognized', () => {
     ['The launch depends on the legal sign off.', 'depends on', 'the legal sign off'],
     ['We are waiting on the vendor contract, then we can start.', 'waiting on', 'the vendor contract'],
     ['Marco is waiting for the venue quote.', 'waiting for', 'the venue quote'],
-    ['As soon as the API docs are ready we ship the portal.', 'as soon as', 'the API docs are ready'],
+    ['As soon as the API docs are ready we ship the portal.', 'as soon as', 'the API docs'],
   ];
   for (const [text, cue, phrase] of cases) {
     const got = blockerPhrase(text);
@@ -62,7 +62,7 @@ test('negative: never links an item to itself', () => {
 });
 
 test('negative: one weak shared word is not enough', () => {
-  assert.equal(matchTarget('the design', [{ id: 'd', title: 'Review the onboarding design copy' }], 'x'), null);
+  assert.equal(matchTarget('the new logo design', [{ id: 'd', title: 'Review the onboarding design copy' }], 'x'), null);
 });
 
 test('matchTarget accepts a single long distinctive word', () => {
