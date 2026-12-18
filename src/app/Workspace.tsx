@@ -1,76 +1,479 @@
-import { useState } from 'react';
-import { ArrowCounterClockwise, Kanban, Notepad, ShieldCheck } from '@phosphor-icons/react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { MotionConfig, motion } from 'motion/react';
+import {
+  ArrowCounterClockwise,
+  DotsThree,
+  Kanban,
+  MagnifyingGlass,
+  Notepad,
+  Scales,
+  ShieldCheck,
+  WarningCircle,
+  type Icon,
+} from '@phosphor-icons/react';
 import { Logo } from '../components/Logo.tsx';
 import { Avatar } from '../components/TaskCard.tsx';
-import { resetWorkspace, useWorkspace } from '../lib/store.ts';
+import { Button } from '../components/ui/Button.tsx';
+import { Dialog } from '../components/ui/Dialog.tsx';
+import { IconButton } from '../components/ui/IconButton.tsx';
+import { Kbd } from '../components/ui/Kbd.tsx';
+import { Toaster } from '../components/ui/Toast.tsx';
+import { cn } from '../lib/cn.ts';
+import { countDecisions } from '../lib/decisions.ts';
+import { lastNavigationWasPop, navigate, useRoute } from '../lib/router.ts';
+import { formatRoute } from '../lib/routes.ts';
+import {
+  createNote,
+  dismissStorageIssue,
+  getState,
+  resetWorkspace,
+  restoreDeleted,
+  useSaveStatus,
+  useWorkspace,
+  type Note,
+  type StorageIssue,
+} from '../lib/store.ts';
+import { dismissToast, getToasts, toast } from '../lib/toast.ts';
+import { openPalette, togglePalette } from '../lib/ui.ts';
 import { BoardView } from './BoardView.tsx';
+import { CommandPalette } from './CommandPalette.tsx';
+import { DecisionsView } from './DecisionsView.tsx';
 import { NotesView } from './NotesView.tsx';
 
-type View = 'notes' | 'board';
+type NavId = 'notes' | 'board' | 'decisions';
 
-const NAV: { id: View; label: string; icon: typeof Notepad }[] = [
-  { id: 'notes', label: 'Notes', icon: Notepad },
-  { id: 'board', label: 'Board', icon: Kanban },
+const NAV: { id: NavId; label: string; href: string; icon: Icon }[] = [
+  { id: 'notes', label: 'Notes', href: '/app', icon: Notepad },
+  { id: 'board', label: 'Board', href: '/app/board', icon: Kanban },
+  { id: 'decisions', label: 'Decisions', href: '/app/decisions', icon: Scales },
 ];
 
+const RESET_TITLE_ID = 'reset-title';
+
+function mostRecent(notes: readonly Note[]): Note | null {
+  let best: Note | null = null;
+  for (const n of notes) if (!best || n.updatedAt > best.updatedAt) best = n;
+  return best;
+}
+
+function isDesktopish(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 768px)').matches;
+}
+
+function isTextField(t: EventTarget | null): boolean {
+  if (!(t instanceof HTMLElement)) return false;
+  if (t.isContentEditable) return true;
+  const tag = t.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+/** Plain left click → client-side navigation; modified clicks keep the browser default (new tab etc.). */
+function onNavClick(e: MouseEvent<HTMLAnchorElement>, href: string) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  navigate(href);
+}
+
+function newNote() {
+  const n = createNote('Untitled note', '');
+  navigate(formatRoute({ view: 'note', id: n.id, decisionStart: null, query: null }));
+}
+
+function LogoMark() {
+  return (
+    <a href="/" aria-label="Deskmind home" className="grid size-11 place-items-center">
+      <span aria-hidden className="grid size-5 place-items-center rounded-[4px] bg-ink">
+        <span className="size-2 rounded-[4px] bg-accent" />
+      </span>
+    </a>
+  );
+}
+
+function PrivacyNote({ className }: { className?: string }) {
+  return (
+    <p className={cn('flex items-start gap-2 rounded-xl border border-line bg-surface p-3 text-[12px] leading-4 text-muted', className)}>
+      <ShieldCheck size={16} weight="fill" className="shrink-0 text-accent-text" aria-hidden />
+      AI runs on this device. Notes are never sent to an AI provider.
+    </p>
+  );
+}
+
+function StorageBanner({ issue }: { issue: StorageIssue }) {
+  if (!issue) return null;
+  let heading: string;
+  let body: string | null = null;
+  let actions;
+  if (issue === 'migration-failed') {
+    heading = 'Could not upgrade your saved workspace';
+    body = 'Your old data is kept in this browser. Start from the sample workspace or try reloading.';
+    actions = (
+      <>
+        <Button size="sm" onClick={() => location.reload()}>
+          Reload
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => resetWorkspace()}>
+          Use sample workspace
+        </Button>
+      </>
+    );
+  } else {
+    heading =
+      issue === 'quota'
+        ? 'Storage is full. Recent changes are kept in this tab but not saved.'
+        : 'This browser is blocking storage. Changes last until you close the tab.';
+    if (issue === 'quota') body = 'Delete notes you no longer need, then keep editing.';
+    actions = (
+      <Button size="sm" variant="ghost" onClick={() => dismissStorageIssue()}>
+        Dismiss
+      </Button>
+    );
+  }
+  return (
+    <div role="alert" className="m-4 mb-0 flex shrink-0 flex-wrap items-start gap-3 rounded-xl bg-danger-soft p-3 md:m-6 md:mb-0">
+      <span className="flex h-5 shrink-0 items-center">
+        <WarningCircle size={16} aria-hidden className="text-danger" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-medium leading-5 text-ink">{heading}</p>
+        {body && <p className="text-[14px] leading-5 text-muted">{body}</p>}
+      </div>
+      <div className="flex shrink-0 gap-2">{actions}</div>
+    </div>
+  );
+}
+
 export function Workspace() {
-  const { teamName, members, tasks } = useWorkspace();
-  const [view, setView] = useState<View>('notes');
-  const open = tasks.filter((t) => t.status !== 'done').length;
+  const { teamName, members, tasks, notes } = useWorkspace();
+  const { issue } = useSaveStatus();
+  const route = useRoute();
+  const [resetOpen, setResetOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const openTasks = tasks.filter((t) => t.status !== 'done').length;
+  const decisionCount = countDecisions(notes);
+  const activeNav: NavId = route.view === 'board' ? 'board' : route.view === 'decisions' ? 'decisions' : 'notes';
+  const viewKey = activeNav;
+  const pageKey = route.view === 'note' ? `note:${route.id}` : route.view;
+
+  // /app opens the most recent note on tablet/desktop; unknown paths go back to /app.
+  useEffect(() => {
+    if (route.view === 'not-found') {
+      navigate('/app', { replace: true });
+      return;
+    }
+    if (route.view === 'home' && isDesktopish()) {
+      const recent = mostRecent(getState().notes);
+      if (recent) navigate(formatRoute({ view: 'note', id: recent.id, decisionStart: null, query: null }), { replace: true });
+    }
+  }, [route]);
+
+  // Route change (not the first render, not the /app redirect): focus the view heading, reset scroll.
+  const prevPage = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevPage.current;
+    prevPage.current = pageKey;
+    if (prev === null || prev === pageKey || pageKey === 'home' || pageKey === 'not-found') return;
+    if (prev === 'home' && isDesktopish()) return;
+    const main = mainRef.current;
+    if (!main) return;
+    main.querySelector<HTMLElement>('h1[tabindex="-1"]')?.focus({ preventScroll: true });
+    if (!lastNavigationWasPop()) main.scrollTo({ top: 0 });
+  }, [pageKey]);
+
+  // Global keyboard map (one listener).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+      if (mod && !e.altKey && !e.shiftKey && key === 'k') {
+        e.preventDefault();
+        togglePalette();
+        return;
+      }
+      if (isTextField(e.target)) return;
+      if (e.key === '/' && !mod && !e.altKey) {
+        e.preventDefault();
+        openPalette();
+        return;
+      }
+      if (mod && !e.altKey && !e.shiftKey && key === 'z') {
+        const undo = getToasts().filter((t) => t.action?.label === 'Undo');
+        if (!undo.length) return;
+        e.preventDefault();
+        if (restoreDeleted()) {
+          undo.forEach((t) => dismissToast(t.id));
+          toast({ text: 'Restored' });
+        }
+        return;
+      }
+      if (e.altKey && !mod && e.code === 'KeyN') {
+        e.preventDefault();
+        newNote();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Mobile overflow menu: close on outside pointer or Esc.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const currentNote = route.view === 'note' ? notes.find((n) => n.id === route.id) : null;
+  const docTitle =
+    route.view === 'board'
+      ? 'Board · Deskmind'
+      : route.view === 'decisions'
+        ? 'Decisions · Deskmind'
+        : currentNote
+          ? `${currentNote.title || 'Untitled note'} · Deskmind`
+          : 'Notes · Deskmind';
+
+  const count = (id: NavId) => (id === 'board' ? openTasks : id === 'decisions' ? decisionCount : null);
+  const onDetail = route.view === 'note';
 
   return (
-    <div className="flex min-h-[100dvh] flex-col md:h-[100dvh] md:flex-row">
-      <nav aria-label="Workspace" className="flex shrink-0 flex-col gap-1 border-b border-line bg-bg p-3 md:w-[220px] md:border-b-0 md:border-r">
-        <div className="flex items-center justify-between px-2 py-1.5">
-          <Logo />
-        </div>
-        <div className="mt-2 flex items-center gap-2 px-2 py-1.5 md:mt-4">
-          <span className="truncate text-[13px] font-medium">{teamName}</span>
-          <span className="ml-auto flex -space-x-1.5">
-            {members.slice(0, 4).map((m) => (
-              <span key={m} className="rounded-full ring-2 ring-bg" title={m}>
-                <Avatar name={m} />
-              </span>
-            ))}
-          </span>
-        </div>
-        <ul className="mt-1 flex gap-1 md:flex-col">
-          {NAV.map(({ id, label, icon: Icon }) => (
-            <li key={id} className="flex-1 md:flex-none">
-              <button
-                type="button"
-                onClick={() => setView(id)}
-                aria-current={view === id ? 'page' : undefined}
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors duration-150 ${
-                  view === id ? 'bg-sunken text-ink' : 'text-muted hover:text-ink'
-                }`}
-              >
-                <Icon size={16} weight={view === id ? 'fill' : 'regular'} aria-hidden />
-                {label}
-                {id === 'board' && <span className="ml-auto font-mono text-[12px] text-muted">{open}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-auto hidden flex-col gap-2 md:flex">
-          <p className="flex items-start gap-2 rounded-xl border border-line bg-surface p-3 text-[12px] leading-relaxed text-muted">
-            <ShieldCheck size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden />
-            AI runs on this device. Notes are never sent to an AI provider.
-          </p>
+    <MotionConfig reducedMotion="user" transition={{ ease: [0.23, 1, 0.32, 1], duration: 0.2 }}>
+      <title>{docTitle}</title>
+      <div className="flex h-[100dvh] flex-col overflow-hidden md:flex-row">
+        {/* Desktop sidebar (>= 1024px) */}
+        <nav aria-label="Workspace" className="hidden w-[220px] shrink-0 flex-col gap-1 border-r border-line bg-bg p-3 lg:flex">
+          <div className="flex h-9 items-center px-2">
+            <Logo />
+          </div>
+          <div className="mt-4 flex items-center gap-2 px-2 py-2">
+            <span className="min-w-0 truncate text-[14px] font-medium leading-5">{teamName}</span>
+            <span aria-hidden className="ml-auto flex shrink-0 -space-x-2">
+              {members.slice(0, 4).map((m) => (
+                <span key={m} className="rounded-full ring-2 ring-bg">
+                  <Avatar name={m} />
+                </span>
+              ))}
+            </span>
+            <span className="sr-only">Members: {members.join(', ')}</span>
+          </div>
           <button
             type="button"
-            onClick={() => {
-              if (confirm('Replace this workspace with the sample team? Your notes and tasks will be removed.')) resetWorkspace();
-            }}
-            className="press flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] text-muted hover:text-ink"
+            onClick={() => openPalette()}
+            className="press mb-2 mt-1 flex h-9 w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[14px] text-muted hover:text-ink"
           >
-            <ArrowCounterClockwise size={14} aria-hidden /> Reset sample workspace
+            <MagnifyingGlass size={16} aria-hidden />
+            Search
+            <span className="ml-auto">
+              <Kbd keys="mod K" />
+            </span>
           </button>
+          <ul className="flex flex-col gap-1">
+            {NAV.map(({ id, label, href, icon: NavIcon }) => {
+              const on = activeNav === id;
+              const c = count(id);
+              return (
+                <li key={id}>
+                  <a
+                    href={href}
+                    onClick={(e) => onNavClick(e, href)}
+                    aria-current={on ? 'page' : undefined}
+                    className={cn(
+                      'press relative flex h-9 items-center gap-2 rounded-lg px-3 text-[14px] leading-5 transition-colors duration-[120ms]',
+                      on ? 'text-ink' : 'text-muted hover:text-ink',
+                    )}
+                  >
+                    {/* Shared-layout pill adapted from https://ui.aceternity.com/components/tabs */}
+                    {on && (
+                      <motion.span
+                        layoutId="nav-pill"
+                        aria-hidden
+                        className="absolute inset-0 rounded-lg bg-sunken"
+                        transition={{ duration: 0.2, ease: [0.77, 0, 0.175, 1] }}
+                      />
+                    )}
+                    <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden className="relative" />
+                    <span className="relative">{label}</span>
+                    {c !== null && <span className="relative ml-auto font-mono text-[12px] tabular-nums leading-4 text-muted">{c}</span>}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-auto flex flex-col gap-2">
+            <PrivacyNote />
+            <button
+              type="button"
+              onClick={() => setResetOpen(true)}
+              className="press flex h-8 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
+            >
+              <ArrowCounterClockwise size={14} aria-hidden /> Reset sample workspace
+            </button>
+          </div>
+        </nav>
+
+        {/* Tablet icon rail (768-1023px) */}
+        <nav aria-label="Workspace" className="hidden w-16 shrink-0 flex-col items-center gap-2 border-r border-line bg-bg py-3 md:flex lg:hidden">
+          <LogoMark />
+          <IconButton label="Search" onClick={() => openPalette()} className="mt-2">
+            <MagnifyingGlass size={16} aria-hidden />
+          </IconButton>
+          {NAV.map(({ id, label, href, icon: NavIcon }) => {
+            const on = activeNav === id;
+            return (
+              <IconButton
+                key={id}
+                label={label}
+                aria-current={on ? 'page' : undefined}
+                onClick={() => navigate(href)}
+                className={cn(on && 'bg-sunken text-ink')}
+              >
+                <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden />
+              </IconButton>
+            );
+          })}
+          <IconButton label="Reset sample workspace" onClick={() => setResetOpen(true)} className="mt-auto">
+            <ArrowCounterClockwise size={16} aria-hidden />
+          </IconButton>
+        </nav>
+
+        {/* Mobile top bar (< 768px), hidden on note detail (NotesView renders its own) */}
+        {!onDetail && (
+          <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg px-2 pt-[env(safe-area-inset-top)] md:hidden">
+            <div className="flex h-14 min-w-0 flex-1 items-center gap-2">
+              <LogoMark />
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5">{teamName}</span>
+              <IconButton label="Search" tooltip={false} onClick={() => openPalette()} className="size-11">
+                <MagnifyingGlass size={16} aria-hidden />
+              </IconButton>
+              <div ref={menuRef} className="relative">
+                <IconButton
+                  label="More"
+                  tooltip={false}
+                  aria-expanded={menuOpen}
+                  aria-controls="mobile-menu"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  className="size-11"
+                >
+                  <DotsThree size={20} aria-hidden />
+                </IconButton>
+                {menuOpen && (
+                  <div
+                    id="mobile-menu"
+                    className="absolute right-0 top-full z-50 mt-1 flex w-[280px] flex-col gap-2 rounded-xl bg-surface p-2 shadow-popover"
+                  >
+                    <PrivacyNote className="border-0 bg-sunken" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setResetOpen(true);
+                      }}
+                      className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
+                    >
+                      <ArrowCounterClockwise size={16} aria-hidden /> Reset sample workspace
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+        )}
+
+        <main ref={mainRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
+          <StorageBanner issue={issue} />
+          <motion.div
+            key={viewKey}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.15 }}
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
+          >
+            {viewKey === 'board' ? (
+              <BoardView />
+            ) : viewKey === 'decisions' ? (
+              <DecisionsView />
+            ) : (
+              <NotesView onOpenBoard={() => navigate('/app/board')} />
+            )}
+          </motion.div>
+        </main>
+
+        {/* Mobile bottom tab bar, hidden on note detail */}
+        {!onDetail && (
+          <nav aria-label="Workspace tabs" className="shrink-0 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
+            <ul className="grid h-14 grid-cols-4">
+              {NAV.map(({ id, label, href, icon: NavIcon }) => {
+                const on = activeNav === id;
+                return (
+                  <li key={id} className="flex">
+                    <a
+                      href={href}
+                      onClick={(e) => onNavClick(e, href)}
+                      aria-current={on ? 'page' : undefined}
+                      className={cn(
+                        'press flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-4',
+                        on ? 'text-ink' : 'text-muted',
+                      )}
+                    >
+                      <NavIcon size={20} weight={on ? 'fill' : 'regular'} aria-hidden />
+                      {label}
+                    </a>
+                  </li>
+                );
+              })}
+              <li className="flex">
+                <button
+                  type="button"
+                  onClick={() => openPalette()}
+                  className="press flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-4 text-muted"
+                >
+                  <MagnifyingGlass size={20} aria-hidden />
+                  Search
+                </button>
+              </li>
+            </ul>
+          </nav>
+        )}
+      </div>
+
+      <CommandPalette />
+      <Toaster />
+
+      <Dialog open={resetOpen} onClose={() => setResetOpen(false)} labelledBy={RESET_TITLE_ID} size="sm" initialFocusRef={keepRef}>
+        <h2 id={RESET_TITLE_ID} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink">
+          Reset to the sample workspace?
+        </h2>
+        <p className="mt-2 text-[14px] leading-5 text-muted">
+          This replaces every note and task in this browser with the sample team. This cannot be undone.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Button ref={keepRef} variant="secondary" onClick={() => setResetOpen(false)}>
+            Keep my workspace
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              resetWorkspace();
+              setResetOpen(false);
+              navigate('/app');
+            }}
+          >
+            Reset workspace
+          </Button>
         </div>
-      </nav>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {view === 'notes' ? <NotesView onOpenBoard={() => setView('board')} /> : <BoardView />}
-      </main>
-    </div>
+      </Dialog>
+    </MotionConfig>
   );
 }
