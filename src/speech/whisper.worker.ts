@@ -53,6 +53,7 @@ async function transcribe(id: number, audio: Float32Array): Promise<void> {
   let p: AutomaticSpeechRecognitionPipeline;
   try {
     p = await load();
+    post({ type: 'loaded' });
   } catch (e) {
     post({ type: 'error', id, stage: 'load', message: errMessage(e) });
     return;
