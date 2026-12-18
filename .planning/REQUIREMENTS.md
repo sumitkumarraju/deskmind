@@ -28,7 +28,7 @@
 - [x] **WS-06**: User can move tasks between columns by drag and drop or keyboard, open a task to edit details, and filter the board by assignee
 - [ ] **WS-07**: Task and note changes by one teammate appear for other teammates without reloading
 - [x] **WS-08**: User can search notes and tasks with ranked results from our own search index
-- [ ] **WS-09**: User can record a meeting in the browser and get an on-device transcript in a new note
+- [x] **WS-09**: User can record a meeting in the browser and get an on-device transcript in a new note
 - [x] **WS-10**: Each note shows its decisions log, and the workspace has a decisions view across notes
 - [ ] **WS-11**: A visitor can try the full workspace without signing up, stored only in their browser, and can later sign up and keep their data
 
@@ -86,7 +86,7 @@
 | WS-06 | Phase 2 | Complete |
 | WS-07 | Phase 4 | Pending |
 | WS-08 | Phase 2 | Complete |
-| WS-09 | Phase 2 | Pending |
+| WS-09 | Phase 2 | Complete |
 | WS-10 | Phase 2 | Complete |
 | WS-11 | Phase 4 | Pending |
 | UI-01 | Phase 3 | Pending |
