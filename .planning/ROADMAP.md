@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Extraction Engine** - Our own NLP pipeline and trained model turn any raw transcript into correct tasks in a Web Worker, with published evaluation numbers (completed 2026-12-18)
 - [x] **Phase 2: Local Workspace** - A production-quality workspace (notes, import, recording, review, board, search, decisions) running fully in the browser on the engine (completed 2026-12-18)
 - [x] **Phase 3: Landing Experience** - Awwwards-level landing page with a WebGL gradient hero, GSAP scroll story and a live typing-effect extraction demo (completed 2026-12-18)
-- [ ] **Phase 3.1: Signature Intelligence** (INSERTED) - Live gap coach, blocker chains and decision drift, all on-device
+- [x] **Phase 3.1: Signature Intelligence** (INSERTED) - Live gap coach, blocker chains and decision drift, all on-device (completed 2026-12-18)
 - [ ] **Phase 4: Cloud Teams & Deploy** - Cognito auth, teams with join codes, live sync between teammates, guest data migration, and a public Amplify URL
 - [ ] **Phase 5: Submission Package** - README with engine architecture and numbers, demo video, and article ready to submit
 
@@ -122,6 +122,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Extraction Engine | 6/6 | Complete    | 2026-12-18 |
 | 2. Local Workspace | 8/8 | Complete    | 2026-12-18 |
 | 3. Landing Experience | 4/4 | Complete    | 2026-12-18 |
-| 3.1 Signature Intelligence (INSERTED) | 0/3 | Planned | - |
+| 3.1 Signature Intelligence (INSERTED) | 3/3 | Complete    | 2026-12-18 |
 | 4. Cloud Teams & Deploy | 0/TBD | Not started | - |
 | 5. Submission Package | 0/TBD | Not started | - |
