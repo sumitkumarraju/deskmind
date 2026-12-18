@@ -1,0 +1,230 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  KEYS,
+  SCHEMA_VERSION,
+  isQuotaError,
+  loadState,
+  migrateV1,
+  sanitizeState,
+  writeAll,
+  writeNote,
+  type KV,
+  type Note,
+} from './persist.ts';
+
+const fixture: unknown = JSON.parse(readFileSync(new URL('./__fixtures__/workspace-v1.json', import.meta.url), 'utf8'));
+
+type FakeKV = KV & { map: Map<string, string>; throwOnSet: ((k: string) => unknown) | null };
+
+function fakeKV(entries: Record<string, string> = {}): FakeKV {
+  const map = new Map(Object.entries(entries));
+  return {
+    map,
+    throwOnSet: null,
+    getItem(k) {
+      return map.has(k) ? (map.get(k) as string) : null;
+    },
+    setItem(k, v) {
+      if (this.throwOnSet) throw this.throwOnSet(k);
+      map.set(k, String(v));
+    },
+    removeItem(k) {
+      map.delete(k);
+    },
+    key(i) {
+      return [...map.keys()][i] ?? null;
+    },
+    get length() {
+      return map.size;
+    },
+  };
+}
+
+function validState() {
+  return {
+    teamName: 'Team',
+    members: ['Ann'],
+    notes: [{ id: 'a', title: 'A', body: 'hello', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z', extraction: null }],
+    tasks: [{ id: 't', title: 'Do it', status: 'todo', assignee: 'Ann', due: '2026-12-20', priority: 'high', sourceNoteId: 'a', position: 1, notes: 'x', createdAt: '2026-12-01T00:00:00.000Z' }],
+  };
+}
+
+test('SCHEMA_VERSION is 2 and keys are namespaced', () => {
+  assert.equal(SCHEMA_VERSION, 2);
+  assert.equal(KEYS.v1, 'deskmind:workspace:v1');
+  assert.equal(KEYS.notePrefix, 'deskmind:note:');
+});
+
+test('migrateV1 keeps notes and tasks and fills v2 fields', () => {
+  const s = migrateV1(fixture);
+  assert.ok(s);
+  assert.equal(s.teamName, 'Northwind Product');
+  assert.deepEqual(s.members, ['Priya', 'Tomas', 'Marco', 'Amara']);
+  assert.deepEqual(s.notes.map((n) => n.id), ['n1', 'n2']);
+  const raw = fixture as { notes: { title: string; body: string; createdAt: string }[] };
+  s.notes.forEach((n, i) => {
+    assert.equal(n.title, raw.notes[i].title);
+    assert.equal(n.body, raw.notes[i].body);
+    assert.equal(n.updatedAt, n.createdAt);
+    assert.equal(n.extraction, null);
+  });
+  assert.equal(s.tasks.length, 3);
+  for (const t of s.tasks) {
+    assert.equal(t.notes, '');
+    assert.equal(typeof t.createdAt, 'string');
+    assert.ok(!Number.isNaN(Date.parse(t.createdAt)));
+  }
+  assert.equal(s.tasks[0].sourceNoteId, 'n1');
+  assert.equal(s.tasks[0].due, '2026-12-18');
+});
+
+test('migrateV1 returns null for non-objects', () => {
+  assert.equal(migrateV1(null), null);
+  assert.equal(migrateV1('x'), null);
+  assert.equal(migrateV1([1, 2]), null);
+});
+
+test('sanitizeState drops malformed records and coerces fields', () => {
+  const raw = validState() as Record<string, unknown> & ReturnType<typeof validState>;
+  const notes: unknown[] = [...raw.notes, { title: 'no id', body: 'b', createdAt: '2026-12-01T00:00:00.000Z' }];
+  const tasks: unknown[] = [
+    ...raw.tasks,
+    { id: 'b1', title: 'Blocked', status: 'blocked', assignee: null, due: null, priority: 'low', sourceNoteId: null, position: 2 },
+    { id: 'p1', title: 'No priority', status: 'doing', assignee: null, due: 'tomorrow', sourceNoteId: null, position: 'x' },
+  ];
+  const s = sanitizeState({ ...raw, notes, tasks });
+  assert.ok(s);
+  assert.deepEqual(s.notes.map((n) => n.id), ['a']);
+  assert.deepEqual(s.tasks.map((t) => t.id), ['t', 'p1']);
+  const p1 = s.tasks[1];
+  assert.equal(p1.priority, 'medium');
+  assert.equal(p1.due, null);
+  assert.equal(p1.position, 2);
+});
+
+test('sanitizeState returns null for non-objects', () => {
+  assert.equal(sanitizeState(null), null);
+  assert.equal(sanitizeState(42), null);
+  assert.equal(sanitizeState('state'), null);
+  assert.equal(sanitizeState(undefined), null);
+});
+
+test('sanitizeState ignores __proto__ keys and builds plain objects', () => {
+  const json = JSON.stringify(validState()).replace('"teamName"', '"__proto__":{"polluted":true},"teamName"');
+  const parsed: unknown = JSON.parse(json.replace('"title":"A"', '"__proto__":{"evil":1},"title":"A"'));
+  const s = sanitizeState(parsed);
+  assert.ok(s);
+  assert.equal(Object.getPrototypeOf(s), Object.prototype);
+  assert.equal((s as unknown as Record<string, unknown>).polluted, undefined);
+  assert.equal((s.notes[0] as unknown as Record<string, unknown>).evil, undefined);
+  assert.equal(({} as Record<string, unknown>).polluted, undefined);
+  assert.deepEqual(Object.keys(s).sort(), ['members', 'notes', 'tasks', 'teamName']);
+});
+
+test('sanitizeState truncates note bodies over 1,000,000 chars', () => {
+  const raw = validState();
+  raw.notes[0].body = 'a'.repeat(1_000_050);
+  const s = sanitizeState(raw);
+  assert.ok(s);
+  assert.equal(s.notes[0].body.length, 1_000_000);
+});
+
+test('sanitizeState validates extraction and drops oversized decision lists', () => {
+  const raw = validState() as unknown as { notes: Record<string, unknown>[] };
+  raw.notes[0].extraction = { bodyHash: 1, at: '2026-12-02T00:00:00.000Z', ms: 12, actionCount: 2, decisions: [{ text: 'We agreed', start: 0, end: 9, confidence: 0.9 }] };
+  const ok = sanitizeState(raw);
+  assert.ok(ok?.notes[0].extraction);
+  assert.equal(ok.notes[0].extraction.decisions.length, 1);
+  raw.notes[0].extraction = { bodyHash: 1, at: '2026-12-02T00:00:00.000Z', ms: 12, actionCount: 2, decisions: Array.from({ length: 501 }, () => ({ text: 'x', start: 0, end: 1, confidence: 1 })) };
+  assert.equal(sanitizeState(raw)?.notes[0].extraction, null);
+});
+
+test('writeAll writes version, meta without bodies and one key per note', () => {
+  const kv = fakeKV();
+  const s = migrateV1(fixture);
+  assert.ok(s);
+  assert.equal(writeAll(kv, s), 'ok');
+  assert.equal(kv.getItem(KEYS.version), '2');
+  const meta = kv.getItem(KEYS.meta);
+  assert.ok(meta);
+  for (const n of s.notes) {
+    assert.ok(!meta.includes(n.body.slice(0, 40)), 'meta must not contain note bodies');
+    const stored = JSON.parse(kv.getItem(KEYS.notePrefix + n.id) as string) as { id: string; body: string };
+    assert.equal(stored.id, n.id);
+    assert.equal(stored.body, n.body);
+  }
+  assert.equal([...kv.map.keys()].filter((k) => k.startsWith(KEYS.notePrefix)).length, 2);
+});
+
+test('loadState migrates v1, writes v2 keys and removes v1', () => {
+  const kv = fakeKV({ [KEYS.v1]: JSON.stringify(fixture) });
+  const r = loadState(kv);
+  assert.equal(r.issue, null);
+  assert.ok(r.state);
+  assert.equal(r.state.notes.length, 2);
+  assert.equal(kv.getItem(KEYS.version), '2');
+  assert.ok(kv.getItem(KEYS.meta));
+  assert.ok(kv.getItem(KEYS.notePrefix + 'n1'));
+  assert.equal(kv.getItem(KEYS.v1), null);
+});
+
+test('loadState keeps v1 when migration write fails', () => {
+  const kv = fakeKV({ [KEYS.v1]: JSON.stringify(fixture) });
+  kv.throwOnSet = () => new DOMException('full', 'QuotaExceededError');
+  const r = loadState(kv);
+  assert.ok(r.state, 'migrated state is still returned in memory');
+  assert.ok(kv.getItem(KEYS.v1));
+});
+
+test('loadState reports migration-failed on corrupt v1 and keeps it', () => {
+  const kv = fakeKV({ [KEYS.v1]: '{"teamName": "x", notes: [' });
+  const r = loadState(kv);
+  assert.deepEqual(r, { state: null, issue: 'migration-failed' });
+  assert.equal(kv.getItem(KEYS.v1), '{"teamName": "x", notes: [');
+});
+
+test('loadState returns nothing for an empty store', () => {
+  assert.deepEqual(loadState(fakeKV()), { state: null, issue: null });
+});
+
+test('loadState round-trips a state written with writeAll', () => {
+  const kv = fakeKV();
+  const s = sanitizeState(validState());
+  assert.ok(s);
+  s.notes[0].extraction = { bodyHash: 7, at: '2026-12-02T00:00:00.000Z', ms: 3, actionCount: 1, decisions: [{ text: 'We go', start: 0, end: 5, confidence: 0.8 }] };
+  writeAll(kv, s);
+  const r = loadState(kv);
+  assert.equal(r.issue, null);
+  assert.deepEqual(r.state, s);
+});
+
+test('loadState gives an empty body when a note key is missing', () => {
+  const kv = fakeKV();
+  const s = sanitizeState(validState());
+  assert.ok(s);
+  writeAll(kv, s);
+  kv.removeItem(KEYS.notePrefix + 'a');
+  const r = loadState(kv);
+  assert.equal(r.state?.notes[0].body, '');
+});
+
+test('writeNote returns quota for QuotaExceededError and blocked for other throws', () => {
+  const kv = fakeKV();
+  const note: Note = { id: 'a', title: 'A', body: 'b', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', extraction: null };
+  assert.equal(writeNote(kv, note), 'ok');
+  kv.throwOnSet = () => new DOMException('full', 'QuotaExceededError');
+  assert.equal(writeNote(kv, note), 'quota');
+  kv.throwOnSet = () => new Error('SecurityError');
+  assert.equal(writeNote(kv, note), 'blocked');
+});
+
+test('isQuotaError recognises Firefox names and legacy code 22', () => {
+  assert.equal(isQuotaError(new DOMException('x', 'NS_ERROR_DOM_QUOTA_REACHED')), true);
+  const coded = new DOMException('x', 'SomethingElse');
+  Object.defineProperty(coded, 'code', { value: 22 });
+  assert.equal(isQuotaError(coded), true);
+  assert.equal(isQuotaError(new DOMException('x', 'SecurityError')), false);
+  assert.equal(isQuotaError(new Error('QuotaExceededError')), false);
+});

@@ -1,0 +1,55 @@
+{
+  "teamName": "Northwind Product",
+  "members": [
+    "Priya",
+    "Tomas",
+    "Marco",
+    "Amara"
+  ],
+  "notes": [
+    {
+      "id": "n1",
+      "title": "Weekly product sync",
+      "body": "Weekly product sync, Thursday.\n\nGood energy after the Acorn pilot call. We agreed to keep the free tier at three seats.\nPriya will send the revised pricing deck to Acorn by Friday.\nTomas: fix the CSV import crash before the demo, it is blocking two customers.\nMarco should book the venue for the January offsite by next week.\n@Amara draft the onboarding email sequence.\nWe'll go with Postmark for transactional email.",
+      "createdAt": "2026-12-10T09:00:00.000Z"
+    },
+    {
+      "id": "n2",
+      "title": "Design review",
+      "body": "Reviewed the new board layout.\nAmara will tidy the empty states by Monday.",
+      "createdAt": "2026-12-12T15:30:00.000Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Send revised pricing deck to Acorn",
+      "status": "todo",
+      "assignee": "Priya",
+      "due": "2026-12-18",
+      "priority": "high",
+      "sourceNoteId": "n1",
+      "position": 1
+    },
+    {
+      "id": "t2",
+      "title": "Ship billing settings page",
+      "status": "doing",
+      "assignee": "Amara",
+      "due": null,
+      "priority": "medium",
+      "sourceNoteId": null,
+      "position": 1
+    },
+    {
+      "id": "t3",
+      "title": "Migrate status page to new domain",
+      "status": "done",
+      "assignee": "Tomas",
+      "due": null,
+      "priority": "low",
+      "sourceNoteId": null,
+      "position": 1
+    }
+  ]
+}
