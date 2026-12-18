@@ -185,14 +185,25 @@ test('an injected classifier is used instead of the bundled one', () => {
     version: 'fake',
     predict() {
       calls++;
-      const probs = { action: 0, decision: 0, question: 0, info: 1 };
-      return { kind: 'info', probs, confidence: 1 };
+      const probs = { action: 0, decision: 0, question: 1, info: 0 };
+      return { kind: 'question', probs, confidence: 1 };
     },
     predictRaw: () => new Float64Array(kinds.length),
   };
-  const r = extractMeeting('Priya will send the deck by Friday.', opts, { classifier: fake });
+  const r = extractMeeting('The deck looks good.', opts, { classifier: fake });
   assert.equal(calls, 1);
+  assert.equal(r.sentences[0].kind, 'question');
+  assert.equal(r.questions.length, 1);
   assert.equal(r.actions.length, 0);
+});
+
+test('rule cues promote clear requests the classifier is unsure about, and skip hedges', () => {
+  const r = extractMeeting('Marco should book the venue for the January offsite by next week.', opts);
+  assert.equal(r.actions.length, 1);
+  assert.equal(r.actions[0].owner, 'Marco');
+  for (const neg of ['You should always back up the database.', 'We could maybe look at caching at some point.', 'I sent the deck yesterday.', 'If legal pushes back, we might have to redo the contract.']) {
+    assert.equal(extractMeeting(neg, opts).actions.length, 0, neg);
+  }
 });
 
 test('works without a roster: speaker labels become the roster', () => {
