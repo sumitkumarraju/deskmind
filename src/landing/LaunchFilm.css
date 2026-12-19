@@ -1,0 +1,34 @@
+/* Launch film player (lazy chunk with LaunchFilm.tsx). Controls sit on the always-dark video, so their glass is dark in both themes. */
+.film-glass {
+  background: rgb(20 22 28 / 0.42);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 10px 30px -10px rgb(0 0 0 / 0.6);
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+
+.film-glass:hover {
+  background: rgb(20 22 28 / 0.62);
+}
+
+.film-glass:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .film-glass {
+    background: rgb(20 22 28 / 0.9);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.launch-film video::cue {
+  background: rgb(10 11 14 / 0.62);
+  color: #fff;
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  font-size: clamp(14px, 1.6vw, 22px);
+  line-height: 1.35;
+}
+

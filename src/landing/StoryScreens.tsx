@@ -10,7 +10,7 @@ export type StoryStep = 0 | 1 | 2;
 
 type Card = { title: string; owner: string | null; due: string | null; priority: Priority; confidence: number };
 
-// Static data that mirrors what the engine returns for STORY_LINES (see TutorialAd for the live version).
+// Static data that mirrors what the engine returns for STORY_LINES (the engine output for these lines).
 const CARDS: Card[] = [
   { title: 'Send the pricing deck to Acorn', owner: 'Priya', due: nextFriday(TODAY), priority: 'medium', confidence: 0.98 },
   { title: 'Fix the CSV import crash', owner: 'Tomas', due: addDays(TODAY, 1), priority: 'high', confidence: 0.91 },

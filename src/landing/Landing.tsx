@@ -12,7 +12,7 @@ import { ScrollWords } from './ScrollWords.tsx';
 // oxlint-disable-next-line react/only-export-components
 const MacbookScroll = lazy(() => import('./MacbookScroll.tsx').then((m) => ({ default: m.MacbookScroll })));
 // oxlint-disable-next-line react/only-export-components
-const TutorialAd = lazy(() => import('./TutorialAd.tsx').then((m) => ({ default: m.TutorialAd })));
+const LaunchFilm = lazy(() => import('./LaunchFilm.tsx').then((m) => ({ default: m.LaunchFilm })));
 // oxlint-disable-next-line react/only-export-components
 const Signature = lazy(() => import('./Signature.tsx').then((m) => ({ default: m.Signature })));
 // oxlint-disable-next-line react/only-export-components
@@ -103,17 +103,21 @@ function Statement() {
   );
 }
 
-function Watch() {
+// The film section and its Deferred placeholder share this height (text block + 16:9 player at the
+// section's width, rounded up; phones add the control bar), so mounting the chunk shifts nothing.
+const FILM_HEIGHT = 'min-h-[calc(450px_+_(100vw_-_32px)_*_0.5625)] md:min-h-[calc(430px_+_min(100vw_-_64px,1216px)_*_0.5625)]';
+
+function Film() {
   return (
-    <section id="watch" aria-labelledby="watch-title" className="mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32">
+    <section id="film" aria-labelledby="film-title" className={`mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32 ${FILM_HEIGHT}`}>
       <motion.p {...reveal} className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted">
-        Product tour
+        Launch film
       </motion.p>
-      <motion.h2 {...reveal} id="watch-title" className="mt-3 text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">
-        Watch it in 30 seconds.
+      <motion.h2 {...reveal} id="film-title" className="mt-3 max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">
+        Meetings become tasks while you talk.
       </motion.h2>
       <motion.div {...reveal} className="mt-10">
-        <TutorialAd />
+        <LaunchFilm />
       </motion.div>
     </section>
   );
@@ -154,14 +158,14 @@ export function Landing() {
         <Deferred id="how" className="min-h-[320vh] md:min-h-[300vh]">
           <MacbookScroll />
         </Deferred>
-        <Deferred minHeight="900px">
-          <Watch />
-        </Deferred>
         <Deferred id="features" minHeight="1200px">
           <Signature />
         </Deferred>
         <Deferred id="try" minHeight="800px">
           <HeroDemo />
+        </Deferred>
+        <Deferred id="film" className={FILM_HEIGHT}>
+          <Film />
         </Deferred>
       </main>
       <Closing />
