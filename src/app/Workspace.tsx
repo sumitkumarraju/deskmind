@@ -67,6 +67,21 @@ const NAV: { id: NavId; label: string; href: string; icon: Icon }[] = [
   { id: 'decisions', label: 'Decisions', href: '/app/decisions', icon: Scales },
 ];
 
+/** A nav count that gives a small bump each time it grows (tasks added to the board), never on mount. */
+function BumpCount({ value }: { value: number }) {
+  const [prev, setPrev] = useState(value);
+  const [bump, setBump] = useState(0);
+  if (prev !== value) {
+    setPrev(value);
+    if (value > prev) setBump((b) => b + 1);
+  }
+  return (
+    <span key={bump} className={bump > 0 ? 'count-bump' : undefined}>
+      {value}
+    </span>
+  );
+}
+
 const RESET_TITLE_ID = 'reset-title';
 const SIGN_OUT_TITLE_ID = 'sign-out-title';
 
@@ -490,7 +505,11 @@ export function Workspace() {
                         )}
                         <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden className="relative" />
                         <span className="relative">{label}</span>
-                        {c !== null && <span className="relative ml-auto font-mono text-[12px] tabular-nums leading-4 text-muted">{c}</span>}
+                        {c !== null && (
+                          <span className="relative ml-auto font-mono text-[12px] tabular-nums leading-4 text-muted">
+                            <BumpCount value={c} />
+                          </span>
+                        )}
                       </a>
                     </li>
                   );
