@@ -334,3 +334,11 @@ What follows the skill: the SDK is created once per session store in `src/lib/cl
 deployment token mode; `vite.config.ts` inlines only the URL and publishable key, falling back to
 `amplify.local.json` for the dev server only; `main.tsx` creates the client at the root when the
 redirect code is present.
+
+### Task 2: teams (create, join by code, copy code, members, leave)
+
+References read: `references/backend-sdk-client.md` (`from().insert().select().single()`, `rpc`,
+`P0002` / `WRITE_CONFLICT` codes, `[]` is not an error), `references/backend-auth-data-api.md`
+(query patterns). `src/lib/cloud/teams.ts` takes the client as a parameter, inserts only the
+granted columns (`teams.name`; `team_members.team_id, display_name, role`) and joins through
+`rpc('join_team')`, as the 04-01 policies require.

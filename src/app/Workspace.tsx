@@ -9,6 +9,7 @@ import {
   Scales,
   ShieldCheck,
   SignOut,
+  UsersThree,
   WarningCircle,
   type Icon,
 } from '@phosphor-icons/react';
@@ -47,6 +48,8 @@ import { UpNextCard } from './UpNextCard.tsx';
 
 // Recording (dialog, speech client, Whisper worker) loads on the first Record press only (D-19).
 const RecordDialog = lazy(() => import('./RecordDialog.tsx'));
+// Team panel (create/join/copy code) loads when first opened.
+const TeamPanel = lazy(() => import('./TeamPanel.tsx'));
 
 type NavId = 'notes' | 'board' | 'decisions';
 
@@ -199,6 +202,8 @@ export function Workspace() {
   const route = useRoute();
   const [resetOpen, setResetOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [activeTeam, setActiveTeam] = useState<{ id: string; name: string } | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -338,7 +343,7 @@ export function Workspace() {
                 {profileName ? (
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-[14px] font-medium leading-5">{profileName}</span>
-                    <span className="truncate text-[12px] leading-4 text-muted">{teamName}</span>
+                    <span className="truncate text-[12px] leading-4 text-muted">{activeTeam?.name ?? teamName}</span>
                   </span>
                 ) : (
                   <span className="min-w-0 truncate text-[14px] font-medium leading-5">{teamName}</span>
@@ -390,6 +395,13 @@ export function Workspace() {
                 <PrivacyNote />
                 <button
                   type="button"
+                  onClick={() => setTeamOpen(true)}
+                  className="press flex h-7 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
+                >
+                  <UsersThree size={14} aria-hidden /> Team{activeTeam ? `: ${activeTeam.name}` : ''}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setResetOpen(true)}
                   className="press flex h-7 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
                 >
@@ -425,7 +437,10 @@ export function Workspace() {
                   </IconButton>
                 );
               })}
-              <IconButton label="Reset sample workspace" onClick={() => setResetOpen(true)} className="mt-auto">
+              <IconButton label="Team" onClick={() => setTeamOpen(true)} className="mt-auto">
+                <UsersThree size={16} aria-hidden />
+              </IconButton>
+              <IconButton label="Reset sample workspace" onClick={() => setResetOpen(true)}>
                 <ArrowCounterClockwise size={16} aria-hidden />
               </IconButton>
               <IconButton label="Sign out" onClick={signOut}>
@@ -459,6 +474,16 @@ export function Workspace() {
                         className="absolute right-0 top-full z-50 mt-1 flex w-[280px] flex-col gap-2 rounded-xl bg-surface p-2 shadow-popover"
                       >
                         <PrivacyNote className="border-0 bg-sunken" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setTeamOpen(true);
+                          }}
+                          className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
+                        >
+                          <UsersThree size={16} aria-hidden /> Team
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -550,6 +575,17 @@ export function Workspace() {
       {ui.recordOpen && (
         <Suspense fallback={null}>
           <RecordDialog onClose={closeRecord} />
+        </Suspense>
+      )}
+
+      {teamOpen && (
+        <Suspense fallback={null}>
+          <TeamPanel
+            open={teamOpen}
+            onClose={() => setTeamOpen(false)}
+            activeTeamId={activeTeam?.id ?? null}
+            onActiveTeam={(id, name) => setActiveTeam(id ? { id, name: name ?? '' } : null)}
+          />
         </Suspense>
       )}
 
