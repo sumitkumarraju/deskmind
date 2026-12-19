@@ -145,8 +145,31 @@ export function mergeTask(base: TaskFields | null, local: TaskFields | null, rem
   return out;
 }
 
+/** Changed columns of a task the team already has (MD-01); `row` is the full row if it turns out missing. */
+export type TaskPatch = { id: string; patch: Partial<Omit<RemoteTaskRow, 'team_id' | 'id'>>; row: RemoteTaskRow };
+
+const COLUMN: Record<keyof TaskFields, keyof RemoteTaskRow> = {
+  title: 'title',
+  status: 'status',
+  assignee: 'assignee',
+  due: 'due',
+  priority: 'priority',
+  position: 'position',
+  blockedBy: 'blocked_by',
+};
+
+/** Only the fields that differ from the base, as columns (clamped like toRemoteTask). */
+export function patchFor(base: TaskFields, row: RemoteTaskRow, local: TaskFields): TaskPatch['patch'] {
+  const patch: Record<string, unknown> = {};
+  for (const k of TASK_FIELDS) if (!sameValue(base[k], local[k])) patch[COLUMN[k]] = row[COLUMN[k]];
+  return patch as TaskPatch['patch'];
+}
+
 export type PushPlan = {
+  /** Tasks the team has never had from here: inserted whole. */
   upserts: RemoteTaskRow[];
+  /** Tasks the team has: only the changed columns are written, so teammates' other edits stay. */
+  patches: TaskPatch[];
   tombstones: RemoteTaskRow[];
   /** Snapshot ids missing locally that the user did not delete here: pull them again, never tombstone. */
   lost: string[];
@@ -174,11 +197,16 @@ export function diffForPush(
   const now = opts.now ?? new Date().toISOString();
   const deleted = opts.deleted ?? new Set<string>();
   const upserts: RemoteTaskRow[] = [];
+  const patches: TaskPatch[] = [];
   const ids = new Set<string>();
   for (const t of localTasks) {
     ids.add(t.id);
     const base = snapshot[t.id];
-    if (!base || !sameFields(base, t)) upserts.push(toRemoteTask(t, teamId, sourceTitle(t)));
+    if (!base) upserts.push(toRemoteTask(t, teamId, sourceTitle(t)));
+    else if (!sameFields(base, t)) {
+      const row = toRemoteTask(t, teamId, sourceTitle(t));
+      patches.push({ id: t.id, patch: patchFor(base, row, t), row });
+    }
   }
   const tombstones: RemoteTaskRow[] = [];
   const lost: string[] = [];
@@ -190,7 +218,7 @@ export function diffForPush(
     }
     tombstones.push({ ...toRemoteTask({ id, ...f, sourceNoteId: null, notes: '', createdAt: now }, teamId, null), deleted_at: now });
   }
-  return { upserts, tombstones, lost };
+  return { upserts, patches, tombstones, lost };
 }
 
 export type PullResult = {

@@ -69,6 +69,8 @@ export function fakeBackend(userId: string) {
   const ops: Op[] = [];
   const holds: { table: string; kind: Op['kind']; gate: Promise<void> }[] = [];
   let clock = Date.parse('2026-12-19T10:00:00.000Z');
+  // Runs once, right before the next write (a teammate's write landing between pull and push).
+  const hooks: { beforeWrite: (() => void) | null } = { beforeWrite: null };
   const stamp = () => new Date((clock += 1000)).toISOString();
 
   function hold(table: string, kind: Op['kind']): () => void {
@@ -158,6 +160,11 @@ export function fakeBackend(userId: string) {
     async function run() {
       ops.push({ table, kind, payload: payload === undefined ? undefined : structuredClone(payload), filters: [...filters] });
       await gateFor(table, kind);
+      if (kind !== 'select' && hooks.beforeWrite) {
+        const h = hooks.beforeWrite;
+        hooks.beforeWrite = null;
+        h();
+      }
       const rows = db[table];
       if (kind === 'select') {
         let out = rows.filter(match).sort((a, b) => String(a.updated_at ?? '').localeCompare(String(b.updated_at ?? '')));
@@ -248,7 +255,7 @@ export function fakeBackend(userId: string) {
     db.team_members.push({ team_id: id, user_id: userId, display_name: 'Me', role: 'owner' });
   }
 
-  return { client: client as unknown as BackendClient, db, ops, hold, addTeam, stamp };
+  return { client: client as unknown as BackendClient, db, ops, hold, addTeam, stamp, hooks };
 }
 
 /** Polls until pred() is true (or throws after ms). */

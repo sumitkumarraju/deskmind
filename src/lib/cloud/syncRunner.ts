@@ -21,6 +21,7 @@ import {
   pullSince,
   saveSyncState,
   type RemoteDecision,
+  type RemoteTaskRow,
   type SyncState,
 } from './merge.ts';
 import { createTeam, listMyTeams } from './teams.ts';
@@ -31,6 +32,7 @@ export const ERROR_BACKOFF_MS = 30_000;
 export const LOCAL_EDIT_PUSH_MS = 1_500;
 const PAGE = 1000; // the Data API returns at most 1,000 rows per read
 const PUSH_CHUNK = 200;
+const PATCH_PARALLEL = 8; // concurrent per-task updates (each changed task is its own small write)
 const TASK_COLS = 'id, title, status, assignee, due, priority, position, blocked_by, source_note_title, deleted_at, updated_at';
 const DECISION_COLS = 'local_key, text, decided_on, note_title, created_by, deleted_at, updated_at';
 
@@ -261,15 +263,39 @@ async function cycle(): Promise<void> {
       save(me, s);
     }
     const local = new Map(getState().tasks.map((t) => [t.id, t]));
-    const rows = [...plan.upserts, ...plan.tombstones];
-    for (let i = 0; i < rows.length; i += PUSH_CHUNK) {
-      const chunk = rows.slice(i, i + PUSH_CHUNK);
+    const pushed = (id: string, gone: boolean) => {
+      const t = local.get(id);
+      if (gone || !t) delete s.snapshot[id];
+      else s.snapshot[id] = fieldsOf(t);
+    };
+    // New tasks go in whole (upserts need select+insert+update policies: 04-01).
+    for (let i = 0; i < plan.upserts.length; i += PUSH_CHUNK) {
+      const chunk = plan.upserts.slice(i, i + PUSH_CHUNK);
       check('push tasks', await client.from('tasks').upsert(chunk, { onConflict: 'team_id,id' }));
       if (stale()) return;
-      for (const r of chunk) {
-        const t = local.get(r.id);
-        if (r.deleted_at || !t) delete s.snapshot[r.id];
-        else s.snapshot[r.id] = fieldsOf(t);
+      for (const r of chunk) pushed(r.id, false);
+      save(me, s);
+    }
+    // Tasks the team has: only the changed columns (MD-01), and a delete sets only deleted_at.
+    const writes = [
+      ...plan.patches.map((p) => ({ id: p.id, patch: p.patch as Record<string, unknown>, row: p.row as RemoteTaskRow | null })),
+      ...plan.tombstones.map((t) => ({ id: t.id, patch: { deleted_at: t.deleted_at } as Record<string, unknown>, row: null })),
+    ];
+    for (let i = 0; i < writes.length; i += PATCH_PARALLEL) {
+      const batch = writes.slice(i, i + PATCH_PARALLEL);
+      const results = await Promise.all(
+        batch.map((w) => client.from('tasks').update(w.patch).eq('team_id', teamId).eq('id', w.id).select('id')),
+      );
+      if (stale()) return;
+      for (const [j, r] of results.entries()) {
+        const rows = check('push tasks', r) as unknown[] | null;
+        const w = batch[j];
+        // Not on the team (never arrived, or it went with a team reset): send the whole row.
+        if (w.row && (!rows || rows.length === 0)) {
+          check('push tasks', await client.from('tasks').upsert([w.row], { onConflict: 'team_id,id' }));
+          if (stale()) return;
+        }
+        pushed(w.id, !w.row);
       }
       save(me, s);
     }

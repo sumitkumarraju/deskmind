@@ -148,3 +148,20 @@ test('HI-03: the original owner claiming back never tombstones their team from a
   assert.ok(!fake.db.tasks.some((t) => t.id === 'b1'), "B's team task is not copied into USER's team");
   assert.deepEqual(localIds(), ['r1', 'r2', 'r3']);
 });
+
+test("MD-01: a push sends only the fields changed here, so a teammate's concurrent edit survives", async () => {
+  const fake = await start((f) => f.db.tasks.push(remoteTask('r1')));
+  store.updateTask('r1', { title: 'Renamed here' });
+  fake.hooks.beforeWrite = () => {
+    const row = fake.db.tasks.find((t) => t.id === 'r1')!;
+    row.status = 'done'; // a teammate, after our pull and before our push
+    row.updated_at = fake.stamp();
+  };
+  await syncOnce();
+  const row = fake.db.tasks.find((t) => t.id === 'r1')!;
+  assert.equal(row.title, 'Renamed here');
+  assert.equal(row.status, 'done', "the teammate's status is kept");
+  await syncOnce();
+  assert.equal(store.getState().tasks.find((t) => t.id === 'r1')?.status, 'done');
+  assert.equal(store.getState().tasks.find((t) => t.id === 'r1')?.title, 'Renamed here');
+});

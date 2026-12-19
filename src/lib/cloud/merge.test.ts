@@ -66,12 +66,14 @@ test('toRemoteTask carries exactly the D-1 whitelist', () => {
 
 test('no push payload contains a body, task notes, an extraction or a transcript', () => {
   const tasks = [task('a'), task('b', { status: 'doing' })];
-  const snapshot: Record<string, TaskFields> = { gone: fieldsOf(task('gone')) };
+  const snapshot: Record<string, TaskFields> = { gone: fieldsOf(task('gone')), b: fieldsOf(task('b')) };
   const plan = diffForPush(tasks, snapshot, TEAM, () => 'Planning sync', { deleted: new Set(['gone']) });
   const decisions = diffDecisions(decisionsFromNotes([note()]), { 'old:1': 'x\u00002026-01-01\u0000t' }, TEAM);
-  const json = JSON.stringify([plan.upserts, plan.tombstones, decisions.rows]);
+  assert.equal(plan.patches.length, 1);
+  const json = JSON.stringify([plan.upserts, plan.patches, plan.tombstones, decisions.rows]);
   for (const bad of ['body', '"notes"', 'extraction', 'transcript', 'SECRET BODY', 'private free text']) assert.ok(!json.includes(bad), bad);
-  for (const r of [...plan.upserts, ...plan.tombstones]) assert.deepEqual(Object.keys(r).sort(), KEYS);
+  for (const r of [...plan.upserts, ...plan.tombstones, ...plan.patches.map((p) => p.row)]) assert.deepEqual(Object.keys(r).sort(), KEYS);
+  for (const p of plan.patches) for (const k of Object.keys(p.patch)) assert.ok(KEYS.includes(k), k);
   for (const r of decisions.rows) assert.deepEqual(Object.keys(r).sort(), ['decided_on', 'deleted_at', 'local_key', 'note_title', 'team_id', 'text']);
 });
 
@@ -127,7 +129,8 @@ test('diffForPush: new and changed tasks plus tombstones for snapshot ids delete
     () => null,
     { deleted: new Set(['gone']), now: '2026-12-19T12:00:00.000Z' },
   );
-  assert.deepEqual(plan.upserts.map((r) => r.id).sort(), ['changed', 'new']);
+  assert.deepEqual(plan.upserts.map((r) => r.id), ['new']);
+  assert.deepEqual(plan.patches.map((p) => [p.id, p.patch]), [['changed', { status: 'done' }]], 'MD-01: only the changed column');
   assert.deepEqual(plan.tombstones.map((r) => [r.id, r.deleted_at]), [['gone', '2026-12-19T12:00:00.000Z']]);
   assert.deepEqual(plan.lost, []);
 });
