@@ -19,7 +19,9 @@ const HeroDemo = lazy(() => import('./HeroDemo.tsx').then((m) => ({ default: m.H
 
 /**
  * Mounts children once the placeholder is within about one viewport. The placeholder carries the
- * section id, so nav anchors (#features, #try) work before the chunk has loaded.
+ * section id, so nav anchors (#features, #try) work before the chunk has loaded. The first Tab
+ * press anywhere also mounts it: the empty placeholder has nothing focusable, so keyboard users
+ * would otherwise jump from the hero straight to the footer.
  */
 function Deferred({ id, minHeight, className, children }: { id?: string; minHeight?: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -31,9 +33,14 @@ function Deferred({ id, minHeight, className, children }: { id?: string; minHeig
       const t = setTimeout(() => setShow(true), 0);
       return () => clearTimeout(t);
     }
+    const onKey = (e: KeyboardEvent) => e.key === 'Tab' && setShow(true);
+    window.addEventListener('keydown', onKey);
     const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setShow(true), { rootMargin: '100% 0px' });
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      window.removeEventListener('keydown', onKey);
+    };
   }, [show]);
   const style = minHeight ? { minHeight } : undefined;
   const placeholder = <div ref={ref} id={id} className={className} style={style} />;
