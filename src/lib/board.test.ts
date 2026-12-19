@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { announce, COL_LABEL, COLS, dropIndex, filterTasks, keyFocus, keyMove, locate, moveTo, toColumns, UNASSIGNED, type Columns } from './board.ts';
+import { announce, boardCount, COL_LABEL, COLS, dropIndex, filterTasks, keyFocus, keyMove, locate, moveTo, toColumns, UNASSIGNED, type Columns } from './board.ts';
+import { sampleState } from './sample.ts';
 
 function frozen(c: Columns): Columns {
   return Object.freeze({ todo: Object.freeze([...c.todo]), doing: Object.freeze([...c.doing]), done: Object.freeze([...c.done]) }) as Columns;
@@ -111,4 +112,13 @@ test('mergeVisible keeps hidden ids in place', async () => {
   assert.deepEqual(mergeVisible(['a', 'b', 'c'], ['x', 'a', 'c'], vis('acx')), ['x', 'b', 'a', 'c']);
   // Empty column.
   assert.deepEqual(mergeVisible([], ['x'], () => true), ['x']);
+});
+
+test('boardCount is every card on the board, so the sidebar badge matches the All chip and the columns', () => {
+  let n = 0;
+  const { tasks } = sampleState('2026-12-19', () => `id-${++n}`);
+  const cols = toColumns(tasks);
+  assert.equal(boardCount(tasks), cols.todo.length + cols.doing.length + cols.done.length);
+  assert.equal(boardCount(tasks), filterTasks(tasks, new Set()).length);
+  assert.ok(tasks.some((t) => t.status === 'done'), 'the seed has a done card, which the old open-only badge left out');
 });

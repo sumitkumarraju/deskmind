@@ -2,6 +2,7 @@
 // format helpers, never the classifier or a worker.
 import type { MeetingResult, Turn } from '../engine/types.ts';
 import type { Task } from './persist.ts';
+import type { CommitmentThread } from './commitments.ts';
 import { formatDuration, isOverdue } from './format.ts';
 
 export type Moment = { kind: 'action' | 'decision'; label: string; at: string; start: number; end: number };
@@ -88,11 +89,17 @@ export type UpNextItem = { id: string; title: string; assignee: string | null; d
 
 const PRIORITY_RANK: Record<Task['priority'], number> = { high: 0, medium: 1, low: 2 };
 
-/** Open dated tasks, soonest due first, with overdue flags and open blocker titles. */
-export function upNext(tasks: readonly Task[], today: string, limit = 3): UpNextItem[] {
+/**
+ * Open dated tasks, soonest due first, with overdue flags and open blocker titles. A commitment
+ * that slipped across meetings is several tasks in one thread (see commitments.ts); only its
+ * latest mention is listed, so the same promise shows once, with its latest due date.
+ */
+export function upNext(tasks: readonly Task[], today: string, limit = 3, threads: readonly CommitmentThread[] = []): UpNextItem[] {
   const byId = new Map(tasks.map((t) => [t.id, t]));
+  const superseded = new Set<string>();
+  for (const th of threads) for (const id of th.taskIds.slice(0, -1)) superseded.add(id);
   return tasks
-    .filter((t): t is Task & { due: string } => t.status !== 'done' && !!t.due)
+    .filter((t): t is Task & { due: string } => t.status !== 'done' && !!t.due && !superseded.has(t.id))
     .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.position - b.position)
     .slice(0, Math.max(0, limit))
     .map((t) => ({

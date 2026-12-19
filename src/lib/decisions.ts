@@ -47,3 +47,24 @@ export function countDecisions(notes: readonly DecisionNote[]): number {
   for (const note of notes) n += note.extraction?.decisions.length ?? 0;
   return n;
 }
+
+/**
+ * Sidebar decision total, real from the first load. A note with a saved extraction counts what
+ * it saved (what the Decisions view shows). A note that was never extracted counts through
+ * `previews` (note id -> decisions found by a background extraction that is not saved to the
+ * note, so opening it still starts at "Extract"). Null while any non-empty note is still unknown,
+ * so the badge never shows a 0 that is not real.
+ */
+export function decisionTotal(notes: readonly DecisionNote[], previews: ReadonlyMap<string, number>): number | null {
+  let n = 0;
+  for (const note of notes) {
+    if (note.extraction) n += note.extraction.decisions.length;
+    else if (!note.body.trim()) continue;
+    else {
+      const p = previews.get(note.id);
+      if (p === undefined) return null;
+      n += p;
+    }
+  }
+  return n;
+}

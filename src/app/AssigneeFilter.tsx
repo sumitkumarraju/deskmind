@@ -1,6 +1,6 @@
 import { Avatar } from '../components/TaskCard.tsx';
 import { cn } from '../lib/cn.ts';
-import { UNASSIGNED } from '../lib/board.ts';
+import { boardCount, UNASSIGNED } from '../lib/board.ts';
 import type { Task } from '../lib/store.ts';
 
 type Props = {
@@ -38,7 +38,7 @@ export function AssigneeFilter({ members, tasks, selected, onChange }: Props) {
     <div role="group" aria-label="Filter by assignee" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0">
       <button type="button" aria-pressed={all} onClick={() => onChange(new Set())} className={cn(CHIP, all ? ON : OFF)}>
         All
-        <span className={cn('font-mono text-[12px] leading-4 tabular-nums', all ? 'opacity-80' : 'text-muted')}>{tasks.length}</span>
+        <span className={cn('font-mono text-[12px] leading-4 tabular-nums', all ? 'opacity-80' : 'text-muted')}>{boardCount(tasks)}</span>
       </button>
       {names.map((name) => {
         const on = selected.has(name);

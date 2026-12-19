@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { ingest } from '../engine/ingest.ts';
 import type { Action, Decision, Turn } from '../engine/types.ts';
 import type { Task } from './persist.ts';
+import { buildThreads } from './commitments.ts';
 import { keyMoments, talkTime, upNext } from './insights.ts';
+import { sampleState } from './sample.ts';
 
 const action = (title: string, start: number, turnIndex: number): Action => ({
   title,
@@ -116,4 +118,35 @@ test('upNext lists open dated tasks soonest first with overdue and blockers', ()
   assert.equal(r[1].overdue, false);
   assert.deepEqual(r[1].blockers, ['Task over']);
   assert.equal(upNext(tasks, '2026-12-19', 10).length, 4);
+});
+
+test('upNext lists a commitment that slipped across meetings once, with its latest due date', () => {
+  // The seed books the venue in two meetings on purpose (a slipped promise): two tasks, one thread.
+  const today = '2026-12-19';
+  let n = 0;
+  const { tasks, notes } = sampleState(today, () => `id-${++n}`);
+  const venue = tasks.filter((t) => t.title === 'Book the venue for the January offsite');
+  assert.equal(venue.length, 2, 'the seed keeps both mentions as tasks');
+  const threads = buildThreads(tasks, notes, today);
+
+  const r = upNext(tasks, today, 10, threads);
+  const shown = r.filter((x) => x.title === 'Book the venue for the January offsite');
+  assert.equal(shown.length, 1);
+  const latest = venue.reduce((a, b) => ((a.due ?? '') > (b.due ?? '') ? a : b));
+  assert.equal(shown[0].id, latest.id);
+  assert.equal(shown[0].due, latest.due);
+  assert.equal(new Set(r.map((x) => x.title)).size, r.length, 'no title twice');
+
+  // Without threads (old behaviour) the same promise took two of the three slots.
+  assert.equal(upNext(tasks, today, 10).filter((x) => x.title === shown[0].title).length, 2);
+});
+
+test('upNext drops an earlier open mention once the latest mention of the promise is done', () => {
+  const tasks = [
+    task('a', { title: 'Book the venue', assignee: 'Marco', due: '2026-12-15', sourceNoteId: 'n1' }),
+    task('b', { title: 'Book the venue', assignee: 'Marco', due: '2026-12-26', sourceNoteId: 'n2', status: 'done' }),
+  ];
+  const threads = [{ taskIds: ['a', 'b'] }] as unknown as Parameters<typeof upNext>[3];
+  // The latest mention is done, so the promise is kept and nothing open is listed for it.
+  assert.deepEqual(upNext(tasks, '2026-12-19', 3, threads).map((x) => x.id), []);
 });

@@ -83,6 +83,15 @@ export function dropIndex(midpoints: readonly number[], y: number): number {
 
 export const UNASSIGNED = '__unassigned';
 
+/**
+ * The one board count: every card on the board, all three columns. The sidebar "Board" badge and
+ * the "All" filter chip both read it, so they always match the columns (they used to disagree:
+ * open tasks vs all tasks).
+ */
+export function boardCount(tasks: readonly unknown[]): number {
+  return tasks.length;
+}
+
 export function filterTasks<T extends { assignee: string | null }>(tasks: readonly T[], selected: ReadonlySet<string>): T[] {
   if (!selected.size) return [...tasks];
   return tasks.filter((t) => selected.has(t.assignee ?? UNASSIGNED));

@@ -1,13 +1,14 @@
-import type { MouseEvent } from 'react';
+import { useMemo, type MouseEvent } from 'react';
 import { Lock } from '@phosphor-icons/react';
 import { Avatar } from '../components/TaskCard.tsx';
 import { todayIso } from '../engine/dates.ts';
 import { cn } from '../lib/cn.ts';
+import { buildThreads } from '../lib/commitments.ts';
 import { formatDue } from '../lib/format.ts';
 import { upNext } from '../lib/insights.ts';
 import { navigate } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
-import type { Task } from '../lib/store.ts';
+import type { Note, Task } from '../lib/store.ts';
 
 // Sidebar "Up next": the soonest-due open commitments, with blockers from 3.1 (P-01, WSP-01).
 
@@ -18,9 +19,13 @@ function onLinkClick(e: MouseEvent<HTMLAnchorElement>, href: string) {
   navigate(href);
 }
 
-export function UpNextCard({ tasks, className }: { tasks: readonly Task[]; className?: string }) {
+export function UpNextCard({ tasks, notes, className }: { tasks: readonly Task[]; notes: readonly Note[]; className?: string }) {
   const today = todayIso();
-  const items = upNext(tasks, today);
+  // Threads collapse a slipped commitment (same promise, several meetings) to one row. They only
+  // read each note's id and date, so typing in a note does not rebuild them.
+  const noteDates = notes.map((n) => n.id + '@' + n.createdAt).join('|');
+  const threads = useMemo(() => buildThreads(tasks, notes, today), [tasks, noteDates, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = upNext(tasks, today, 3, threads);
 
   return (
     <section aria-label="Up next" className={cn('rounded-xl border border-line bg-surface p-3', className)}>

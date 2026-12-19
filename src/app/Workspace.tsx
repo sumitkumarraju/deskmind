@@ -21,7 +21,8 @@ import { IconButton } from '../components/ui/IconButton.tsx';
 import { Kbd } from '../components/ui/Kbd.tsx';
 import { Toaster } from '../components/ui/Toast.tsx';
 import { cn } from '../lib/cn.ts';
-import { countDecisions } from '../lib/decisions.ts';
+import { boardCount } from '../lib/board.ts';
+import { decisionTotal } from '../lib/decisions.ts';
 import { lastNavigationWasPop, navigate, useRoute } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
 import { clearSession, getSession, loginPath } from '../lib/session.ts';
@@ -49,6 +50,7 @@ import { DecisionsView } from './DecisionsView.tsx';
 import { FolderList } from './FolderList.tsx';
 import { NotesView } from './NotesView.tsx';
 import { UpNextCard } from './UpNextCard.tsx';
+import { useDecisionPreviews } from './useDecisionPreviews.ts';
 
 // Recording (dialog, speech client, Whisper worker) loads on the first Record press only (D-19).
 const RecordDialog = lazy(() => import('./RecordDialog.tsx'));
@@ -307,8 +309,11 @@ export function Workspace() {
   const removeRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const openTasks = tasks.filter((t) => t.status !== 'done').length;
-  const decisionCount = countDecisions(notes);
+  // Same count as the board's "All" chip (every card), so the two never disagree.
+  const boardTotal = boardCount(tasks);
+  // Real from the first load: never-extracted notes are counted in the background.
+  const decisionPreviews = useDecisionPreviews(notes, members);
+  const decisionCount = decisionTotal(notes, decisionPreviews);
   const activeNav: NavId = route.view === 'board' ? 'board' : route.view === 'decisions' ? 'decisions' : 'notes';
   const viewKey = activeNav;
   const pageKey = route.view === 'note' ? `note:${route.id}` : route.view;
@@ -400,7 +405,7 @@ export function Workspace() {
           ? `${currentNote.title || 'Untitled note'} · Deskmind`
           : 'Notes · Deskmind';
 
-  const count = (id: NavId) => (id === 'board' ? openTasks : id === 'decisions' ? decisionCount : notes.length);
+  const count = (id: NavId) => (id === 'board' ? boardTotal : id === 'decisions' ? decisionCount : notes.length);
   const onDetail = route.view === 'note';
 
   // Folder picked in the sidebar: stay on the open note if it is in the folder, else open the folder's most recent note.
@@ -490,7 +495,7 @@ export function Workspace() {
               </ul>
               <FolderList notes={notes} onPick={onFolderPick} className="mt-5" />
               <div className="mt-auto flex flex-col gap-1 pt-5">
-                <UpNextCard tasks={tasks} className="mb-1" />
+                <UpNextCard tasks={tasks} notes={notes} className="mb-1" />
                 <PrivacyNote />
                 <button
                   type="button"
