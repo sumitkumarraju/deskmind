@@ -118,6 +118,11 @@ function save(id: string, s: SyncState) {
   if (k) saveSyncState(k, id, s);
 }
 
+function withSyncLock(id: string, fn: () => Promise<void>): Promise<void> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? locks.request(`deskmind-sync:${id}`, fn).then(() => undefined) : fn();
+}
+
 function schedule(ms: number) {
   if (timer !== null) clearTimeout(timer);
   timer = null;
@@ -181,7 +186,9 @@ async function cycle(): Promise<void> {
   running = true;
   const me = userId;
   const myEpoch = epoch;
-  const stale = () => userId !== me || epoch !== myEpoch;
+  // Set once the cycle knows its team: another tab switching team makes this cycle stale too.
+  let myTeam: string | undefined;
+  const stale = () => userId !== me || epoch !== myEpoch || (myTeam !== undefined && load(me)?.teamId !== myTeam);
   let next = SYNC_INTERVAL_MS;
   try {
     if (offlineNow()) {
@@ -200,120 +207,133 @@ async function cycle(): Promise<void> {
       emit({ status: offlineNow() ? 'offline' : 'off' });
       return;
     }
-    let s = load(me);
-    if (!s) return;
+    // One cycle at a time per account across this browser's tabs: both share one sync state (MD-07).
+    await withSyncLock(me, async () => {
+      if (stale()) return; // switched team or account while waiting for the lock
+      let s = load(me);
+      if (!s) return;
 
-    // Whose local workspace is this? Unclaimed: claim it, and every local task and decision uploads.
-    const k = kv();
-    const owner = k ? ownerOf(k, me) : 'mine';
-    // Owned by another account (shared browser): never auto-upload, wait for the banner choice (T-04-12).
-    if (owner === 'other') {
-      emit({ status: 'paused', conflict: !localOnly, ...fromState(s) });
-      return;
-    }
-    if (owner === 'unclaimed' && k) {
-      // Nobody's yet (fresh browser, guest work, after a sign-out cleared it): claim it and start a
-      // fresh merge base. Blocked storage claims again next time.
-      if (!claimWorkspace(k, me)) return;
-      s = load(me) ?? s;
-    }
-    if (!view.conflict) emit({ status: view.status === 'synced' ? 'synced' : 'syncing' });
-
-    const picked = await ensureTeam(client, s);
-    if (stale()) return;
-    s = { ...picked, claimed: true };
-    const teamId = s.teamId!;
-
-    // Pull first, so a push never overwrites a teammate's newer field with a stale value.
-    const since = pullSince(s.cursor);
-    const [taskRows, decisionRows, memberRows] = await Promise.all([
-      readAll(client, 'tasks', TASK_COLS, teamId, since),
-      readAll(client, 'decisions', DECISION_COLS, teamId, since),
-      client.from('team_members').select('user_id, display_name').eq('team_id', teamId).range(0, 199),
-    ]);
-    if (stale()) return; // signed out or switched team meanwhile
-    const members = { ...s.members };
-    for (const m of (check('members', memberRows) ?? []) as { user_id: string; display_name: string }[]) {
-      if (typeof m.user_id === 'string' && typeof m.display_name === 'string') members[m.user_id] = m.display_name.slice(0, 80);
-    }
-    const pulled = applyPull(getState().tasks, s, taskRows);
-    applying = true;
-    try {
-      applyRemote({ upserts: pulled.upserts, removeIds: pulled.removeIds, members: Object.values(members).filter(Boolean) });
-    } finally {
-      applying = false;
-    }
-    s = {
-      ...s,
-      snapshot: pulled.snapshot,
-      titles: pulled.titles,
-      members,
-      remoteDecisions: applyDecisionRows(s.remoteDecisions, decisionRows),
-      cursor: nextCursor([...taskRows, ...decisionRows], s.cursor),
-    };
-    save(me, s);
-
-    // Push local changes since the snapshot (upserts need select+insert+update policies: 04-01).
-    // Only tasks deleted here become tombstones; anything else missing is pulled again (CR-01).
-    const deleted = deletedTaskIds();
-    // The seeded sample stays local until the user changes it (MD-05); once synced it syncs as usual.
-    const sample = untouchedSample();
-    const snap = s.snapshot;
-    const ownTasks = getState().tasks.filter((t) => !sample.taskIds.has(t.id) || t.id in snap);
-    const plan = diffForPush(ownTasks, s.snapshot, teamId, sourceTitleFor(s), { deleted });
-    if (plan.lost.length) {
-      for (const id of plan.lost) delete s.snapshot[id];
-      s.cursor = null; // the next pull is a full one and brings them back
-      save(me, s);
-    }
-    const local = new Map(getState().tasks.map((t) => [t.id, t]));
-    const pushed = (id: string, gone: boolean) => {
-      const t = local.get(id);
-      if (gone || !t) delete s.snapshot[id];
-      else s.snapshot[id] = fieldsOf(t);
-    };
-    // New tasks go in whole (upserts need select+insert+update policies: 04-01).
-    for (let i = 0; i < plan.upserts.length; i += PUSH_CHUNK) {
-      const chunk = plan.upserts.slice(i, i + PUSH_CHUNK);
-      check('push tasks', await client.from('tasks').upsert(chunk, { onConflict: 'team_id,id' }));
-      if (stale()) return;
-      for (const r of chunk) pushed(r.id, false);
-      save(me, s);
-    }
-    // Tasks the team has: only the changed columns (MD-01), and a delete sets only deleted_at.
-    const writes = [
-      ...plan.patches.map((p) => ({ id: p.id, patch: p.patch as Record<string, unknown>, row: p.row as RemoteTaskRow | null })),
-      ...plan.tombstones.map((t) => ({ id: t.id, patch: { deleted_at: t.deleted_at } as Record<string, unknown>, row: null })),
-    ];
-    for (let i = 0; i < writes.length; i += PATCH_PARALLEL) {
-      const batch = writes.slice(i, i + PATCH_PARALLEL);
-      const results = await Promise.all(
-        batch.map((w) => client.from('tasks').update(w.patch).eq('team_id', teamId).eq('id', w.id).select('id')),
-      );
-      if (stale()) return;
-      for (const [j, r] of results.entries()) {
-        const rows = check('push tasks', r) as unknown[] | null;
-        const w = batch[j];
-        // Not on the team (never arrived, or it went with a team reset): send the whole row.
-        if (w.row && (!rows || rows.length === 0)) {
-          check('push tasks', await client.from('tasks').upsert([w.row], { onConflict: 'team_id,id' }));
-          if (stale()) return;
-        }
-        pushed(w.id, !w.row);
+      // Whose local workspace is this? Unclaimed: claim it, and every local task and decision uploads.
+      const k = kv();
+      const owner = k ? ownerOf(k, me) : 'mine';
+      // Owned by another account (shared browser): never auto-upload, wait for the banner choice (T-04-12).
+      if (owner === 'other') {
+        emit({ status: 'paused', conflict: !localOnly, ...fromState(s) });
+        return;
       }
-      save(me, s);
-    }
-    // Tombstones are on the team now; ids that were never synced from here need none.
-    const present = new Set(getState().tasks.map((t) => t.id));
-    forgetDeletedTasks([...deleted].filter((id) => !(id in s.snapshot) || present.has(id)));
-    const decisions = diffDecisions(decisionsFromNotes(getState().notes.filter((n) => !sample.noteIds.has(n.id))), s.decisionsPushed, teamId);
-    for (let i = 0; i < decisions.rows.length; i += PUSH_CHUNK) {
-      check('push decisions', await client.from('decisions').upsert(decisions.rows.slice(i, i + PUSH_CHUNK), { onConflict: 'team_id,local_key' }));
+      if (owner === 'unclaimed' && k) {
+        // Nobody's yet (fresh browser, guest work, after a sign-out cleared it): claim it and start a
+        // fresh merge base. Blocked storage claims again next time.
+        if (!claimWorkspace(k, me)) return;
+        s = load(me) ?? s;
+      }
+      if (!view.conflict) emit({ status: view.status === 'synced' ? 'synced' : 'syncing' });
+
+      const picked = await ensureTeam(client, s);
       if (stale()) return;
-    }
-    s.decisionsPushed = decisions.pushed;
-    save(me, s);
-    emit({ status: 'synced', at: Date.now(), conflict: false, ...fromState(s) });
+      const current = load(me);
+      if (current && current.teamId !== s.teamId) {
+        // Another tab switched team meanwhile: show it, and sync with it right after this.
+        emit(fromState(current));
+        again = true;
+        return;
+      }
+      s = { ...picked, claimed: true };
+      const teamId = s.teamId!;
+      if (current?.teamId !== teamId) save(me, s); // a team picked or created just now
+      myTeam = teamId;
+
+      // Pull first, so a push never overwrites a teammate's newer field with a stale value.
+      const since = pullSince(s.cursor);
+      const [taskRows, decisionRows, memberRows] = await Promise.all([
+        readAll(client, 'tasks', TASK_COLS, teamId, since),
+        readAll(client, 'decisions', DECISION_COLS, teamId, since),
+        client.from('team_members').select('user_id, display_name').eq('team_id', teamId).range(0, 199),
+      ]);
+      if (stale()) return; // signed out or switched team meanwhile
+      const members = { ...s.members };
+      for (const m of (check('members', memberRows) ?? []) as { user_id: string; display_name: string }[]) {
+        if (typeof m.user_id === 'string' && typeof m.display_name === 'string') members[m.user_id] = m.display_name.slice(0, 80);
+      }
+      const pulled = applyPull(getState().tasks, s, taskRows);
+      applying = true;
+      try {
+        applyRemote({ upserts: pulled.upserts, removeIds: pulled.removeIds, members: Object.values(members).filter(Boolean) });
+      } finally {
+        applying = false;
+      }
+      s = {
+        ...s,
+        snapshot: pulled.snapshot,
+        titles: pulled.titles,
+        members,
+        remoteDecisions: applyDecisionRows(s.remoteDecisions, decisionRows),
+        cursor: nextCursor([...taskRows, ...decisionRows], s.cursor),
+      };
+      save(me, s);
+
+      // Push local changes since the snapshot (upserts need select+insert+update policies: 04-01).
+      // Only tasks deleted here become tombstones; anything else missing is pulled again (CR-01).
+      const deleted = deletedTaskIds();
+      // The seeded sample stays local until the user changes it (MD-05); once synced it syncs as usual.
+      const sample = untouchedSample();
+      const snap = s.snapshot;
+      const ownTasks = getState().tasks.filter((t) => !sample.taskIds.has(t.id) || t.id in snap);
+      const plan = diffForPush(ownTasks, s.snapshot, teamId, sourceTitleFor(s), { deleted });
+      if (plan.lost.length) {
+        for (const id of plan.lost) delete s.snapshot[id];
+        s.cursor = null; // the next pull is a full one and brings them back
+        save(me, s);
+      }
+      const local = new Map(getState().tasks.map((t) => [t.id, t]));
+      const pushed = (id: string, gone: boolean) => {
+        const t = local.get(id);
+        if (gone || !t) delete s.snapshot[id];
+        else s.snapshot[id] = fieldsOf(t);
+      };
+      // New tasks go in whole (upserts need select+insert+update policies: 04-01).
+      for (let i = 0; i < plan.upserts.length; i += PUSH_CHUNK) {
+        const chunk = plan.upserts.slice(i, i + PUSH_CHUNK);
+        check('push tasks', await client.from('tasks').upsert(chunk, { onConflict: 'team_id,id' }));
+        if (stale()) return;
+        for (const r of chunk) pushed(r.id, false);
+        save(me, s);
+      }
+      // Tasks the team has: only the changed columns (MD-01), and a delete sets only deleted_at.
+      const writes = [
+        ...plan.patches.map((p) => ({ id: p.id, patch: p.patch as Record<string, unknown>, row: p.row as RemoteTaskRow | null })),
+        ...plan.tombstones.map((t) => ({ id: t.id, patch: { deleted_at: t.deleted_at } as Record<string, unknown>, row: null })),
+      ];
+      for (let i = 0; i < writes.length; i += PATCH_PARALLEL) {
+        const batch = writes.slice(i, i + PATCH_PARALLEL);
+        const results = await Promise.all(
+          batch.map((w) => client.from('tasks').update(w.patch).eq('team_id', teamId).eq('id', w.id).select('id')),
+        );
+        if (stale()) return;
+        for (const [j, r] of results.entries()) {
+          const rows = check('push tasks', r) as unknown[] | null;
+          const w = batch[j];
+          // Not on the team (never arrived, or it went with a team reset): send the whole row.
+          if (w.row && (!rows || rows.length === 0)) {
+            check('push tasks', await client.from('tasks').upsert([w.row], { onConflict: 'team_id,id' }));
+            if (stale()) return;
+          }
+          pushed(w.id, !w.row);
+        }
+        save(me, s);
+      }
+      // Tombstones are on the team now; ids that were never synced from here need none.
+      const present = new Set(getState().tasks.map((t) => t.id));
+      forgetDeletedTasks([...deleted].filter((id) => !(id in s.snapshot) || present.has(id)));
+      const decisions = diffDecisions(decisionsFromNotes(getState().notes.filter((n) => !sample.noteIds.has(n.id))), s.decisionsPushed, teamId);
+      for (let i = 0; i < decisions.rows.length; i += PUSH_CHUNK) {
+        check('push decisions', await client.from('decisions').upsert(decisions.rows.slice(i, i + PUSH_CHUNK), { onConflict: 'team_id,local_key' }));
+        if (stale()) return;
+      }
+      s.decisionsPushed = decisions.pushed;
+      save(me, s);
+      emit({ status: 'synced', at: Date.now(), conflict: false, ...fromState(s) });
+    });
   } catch (e) {
     const offline = (e instanceof SyncError && e.offline) || offlineNow();
     emit({ status: offline ? 'offline' : 'error' });

@@ -182,3 +182,42 @@ test('MD-05: an untouched sample workspace uploads nothing; a sample task the us
   await syncOnce();
   assert.deepEqual(fake.db.tasks.map((t) => t.title), ['My real task now']);
 });
+
+test('MD-07: cycles take a per-account Web Lock, so two tabs never run one at the same time', async () => {
+  const fake = await start((f) => f.db.tasks.push(remoteTask('r1')));
+  let release!: () => void;
+  const otherTab = new Promise<void>((r) => (release = r));
+  let held!: () => void;
+  const isHeld = new Promise<void>((r) => (held = r));
+  void navigator.locks.request(`deskmind-sync:${USER}`, () => {
+    held();
+    return otherTab;
+  });
+  await isHeld;
+  const opsBefore = fake.ops.length;
+  const before = runner.syncCycles();
+  runner.syncNow();
+  await tick(30);
+  assert.equal(fake.ops.length, opsBefore, 'waits while the other tab syncs');
+  release();
+  await waitFor(() => runner.syncCycles() > before);
+  assert.ok(fake.ops.length > opsBefore);
+});
+
+test("MD-07: another tab's team switch during this tab's cycle is not overwritten", async () => {
+  const T2 = '00000000-0000-4000-8000-0000000000cc';
+  const fake = await start((f) => {
+    f.db.tasks.push(remoteTask('r1'));
+    f.addTeam(T2, 'Other');
+  });
+  const release = fake.hold('tasks', 'select');
+  const before = runner.syncCycles();
+  runner.syncNow();
+  await tick(5);
+  // The other tab switched team: it wrote a fresh sync state for T2.
+  merge.saveSyncState(local, USER, { ...merge.freshSyncState(), teamId: T2, teamName: 'Other', claimed: true });
+  release();
+  await waitFor(() => runner.syncCycles() > before);
+  await tick(5);
+  assert.equal(syncState().teamId, T2);
+});
