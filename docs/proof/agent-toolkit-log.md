@@ -107,6 +107,14 @@ Plan 04-01, Task 2:
 - ~/.claude/skills/aws-amplify/references/backend-auth-policies.md
 - ~/.claude/skills/aws-amplify/references/backend-local-dev-server.md
 
+Plan 04-01, Task 3:
+
+- ~/.claude/skills/aws-amplify/references/backend-page-with-login.md (step 6, the check script)
+- ~/.claude/skills/aws-amplify/references/backend-sdk-client.md
+- ~/.claude/skills/aws-amplify/references/backend-sdk-auth.md
+- ~/.claude/skills/aws-amplify/references/backend-auth-policies.md ("Testing policies")
+- ~/.claude/skills/aws-amplify/references/backend-auth-data-api.md
+
 ## Commands run
 
 ### Task 1: credentials and name check (getting-started.md Step 1 / Option C)
@@ -217,4 +225,88 @@ $ aws amplifygen3 local db query "select relname, relrowsecurity from pg_class w
 $ aws amplifygen3 local status --output json
 {"ok": true, "data": {"project": "deskmind-f0be21", "local": "running", "endpoint": "http://localhost:3001", "publishable_key": "hpk_v1.local", "services": {"gateway": "healthy", "db": "healthy", "auth": "healthy"}, "mail": {"status": "running", "ui": "http://localhost:8025"}}}
 ```
+
+### Task 3: SDK policy check (backend-auth-policies.md "Testing policies")
+
+`scripts/check-teams.mjs` follows the shape of backend-page-with-login.md step 6: SDK only
+(`createClientFromEnv()`, one client per user, no raw `fetch`), password from `CHECK_LOGIN_PASSWORD`
+(a fresh `openssl rand` value per run, never written down). The user approved throwaway
+`check-*@example.com` users on 2026-12-19 (recorded in STATE.md).
+
+```
+$ AMPLIFY_BACKEND_URL=$(jq -r .local.endpoint amplify.local.json) AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
+  CHECK_LOGIN_PASSWORD (a fresh openssl rand value, not logged) node scripts/check-teams.mjs
+test user: check-a-1797672277461@example.com
+test user: check-b-1797672277461@example.com
+{
+  bTasksBefore: 0,
+  bTeamsBefore: 0,
+  bWriteBefore: 'WRITE_CONFLICT',
+  badJoin: 'P0002',
+  bTasksAfter: 1,
+  decisions: 1,
+  bMembers: 2,
+  anonTasks: '42501',
+  anonJoin: '42501'
+} OK
+(exit 0; a second run for the plan's verify step also printed OK, users check-*-1797672295050@example.com)
+
+$ aws amplifygen3 local backend user delete --email check-a-1797672277461@example.com --yes
+✓ Deleted sign-in user check-a-1797672277461@example.com from the local stack at http://localhost:3001
+$ aws amplifygen3 local backend user get --email check-a-1797672277461@example.com
+No sign-in user has the email 'check-a-1797672277461@example.com'.   (exit 249)
+$ aws amplifygen3 local backend user delete --email check-b-1797672277461@example.com --yes
+✓ Deleted sign-in user check-b-1797672277461@example.com from the local stack at http://localhost:3001
+$ aws amplifygen3 local backend user get --email check-b-1797672277461@example.com
+No sign-in user has the email 'check-b-1797672277461@example.com'.   (exit 249)
+$ aws amplifygen3 local backend user delete --email check-a-1797672295050@example.com --yes   -> Deleted
+$ aws amplifygen3 local backend user delete --email check-b-1797672295050@example.com --yes   -> Deleted
+
+$ aws amplifygen3 local db query "select (select count(*) from public.teams) teams, (select count(*) from public.tasks) tasks, ..."
+[{"teams": "0", "tasks": "0", "decisions": "0", "members": "0"}]     (the script deletes its team; rows cascade)
+
+$ aws amplifygen3 local db lint --level performance
+[]      (no auth_rls_initplan or multiple_permissive_policies findings)
+```
+
+## Backend built with the skill
+
+Migrations (all created with `local migration create`, applied by `local run`):
+
+| File | What it holds |
+|------|---------------|
+| `migrations/20261219092110_create_teams.sql` | schema `private`; `teams`, `team_members`; `private.my_team_ids()`; `public.join_team(text, text)` |
+| `migrations/20261219092112_create_tasks.sql` | `private.touch_row()` trigger; `tasks` (team-scoped key, tombstones) |
+| `migrations/20261219092114_create_decisions.sql` | `decisions` (unique `team_id, local_key` for upserts) |
+
+Which skill rule each choice follows:
+
+- **Backend Rule 2** (schema changes are new files): every file named by `local migration create`;
+  SQL written before the first `local run`; applied files are never edited (a fix would be a new file).
+- **Backend Rule 3** (tables in `public`): all four tables are in `public`; helpers that the Data API
+  must not serve are in a `private` schema of our own (backend-migrations-create.md rule 8).
+- **Backend Rule 4** (grants + RLS + policies in the table's migration): each file grants its table,
+  runs `enable row level security` and adds one policy per operation `to authenticated`, all using
+  `(select auth.uid())`. No `using (true)`, no RLS disabled, nothing granted to `anon`. Lint at
+  `--level error` and `--level performance` is clean, and `relrowsecurity` is `t` on all four tables.
+- **"Members who see each other" pattern** (backend-auth-policies.md): a policy on `team_members`
+  that reads `team_members` would recurse (`42P17`), so every membership check goes through
+  `private.my_team_ids()`, a `security definer` SQL function with `set search_path = ''` that returns
+  only the caller's own team ids, with `usage` on `private` and `execute` granted to `authenticated`.
+- **"Public counts" definer in `public`** (backend-auth-policies.md, backend-auth-grants-rls.md
+  SECURITY DEFINER bullet): `public.join_team` checks `auth.uid()`, normalizes the code, returns only
+  the team's id and name, has `search_path = ''`, and is revoked from `public, anon` and granted to
+  `authenticated` only. The check shows anon gets `42501` and an unknown code gets `P0002`.
+- **Column grants** (backend-auth-grants-rls.md, first bullet): `grant insert (name), update (name)`
+  on `teams` and `insert (team_id, display_name, role), update (display_name)` on `team_members`, so
+  a client never picks a team's `id`, `join_code` or `created_by`, or changes its own `role`. Tasks use
+  `(team_id, id)` as the key so a write can't probe another team's task ids.
+- **Owner columns** (backend-migrations-create.md rule 10): `text not null default auth.uid()`,
+  referencing `auth."user"(id) on delete cascade` where a row belongs to the user, with an index.
+- **Testing policies** (backend-auth-policies.md): two users and signed out, through the SDK; test
+  rows deleted by key (the team, whose rows cascade), test users deleted by email afterwards.
+- **D-1**: no column holds a meeting note's text, a transcript, audio or task free-text notes; tasks
+  keep only `source_note_title` and decisions only `note_title`.
+- **Backend Rule 5 / Security**: `.secrets/` and `amplify.local.json` are gitignored; the only key in
+  this log is the local stack's fixed `hpk_v1.local`.
 
