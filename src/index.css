@@ -18,7 +18,7 @@
   --danger: oklch(0.55 0.19 27);
   --danger-fill: oklch(0.55 0.19 27);
   --danger-soft: oklch(0.55 0.19 27 / 0.12);
-  --scrim: oklch(0.2 0.01 260 / 0.32);
+  --scrim: oklch(0.2 0.01 260 / 0.45);
   --focus: var(--accent-text);
   --shadow-pop: 0 2px 4px oklch(0.3 0.02 260 / 0.06), 0 16px 40px -12px oklch(0.3 0.02 260 / 0.22);
   /* Folder (note tag) dots: low chroma, hues spread so they read apart on bg and surface. */
