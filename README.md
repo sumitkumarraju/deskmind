@@ -54,7 +54,7 @@ Language switching is automatic, like a dictation app. Each live slice is checke
 
 **Summary and Ask.** Each note has an extractive on-device Summary (decisions and an action item checklist), a Key moments and Talk time rail, and Ask, which returns the best matching sentences from the note with highlighted terms. Both use BM25 over the note's sentences. There is no LLM and no network call.
 
-**Teams and sync.** Sign up with email and password, create a team, share its join code and see teammates' task and decision changes in about 10 to 12 seconds without reloading. You can use the full workspace as a guest (stored only in your browser), then sign up and keep your tasks and decisions. Google and GitHub buttons read "Coming soon" until those providers are configured on the backend.
+**Teams and sync.** Sign up with email and password, create a team, share its join code and see teammates' task and decision changes in about 10 to 12 seconds without reloading. You can use the full workspace as a guest (stored only in your browser), then sign up and keep your tasks and decisions. Sign-up requires a verified email on the deployed site. Google and GitHub sign-in buttons appear only if those providers are configured on the backend.
 
 ## Privacy model
 
@@ -212,7 +212,7 @@ Other engine scripts: `npm run train` retrains the classifier and writes `src/en
    aws amplifygen3 deploy
    ```
 
-   For the local stack, put the secret in `.secrets/client_secrets.env`. The login buttons switch from "Coming soon" by themselves once the backend serves the provider.
+   For the local stack, put the secret in `.secrets/client_secrets.env`. The login button appears by itself once the backend serves the provider.
 
 4. **Trusted origins.** A deployed backend already trusts the domains Amplify hosts for the app. List in `trustedOrigins` only origins Amplify does not host, such as a dev server you start yourself (`http://localhost:5180` here). The `env.production` auth block repeats the settings without the localhost origin. Never use `"*"`. To read back what an environment runs: `aws amplifygen3 env get --env preview`.
 
