@@ -120,7 +120,7 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] 04-01-PLAN.md — Remove Gen 2, create the Gen 3 app, local backend: auth, teams/tasks/decisions migrations with RLS, join_team, policy check, proof log
+- [x] 04-01-PLAN.md — Remove Gen 2, create the Gen 3 app, local backend: auth, teams/tasks/decisions migrations with RLS, join_team, policy check, proof log
 - [ ] 04-02-PLAN.md — Client: real email sign-in behind the session API, teams by join code, 10 s sync, guest-to-account migration
 - [ ] 04-03-PLAN.md — Deploy to preview, live headless e2e, README and cost, proof screenshots; production after the user's yes
 - [ ] 04-04-PLAN.md — (lower priority) Whisper weights from our own origin; EventBridge + Lambda + SES digest in infra/digest

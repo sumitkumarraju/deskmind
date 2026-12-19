@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Completed 03.2-01-PLAN.md
-last_updated: "2026-12-19T08:37:19.043Z"
+status: executing
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-12-19T09:26:45.188Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 7
   completed_phases: 5
-  total_plans: 24
-  completed_plans: 24
-  percent: 100
+  total_plans: 28
+  completed_plans: 25
+  percent: 89
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-18)
 
 **Core value:** Paste or record a meeting and get a correct, ready-to-assign task list in under a second, with nothing leaving the device.
-**Current focus:** Phase 03.2 — workspace-polish
+**Current focus:** Phase 04 — cloud-teams-deploy
 
 ## Current Position
 
-Phase: 04
-Plan: Not started
-Status: Plan 01 complete; ready for 03.2-02
+Phase: 04 (cloud-teams-deploy)
+Plan: 1 of 4 complete (04-01 done; next 04-02)
+Status: Executing Phase 04; local Gen 3 backend running, cloud blocked on AWS account sign-up
 Last activity: 2026-12-19
 
-Progress: [█████████░] 92%
+Progress: [█████████░] 89%
 
 ## Performance Metrics
 
@@ -72,6 +72,7 @@ Progress: [█████████░] 92%
 | Phase 03.1 P02 | 40min | 2 tasks | 5 files |
 | Phase 03.1 P03 | 30min | 2 tasks | 6 files |
 | Phase 03.2 P01 | 25min | 3 tasks | 19 files |
+| Phase 04 P01 | 35min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -112,6 +113,8 @@ Recent decisions affecting current work:
 - [Phase 03.1]: Combobox gained kind='option' (pick-only) for the blocker picker; owner mode unchanged
 - [Phase 03.2]: Persistence v4 adds Note.tags in meta; v2/v3 stores rewritten in place, version last, nothing deleted
 - [Phase 03.2]: Summary and Ask use a per-note sentence BM25 index (centrality + kind boost + lead bias); no AI API
+- [Phase 04]: Gen 3 scaffolded with local init --type fullstack; cloud create blocked until AWS account sign-up (payment method) is complete
+- [Phase 04]: Team membership checks go through private.my_team_ids() (definer); clients get column grants only; tasks/decisions are tombstone-only
 
 ### Pending Todos
 
@@ -119,15 +122,15 @@ None yet.
 
 ### Blockers/Concerns
 
-- No AWS account or AWS CLI yet. Must exist before Phase 4 begins; Phase 4 should start leaving several days before the January 14, 2027 submission target
 - Real-time subscriptions with ownersDefinedIn auth are undocumented; test right after the first deploy (Phase 4)
 - 21st.dev MCP fails to connect (missing API key); Phases 2-3 use Aceternity UI and GSAP unless the user fixes the key
 - Action F1 >= 0.85 depends on dataset quality; Phase 1 research should cover labelling strategy and model choice
+- AWS account 002118337836 has not finished sign-up (no payment method): Amplify cloud APIs refuse calls, so create/deploy (04-03) are blocked until the user completes it
 
 ## Session Continuity
 
-Last session: 2026-12-19T08:23:16.348Z
-Stopped at: Completed 03.2-01-PLAN.md
+Last session: 2026-12-19T09:26:39.979Z
+Stopped at: Completed 04-01-PLAN.md
 Resume file: None
 
 - [2026-12-19] User approved throwaway test users (check-*@example.com) on local stack, preview and production, created and deleted by checks.

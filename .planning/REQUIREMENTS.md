@@ -20,8 +20,8 @@
 
 ### Workspace
 
-- [ ] **WS-01**: User can sign up and sign in with email (Cognito) and stays signed in across reloads
-- [ ] **WS-02**: User can create a team, share a join code, and a teammate can join with it
+- [x] **WS-01**: User can sign up and sign in with email (Cognito) and stays signed in across reloads
+- [x] **WS-02**: User can create a team, share a join code, and a teammate can join with it
 - [x] **WS-03**: User can create, edit and delete notes; edits autosave
 - [x] **WS-04**: User can import a transcript file (.txt, .vtt, .srt) into a new note
 - [x] **WS-05**: User can review extracted actions and edit title, owner, due date and priority before adding them to the board
@@ -87,8 +87,8 @@
 | ENG-08 | Phase 1 | Pending |
 | ENG-09 | Phase 1 | Pending |
 | ENG-10 | Phase 1 | Pending |
-| WS-01 | Phase 4 | Pending |
-| WS-02 | Phase 4 | Pending |
+| WS-01 | Phase 4 | Complete |
+| WS-02 | Phase 4 | Complete |
 | WS-03 | Phase 2 | Complete |
 | WS-04 | Phase 2 | Complete |
 | WS-05 | Phase 2 | Complete |
