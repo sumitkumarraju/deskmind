@@ -107,6 +107,11 @@ function Statement() {
 // section's width, rounded up; phones add the control bar), so mounting the chunk shifts nothing.
 const FILM_HEIGHT = 'min-h-[calc(450px_+_(100vw_-_32px)_*_0.5625)] md:min-h-[calc(430px_+_min(100vw_-_64px,1216px)_*_0.5625)]';
 
+// The live demo section and its Deferred placeholder share this height: the section's measured
+// height (with the autoplayed result list) at each width where its text wraps differently.
+const TRY_HEIGHT =
+  'min-h-[1368px] min-[355px]:min-h-[1341px] min-[365px]:min-h-[1321px] min-[385px]:min-h-[1269px] min-[405px]:min-h-[1249px] min-[465px]:min-h-[1211px] md:min-h-[1288px] lg:min-h-[872px]';
+
 function Film() {
   return (
     <section id="film" aria-labelledby="film-title" className={`mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32 ${FILM_HEIGHT}`}>
@@ -161,8 +166,8 @@ export function Landing() {
         <Deferred id="features" minHeight="1200px">
           <Signature />
         </Deferred>
-        <Deferred id="try" minHeight="800px">
-          <HeroDemo />
+        <Deferred id="try" className={TRY_HEIGHT}>
+          <HeroDemo className={TRY_HEIGHT} />
         </Deferred>
         <Deferred id="film" className={FILM_HEIGHT}>
           <Film />

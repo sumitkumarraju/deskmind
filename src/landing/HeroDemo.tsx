@@ -46,7 +46,8 @@ Rosa will write up the findings in the team doc.`,
 
 type Outcome = { actions: Action[]; ms: number; run: number };
 
-export function HeroDemo() {
+/** `className` lets the landing page share one min-height with the Deferred placeholder. */
+export function HeroDemo({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
   const reduce = useReducedMotion() ?? false;
@@ -124,7 +125,7 @@ export function HeroDemo() {
   }
 
   return (
-    <section ref={ref} id="try" aria-labelledby="try-title" className="mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32">
+    <section ref={ref} id="try" aria-labelledby="try-title" className={`mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32 ${className}`}>
       <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted">Live demo</p>
       <h2 id="try-title" className="mt-3 text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">
         Try it on your own meeting.
@@ -188,7 +189,8 @@ export function HeroDemo() {
           </div>
         </div>
 
-        <div className="flex min-h-[320px] flex-col rounded-2xl border border-line bg-sunken p-4">
+        {/* Sized for the autoplayed first sample's task list, so it fills in without pushing the page down. */}
+        <div className="flex min-h-[464px] flex-col rounded-2xl border border-line bg-sunken p-4 min-[365px]:min-h-[444px] min-[405px]:min-h-[424px]">
           <p className="min-h-6 text-[14px] text-muted" role="status">
             {failed
               ? 'Extraction is unavailable in this browser.'
