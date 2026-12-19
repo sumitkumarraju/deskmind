@@ -39,6 +39,10 @@ findings:
   low: 9
   total: 20
 status: issues_found
+fix_status: critical_high_medium_fixed
+fixed: 16
+deferred: 4
+fixed_at: 2026-12-19
 ---
 
 # Phase 4: Code Review Report
@@ -66,9 +70,42 @@ Severity scale: critical = team-wide data loss or exposure that can happen in no
 loss/leak that needs a specific but realistic sequence; medium = correctness or security weakness with
 bounded impact; low = hardening and edge cases.
 
+## Fix Status (2026-12-19)
+
+| ID | Status | Commit |
+|----|--------|--------|
+| CR-01 | Fixed | 0b4d8f6 |
+| HI-01 | Fixed | 42e288d |
+| HI-02 | Fixed | 9ad80e6 |
+| HI-03 | Fixed | d1fd701 |
+| MD-01 | Fixed | 7d7b370 |
+| MD-02 | Fixed | 54acf4a |
+| MD-03 | Fixed | fa67f36 |
+| MD-04 | Fixed | 6c57aa0 (a, b), 4f7855a (c) |
+| MD-05 | Fixed | 8a1df0c |
+| MD-06 | Fixed | bde58b9 |
+| MD-07 | Fixed | 4f7855a |
+| LO-01 | Deferred | - |
+| LO-02 | Fixed | 6dd4955 |
+| LO-03 | Fixed | ed2fe62 |
+| LO-04 | Fixed | 42e288d |
+| LO-05 | Fixed | bde58b9 |
+| LO-06 | Deferred | - |
+| LO-07 | Deferred | - |
+| LO-08 | Fixed | 79ce547 |
+| LO-09 | Deferred | - |
+
+Gates after the fixes: `npm test` 566/566, `npx tsc -b` clean, `npx vite build` ok, `npm run lint` 0 errors
+(pre-existing warnings only), bundle budget 195.1 KB gzip of 250 KB, `scripts/check-teams.mjs` OK against
+`deskmind-f0be21`, two-browser sync check 16/16, with its expectations updated for MD-05 (only an edited
+guest sample task syncs) and HI-02 (the sign-out dialog removes the workspace and the SDK token). All
+check-*@example.com users were deleted afterwards.
+
 ## Critical
 
 ### CR-01: A local store that fails to load wipes the whole team board on the next sync
+
+**Status:** Fixed (0b4d8f6). Sync pauses while `workspaceTrusted()` is false. Instead of a numeric breaker, tombstones are pushed only for ids the user deleted on this device (`deskmind:deleted-tasks`, a new key, so the v4 store format is unchanged). Any other snapshot id missing locally is re-pulled. That rule is stronger than a breaker and does not undo a legitimate offline bulk delete. The cursor-overlap re-read also no longer resurrects a locally deleted task. Decisions are covered by the trust gate.
 
 **Files:** `src/lib/store.ts:74-77`, `src/lib/cloud/syncRunner.ts:175,229-241`, `src/lib/cloud/merge.ts:165-169`
 
@@ -107,6 +144,8 @@ two can never disagree.
 
 ### HI-01: Switching team during an in-flight cycle tombstones the old team's whole board
 
+**Status:** Fixed (42e288d). Epoch counter bumped by setActiveTeam/startSync/stopSync. A stale cycle never applies, saves or pushes. A cycle requested while a stale one finishes now runs instead of being dropped.
+
 **File:** `src/lib/cloud/syncRunner.ts:313-332` (setActiveTeam), `:175,206-226,229-240` (cycle)
 
 **Issue:** `setActiveTeam` removes the old team's tasks locally, then saves a fresh state with the new
@@ -136,6 +175,8 @@ Also, if a cycle is running, have `setActiveTeam` wait for it (set `again`, appl
 
 ### HI-02: Sign-out (and closing a not-remembered tab) leaves the account's notes, tasks and team data on the device
 
+**Status:** Fixed (9ad80e6). Account sign-out asks to remove the workspace (default) or keep it. A not-remembered account is marked tab-scoped. The next guest or other account to start clears its data, unless a tab still holding that account (Web Lock) is open. A not-remembered session the backend ended clears too. Remembered sessions that expire keep their notes (local-only data, no silent loss).
+
 **Files:** `src/app/Workspace.tsx:205-217`, `:236` (session-ended path), `src/app/TeamPanel.tsx:134-137`, `src/lib/cloud/merge.ts:317-318`
 
 **Issue:** `signOut` stops sync, calls the SDK `signOut`, and removes only `deskmind:session`. The local
@@ -156,6 +197,8 @@ workspace on this device" choice if keeping it is wanted. For not-remembered ses
 workspace in sessionStorage too, or clear it when a new session starts without a valid account token.
 
 ### HI-03: "Upload to my team" copies another team's synced tasks into your team, and the original owner's return tombstones their team
+
+**Status:** Fixed (d1fd701). `claimWorkspace` drops the previous owner's synced tasks (snapshot ids) instead of uploading them, deletes that owner's sync state, and resets the claimer's merge base.
 
 **Files:** `src/lib/cloud/syncRunner.ts:182-185,335-345`, `src/app/Workspace.tsx:181-201` (ClaimBanner)
 
@@ -189,6 +232,8 @@ export function claimAndUpload() {
 
 ### MD-01: Whole-row upserts lose a teammate's concurrent edit to a different field
 
+**Status:** Fixed (7d7b370). Existing tasks push only changed columns via `update().eq(team_id).eq(id)` (falls back to the whole row if absent). Deletes set only `deleted_at`.
+
 **Files:** `src/lib/cloud/syncRunner.ts:229-234`, `src/lib/cloud/merge.ts:93-107`
 
 **Issue:** The field-level three-way merge runs only on the pull side. The push sends every column
@@ -205,6 +250,8 @@ for existing rows (`.update(patch).eq('team_id',t).eq('id',id)`) and `insert` fo
 add an optimistic check (`.eq('updated_at', lastSeen)`) and re-pull on zero rows affected.
 
 ### MD-02: Column grants may not restrict anything if the platform grants table-level privileges by default; a member could take ownership of a team
+
+**Status:** Fixed (54acf4a). Verified on `deskmind-f0be21`: no default privileges for anon/authenticated (`role_table_grants`, `pg_default_acl`), so the column grants were already effective and the takeover was not possible. New migration `20261219165727_lock_team_columns` revokes then re-grants explicitly and adds guard triggers on ownership columns. check-teams proves a member can't set created_by/join_code, promote itself or delete the team.
 
 **Files:** `migrations/20261219092110_create_teams.sql:42-50,63-70`, `scripts/check-teams.mjs`
 
@@ -231,6 +278,8 @@ Add to `check-teams.mjs`: B (member) tries `update teams set created_by`, `updat
 
 ### MD-03: `created_by` on tasks and decisions is client-writable, so "decided by" attribution can be forged
 
+**Status:** Fixed (fa67f36). Migration `20261219165847_enforce_row_authors`: `touch_row` sets created_by on insert and keeps it on update. Column grants exclude created_by/updated_by/created_at/updated_at. team_id and key columns stay in the update grant because PostgREST upserts SET every sent column; RLS still pins both rows to the caller's teams. Decisions are updatable only by their author.
+
 **Files:** `migrations/20261219092112_create_tasks.sql:26,50`, `migrations/20261219092114_create_decisions.sql:11,33`, `src/app/DecisionsView.tsx:351`
 
 **Issue:** `grant select, insert, update on public.tasks/decisions to authenticated` covers every column.
@@ -246,6 +295,8 @@ Also replace the full-table grants with column grants that exclude `created_by`,
 `created_at`, `updated_at` and `id`.
 
 ### MD-04: Team bootstrap is not atomic; creators who leave or two concurrent first cycles break sync
+
+**Status:** Fixed (6c57aa0 (a, b), 4f7855a (c)). Migration `20261219170000_create_team_atomically`: `public.create_team` (definer, `search_path ''`) creates team + owner membership in one transaction. Direct insert paths are closed, and team visibility is membership only. (c) is handled by MD-07's per-account lock.
 
 **Files:** `src/lib/cloud/teams.ts:50-62`, `src/lib/cloud/syncRunner.ts:136-147`, `src/app/TeamPanel.tsx:118-131`, `migrations/20261219092110_create_teams.sql:38-39`
 
@@ -264,6 +315,8 @@ first cycle across tabs with `navigator.locks.request('deskmind-sync', ...)`.
 
 ### MD-05: Every new browser uploads the sample workspace's tasks to the team on first sign-in
 
+**Status:** Fixed (8a1df0c). The seeded sample is recorded under `deskmind:sample`. Untouched sample tasks and decisions from unedited sample notes never upload. Older stores without the key mark nothing.
+
 **Files:** `src/lib/cloud/syncRunner.ts:186-197`, `src/lib/store.ts:46-48`, `src/lib/sample.ts:88`
 
 **Issue:** A fresh browser is seeded with 8 sample tasks (new random UUIDs) and is "unclaimed", so the first
@@ -279,6 +332,8 @@ set of 8 sample tasks to the shared board. Each set has distinct ids, so they ne
 entirely when the workspace is still exactly the untouched sample.
 
 ### MD-06: The device account record is never checked against the SDK session, and sign-out can leave a live token
+
+**Status:** Fixed (bde58b9). Sync starts only when the SDK user equals the device account. A mismatched token is signed out and cleared. Sign-out always clears the SDK jar (`backend-auth-token:session`). Social return reads only `redirectStore()`.
 
 **Files:** `src/app/Workspace.tsx:205-217,224-234`, `src/login/Login.tsx:131-145`
 
@@ -301,6 +356,8 @@ the SDK's storage key and use its local clear API if one exists.
 
 ### MD-07: Two tabs share one sync state with no lock; a tab whose store missed another tab's write tombstones that tab's tasks
 
+**Status:** Fixed (4f7855a). Cycles run under a per-account Web Lock and re-read state inside it. A cycle abandons if another tab switched team. CR-01's explicit-delete rule turns a stale tab's missing tasks into a re-pull, never a tombstone. Not done: leader election (each visible tab still polls).
+
 **Files:** `src/lib/cloud/syncRunner.ts:92-100,175`, `src/lib/store.ts:195-200`
 
 **Issue:** Both visible tabs run cycles against the same `deskmind:sync:<uid>` record. The cross-tab
@@ -320,6 +377,8 @@ or a BroadcastChannel leader). Also re-read the snapshot and the store together 
 
 ### LO-01: Join codes cannot be rotated and are never rate-limited; any member can rename the team
 
+**Status:** Deferred. Product decision (owner-only rename, kick, code rotation). Needs UI and new policies.
+
 **File:** `migrations/20261219092110_create_teams.sql:10,42-44,74-102`
 
 **Issue:** A leaked code works forever, and `join_team` has no attempt limit (40-bit code, so brute force is
@@ -331,6 +390,8 @@ there is no kick (members can delete only themselves). `teams_update_member` let
 
 ### LO-02: Preview environment inherits the `http://localhost:5180` trusted origin
 
+**Status:** Fixed (6dd4955). `preview` has its own auth block without the localhost origin.
+
 **File:** `amplify.jsonc:18-23`
 
 **Issue:** `"preview": {}` inherits the base auth block, so the deployed preview backend trusts any page
@@ -339,6 +400,8 @@ served from localhost:5180 on a visitor's machine for credentialed auth calls.
 **Fix:** Give `preview` the same explicit auth block as `production`, without the localhost origin.
 
 ### LO-03: The 5 s cursor overlap assumes commits land within 5 s of `now()`
+
+**Status:** Fixed (ed2fe62). Migration `20261219170518_stamp_rows_at_write_time`: `updated_at := clock_timestamp()`.
 
 **Files:** `src/lib/cloud/merge.ts:65,309-313`, `migrations/20261219092112_create_tasks.sql:9`
 
@@ -351,6 +414,8 @@ the cursor.
 
 ### LO-04: `save()` writes under whatever `userId` is current, not the cycle's user
 
+**Status:** Fixed (42e288d). load/save take the cycle's own user id, and stale() checks it after every await.
+
 **File:** `src/lib/cloud/syncRunner.ts:97-100,232-247`
 
 **Issue:** After the post-pull `userId !== me` check, the push loop awaits several times and calls
@@ -359,6 +424,8 @@ the cursor.
 **Fix:** Pass `me` into `save`/`load`, and re-check `userId === me` after every await.
 
 ### LO-05: Any `getSession()` error counts as "session alive"
+
+**Status:** Fixed (bde58b9). 401/403 end the session. Other errors (unreachable, 5xx) stay offline, so a server hiccup can't sign a user out.
 
 **File:** `src/app/Workspace.tsx:231`
 
@@ -370,6 +437,8 @@ path.
 
 ### LO-06: Scheduler retries after a timeout send duplicate digests
 
+**Status:** Deferred. Needs a sent-log table (or DynamoDB) in the digest stack. The digest is not deployed yet.
+
 **Files:** `infra/digest/lib/digest-stack.ts:52,101`, `infra/digest/src/digest.ts:165-182`
 
 **Issue:** Sends are sequential inside a 60 s timeout, with `maximumRetryAttempts: 2`. A run that times out
@@ -379,6 +448,8 @@ after sending some emails is retried from the start, and those users get the dig
 skip ones already sent. Or set retries to 0 and raise the timeout. Also send in bounded parallel batches.
 
 ### LO-07: Digest recipients are matched by free-text display name
+
+**Status:** Deferred. Needs an `assignee_user_id` column, client assignment UI and digest routing.
 
 **File:** `infra/digest/src/digest.ts:88-92`
 
@@ -392,6 +463,8 @@ user-controlled.
 
 ### LO-08: Digest silently truncates at 100,000 rows
 
+**Status:** Fixed (79ce547). `readAll` logs when it stops at the cap.
+
 **File:** `infra/digest/src/digest.ts:133-141`
 
 **Issue:** `readAll` stops at `max` without signalling, so members or tasks beyond the cap are skipped with
@@ -400,6 +473,8 @@ no log entry.
 **Fix:** Log or throw when the loop exits because `from >= max`.
 
 ### LO-09: Switching teams discards local edits not yet pushed
+
+**Status:** Deferred. Needs a push-before-switch flow. HI-01's epoch makes the switch safe for the team, but unpushed local edits to the old team's tasks are still dropped locally.
 
 **File:** `src/lib/cloud/syncRunner.ts:316-317`
 
