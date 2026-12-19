@@ -65,17 +65,17 @@ function Nav() {
   return (
     <Glass
       as="header"
-      className="fixed inset-x-3 top-3 z-50 rounded-full md:inset-x-auto md:left-1/2 md:-translate-x-1/2"
+      className="fixed inset-x-3 top-3 z-50 rounded-full md:inset-x-auto md:left-1/2 md:w-max md:-translate-x-1/2"
     >
-      <div className="flex h-14 items-center justify-between gap-8 pl-5 pr-2">
+      <div className="flex h-14 items-center justify-between gap-4 pl-5 pr-2 lg:gap-8">
         <Logo className="min-h-11" />
-        <nav aria-label="Main" className="hidden items-center gap-6 text-[14px] text-muted md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-5 whitespace-nowrap text-[14px] text-muted md:flex lg:gap-6">
           <a href="#how" className="transition-colors duration-150 hover:text-ink">How it works</a>
           <a href="#features" className="transition-colors duration-150 hover:text-ink">Features</a>
           <a href="#try" className="transition-colors duration-150 hover:text-ink">Try it</a>
         </nav>
         <WorkspaceLink
-          className="press inline-flex h-11 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-bg hover:opacity-90"
+          className="press inline-flex h-11 items-center whitespace-nowrap rounded-full bg-ink px-4 text-[14px] font-medium text-bg hover:opacity-90"
         >
           Open workspace
         </WorkspaceLink>
