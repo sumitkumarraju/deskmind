@@ -603,7 +603,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
               <SaveIndicator status={saveStatus} />
               <NoteMenu onDelete={() => removeNote(note.id)} />
               <Button
-                variant="primary"
+                variant="accent"
                 kbd="mod enter"
                 icon={<Lightning size={14} weight="fill" aria-hidden />}
                 disabled={!note.body.trim() || busy}
@@ -690,7 +690,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         {!keyboardOpen && !(tab === 'review' && result && result.actions.length > 0) && (
           <div className="border-t border-line bg-bg p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:hidden">
             <Button
-              variant="primary"
+              variant="accent"
               size="lg"
               className="w-full"
               icon={<Lightning size={14} weight="fill" aria-hidden />}

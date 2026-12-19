@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn.ts';
 import { Kbd } from './Kbd.tsx';
 
-export type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost';
+export type ButtonVariant = 'primary' | 'accent' | 'ink' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 type Props = {
@@ -15,6 +15,8 @@ type Props = {
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-ink hover:brightness-105',
+  /** The one primary action on a screen: same-hue accent gradient with a soft glow on hover and focus. */
+  accent: 'accent-fill',
   ink: 'bg-ink text-bg hover:opacity-90',
   secondary: 'bg-surface border border-line-strong text-ink hover:bg-sunken',
   ghost: 'text-muted hover:bg-sunken hover:text-ink',
