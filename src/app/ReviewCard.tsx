@@ -13,10 +13,11 @@ import { LOW_CONFIDENCE, type ReviewItem } from '../lib/review.ts';
 
 export type ReviewPatch = Partial<Pick<ReviewItem, 'title' | 'owner' | 'due' | 'priority' | 'include'>>;
 
+// Selected priority is a solid, colour-coded fill (AA text on each): Low blue, Med amber, High accent.
 const PRIORITIES = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Med' },
-  { value: 'high', label: 'High' },
+  { value: 'low', label: 'Low', tone: { pill: 'bg-prio-low', text: 'text-prio-low-ink' } },
+  { value: 'medium', label: 'Med', tone: { pill: 'bg-prio-med', text: 'text-prio-med-ink' } },
+  { value: 'high', label: 'High', tone: { pill: 'bg-accent', text: 'text-accent-ink' } },
 ] as const;
 
 // Same box for the typing title and the real field, so the swap is invisible (D-15 "Editable fields").
@@ -36,6 +37,8 @@ type Props = {
   onChange(patch: ReviewPatch): void;
   /** Commitment memory (S-04): earlier mentions of this promise by the same owner. */
   prior?: PriorMentions | null;
+  /** Just added to the board: plays the one-shot "sent to board" glow before settling as On board. */
+  sent?: boolean;
 };
 
 /** Chip copy for a repeated or slipped promise: short label plus the full sentence. */
@@ -53,7 +56,7 @@ function priorChip(prior: PriorMentions): { label: string; sentence: string; war
 }
 
 /** One extracted task in the review step (D-04, D-05): editable before it is added to the board. */
-export function ReviewCard({ item, index, members, batch, today, onChange, prior }: Props) {
+export function ReviewCard({ item, index, members, batch, today, onChange, prior, sent = false }: Props) {
   const descId = useId();
   const priorId = useId();
   const chip = prior ? priorChip(prior) : null;
@@ -109,10 +112,13 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
   return (
     <Spotlight
       aria-describedby={[low ? descId : '', chip ? priorId : ''].filter(Boolean).join(' ') || undefined}
+      data-state={item.onBoard ? undefined : item.include ? 'on' : 'off'}
+      data-onboard={item.onBoard ? '' : undefined}
       className={cn(
-        'rounded-xl border bg-surface p-3 shadow-card transition-opacity duration-150',
+        'review-card rounded-xl border bg-surface p-3 shadow-card',
         low ? 'border-dashed border-line-strong' : 'border-line',
-        item.onBoard && 'opacity-60',
+        item.onBoard && 'opacity-70',
+        sent && 'review-sent',
       )}
     >
       {low && (
@@ -120,7 +126,7 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
           Low confidence. Check the owner, date and wording.
         </span>
       )}
-      <div className={cn('transition-opacity duration-150', excluded && 'opacity-50')}>
+      <div>
         {/* Row 1: include, title, confidence */}
         <div className="flex items-start gap-2">
           <div className="pt-2">
@@ -128,6 +134,7 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
               checked={item.include && !item.onBoard}
               disabled={item.onBoard}
               label={`Include “${item.title}”`}
+              tone="accent"
               onChange={(include) => onChange({ include })}
             />
           </div>
@@ -170,7 +177,8 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
                 }}
                 className={cn(
                   TITLE_BOX,
-                  'resize-none overflow-hidden border-transparent bg-transparent text-ink outline-none transition-colors duration-150 [field-sizing:content] hover:border-line-strong focus:border-line-strong',
+                  excluded ? 'text-muted' : 'text-ink',
+                  'resize-none overflow-hidden border-transparent bg-transparent outline-none transition-colors duration-150 [field-sizing:content] hover:border-line-strong focus:border-line-strong',
                 )}
               />
             )}
@@ -201,9 +209,16 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
               </div>
             )}
             {item.onBoard && (
-              <p className="flex items-center gap-1 px-2 pt-1 text-[12px] leading-4 text-muted">
-                <Check size={14} aria-hidden />
-                On board
+              <p className="px-2 pt-1">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full bg-sunken px-2 py-[2px] text-[12px] font-medium leading-4 text-ink',
+                    sent && 'tick-pop',
+                  )}
+                >
+                  <Check size={12} weight="bold" aria-hidden className="text-accent-text" />
+                  On board
+                </span>
               </p>
             )}
           </div>
@@ -220,7 +235,10 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
 
         {/* Row 2: owner, due, priority. Fades in when the title finishes typing. */}
         <div
-          className={cn('mt-2 flex flex-wrap items-start gap-2 pl-6 transition-opacity duration-150', typing ? 'opacity-0' : 'opacity-100')}
+          className={cn(
+            'mt-2 flex flex-wrap items-start gap-2 pl-6 transition-opacity duration-150',
+            typing ? 'opacity-0' : excluded ? 'opacity-[0.85]' : 'opacity-100',
+          )}
           aria-hidden={typing || undefined}
         >
           <Combobox compact label="Owner" value={item.owner} options={members} onChange={(owner) => onChange({ owner })} />

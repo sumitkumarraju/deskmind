@@ -15,6 +15,7 @@ import { formatDay, plural, resultsHeader } from '../lib/format.ts';
 import { bodyHash, buildReviewItems, selectedForAdd, taskKey, toExtraction, type ReviewItem } from '../lib/review.ts';
 import { priorMentions } from '../lib/commitments.ts';
 import { navigate } from '../lib/router.ts';
+import { toast } from '../lib/toast.ts';
 import { addTasks, getState, linkDependencies, saveExtraction, useWorkspace, type Note, type Task } from '../lib/store.ts';
 import { hasRevealed } from '../lib/typing.ts';
 import { GapCoach } from './GapCoach.tsx';
@@ -23,6 +24,8 @@ import { ReviewCard, type ReviewPatch } from './ReviewCard.tsx';
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const ADDING_LABEL_AFTER_MS = 150;
 const ADDED_HOLD_MS = 900;
+/** How long just-added cards keep the "sent to board" glow class (animation is 900 ms). */
+const SENT_MS = 1200;
 /** Earlier notes extracted in the background for decision drift, per review mount. */
 const MAX_BACKFILL = 20;
 
@@ -38,7 +41,7 @@ type Props = {
   onRevealDone?(): void;
 };
 
-type AddPhase = 'idle' | 'adding' | 'added' | 'success';
+type AddPhase = 'idle' | 'adding' | 'added';
 
 /** The local calendar day of a timestamp, matching how the note list and formatDay show dates. */
 function localDay(at: string): string {
@@ -57,8 +60,8 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
   const [items, setItems] = useState<ReviewItem[]>(() => buildReviewItems(result.actions, note.id, tasks));
   const [seenResult, setSeenResult] = useState(result);
   const [phase, setPhase] = useState<AddPhase>('idle');
-  const [addedCount, setAddedCount] = useState(0);
-  const [linkedCount, setLinkedCount] = useState(0);
+  // Keys of the cards just sent to the board, for their one-shot glow.
+  const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
   if (seenResult !== result) {
     setSeenResult(result);
     setItems(buildReviewItems(result.actions, note.id, tasks));
@@ -188,17 +191,16 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
 
   function patch(index: number, p: ReviewPatch) {
     setItems((prev) => prev.map((it, i) => (i === index ? { ...it, ...p } : it)));
-    if (phase === 'success') setPhase('idle');
   }
 
   function toggleAll() {
     const include = !allIncluded;
     setItems((prev) => prev.map((it) => (it.onBoard ? it : { ...it, include })));
-    if (phase === 'success') setPhase('idle');
   }
 
   // Stateful button, adapted from https://ui.aceternity.com/components/stateful-button:
-  // idle, "Adding…" only past 150 ms, Check + "Added" for 900 ms, then the success card.
+  // idle, "Adding…" only past 150 ms, Check + "Added" for 900 ms, then idle again. The added cards
+  // glow and settle as "On board", and a toast offers the board.
   function add() {
     if (phase === 'adding' || phase === 'added') return;
     const chosen = selectedForAdd(view, note.id, getState().tasks); // re-check against the store at add time
@@ -220,10 +222,12 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
     const idOf = new Map(created.map((t, i) => [tempKey(i), t.id]));
     const linked = linkDependencies(found.map((l) => ({ blocked: idOf.get(l.blocked) ?? l.blocked, blocker: idOf.get(l.blocker) ?? l.blocker })));
     clearTimeout(slow);
-    setAddedCount(chosen.length);
-    setLinkedCount(linked);
     setPhase('added');
-    timers.current.push(setTimeout(() => setPhase('success'), ADDED_HOLD_MS));
+    setSent(new Set(chosen.map((c) => c.key)));
+    timers.current.push(setTimeout(() => setPhase('idle'), ADDED_HOLD_MS));
+    timers.current.push(setTimeout(() => setSent(new Set()), SENT_MS));
+    const added = chosen.length === 1 ? '1 task added to the board.' : `${chosen.length} tasks added to the board.`;
+    toast({ text: added + (linked > 0 ? ` ${linked} linked as blocked.` : ''), action: { label: 'View board', onClick: onOpenBoard } });
   }
 
   const today = todayIso();
@@ -270,7 +274,16 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
                 animate={{ opacity: 1, transform: 'translateY(0px)' }}
                 transition={{ duration: 0.2, ease: EASE_OUT, delay: Math.min(i, 12) * 0.06 }}
               >
-                <ReviewCard item={item} index={i} members={members} batch={batch} today={today} prior={prior[i]} onChange={(p) => patch(i, p)} />
+                <ReviewCard
+                  item={item}
+                  index={i}
+                  members={members}
+                  batch={batch}
+                  today={today}
+                  prior={prior[i]}
+                  sent={sent.has(item.key)}
+                  onChange={(p) => patch(i, p)}
+                />
               </motion.li>
             ))}
           </ul>
@@ -304,44 +317,27 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
 
       {view.length > 0 && (
         <div className="sticky -bottom-4 -mx-4 -mb-4 border-t border-line bg-bg p-4 max-md:pb-[calc(16px+env(safe-area-inset-bottom))]">
-          {phase === 'success' ? (
-            <motion.div
-              initial={{ opacity: 0, transform: 'scale(0.97)' }}
-              animate={{ opacity: 1, transform: 'scale(1)' }}
-              transition={{ duration: 0.2, ease: EASE_OUT }}
-              className="flex items-center gap-2 rounded-xl border border-line bg-surface p-3 shadow-card"
-              role="status"
-            >
-              <Check size={16} weight="bold" aria-hidden className="shrink-0 text-ink" />
-              <p className="min-w-0 flex-1 text-[14px] font-medium leading-5 text-ink">
-                {addedCount === 1 ? '1 task added to To do.' : `${addedCount} tasks added to To do.`}
-                {linkedCount > 0 && ` ${linkedCount} linked as blocked.`}
-              </p>
-              <button type="button" onClick={onOpenBoard} className="press shrink-0 text-[14px] leading-5 text-muted underline underline-offset-4 hover:text-ink">
-                Open board
-              </button>
-            </motion.div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={toggleAll} disabled={addable.length === 0} className="max-md:h-11">
-                {allIncluded ? 'Select none' : 'Select all'}
-              </Button>
-              <Button variant="ink" onClick={add} disabled={phase === 'idle' && n === 0} className={cn('flex-1 max-md:h-11', phase !== 'idle' && 'pointer-events-none')}>
-                {phase === 'added' ? (
-                  <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="inline-flex items-center gap-2">
-                    <Check size={14} weight="bold" aria-hidden />
-                    Added
-                  </motion.span>
-                ) : phase === 'adding' ? (
-                  'Adding…'
-                ) : n === 0 ? (
-                  'Add tasks'
-                ) : (
-                  `Add ${plural(n, 'task', 'tasks')}`
-                )}
-              </Button>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={toggleAll} disabled={addable.length === 0} className="max-md:h-11">
+              {allIncluded ? 'Select none' : 'Select all'}
+            </Button>
+            <Button variant="accent" onClick={add} disabled={phase === 'idle' && n === 0} className={cn('flex-1 max-md:h-11', phase !== 'idle' && 'pointer-events-none')}>
+              {phase === 'added' ? (
+                <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="inline-flex items-center gap-2">
+                  <Check size={14} weight="bold" aria-hidden />
+                  Added
+                </motion.span>
+              ) : phase === 'adding' ? (
+                'Adding…'
+              ) : addable.length === 0 ? (
+                'All on board'
+              ) : n === 0 ? (
+                'Add tasks'
+              ) : (
+                `Add ${plural(n, 'task', 'tasks')}`
+              )}
+            </Button>
+          </div>
         </div>
       )}
     </div>
