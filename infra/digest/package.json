@@ -1,0 +1,27 @@
+{
+  "name": "deskmind-digest",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Daily accountability digest: EventBridge Scheduler -> Lambda -> Amplify Gen 3 Data API -> Amazon SES (D-4). Separate from the app build.",
+  "scripts": {
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p .",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy"
+  },
+  "dependencies": {
+    "@aws-amplifygen3/auth-js": "^1.0.0",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-sdk/client-sesv2": "^3.1194.0",
+    "@aws-sdk/credential-providers": "^3.1194.0",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "aws-cdk": "^2.1151.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

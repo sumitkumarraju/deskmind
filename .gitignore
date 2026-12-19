@@ -34,3 +34,6 @@ dist-ssr
 
 # Whisper weights: fetched and hash-checked at build (scripts/fetch-whisper.mjs), never committed
 public/models/
+
+# digest CDK app (infra/digest has its own package.json)
+infra/digest/cdk.out

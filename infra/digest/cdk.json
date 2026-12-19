@@ -1,0 +1,5 @@
+{
+  "app": "node bin/digest.ts",
+  "watch": { "include": ["bin/**", "lib/**", "src/**"], "exclude": ["**/*.test.ts", "node_modules", "cdk.out"] },
+  "context": {}
+}

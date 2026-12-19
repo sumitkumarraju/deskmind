@@ -385,3 +385,26 @@ recording on :5180: every model request went to `http://127.0.0.1:5180/models/on
 
 No `aws amplifygen3` command ran: the AWS account is not activated yet (every service returns
 SubscriptionRequired), so the preview redeploy and the live network check are pending.
+
+### Task 2: digest stack in infra/digest (EventBridge Scheduler, Lambda, SES)
+
+References read: `aws-amplify/references/backend-sdk-admin.md` (service_role via
+`createClient(url, { awsCredentialsProvider })`, `createServerAdmin({ baseUrl: <url>/auth })`
+`getUser`, `emailVerified`, SigV4 region from `AWS_REGION`, `amplifygen3:Connect`),
+`aws-amplify/references/backend-auth-data-api.md` ("Calling as service_role"; reads cap at 1,000
+rows, so the handler pages with `order` + `range`), `aws-amplify/references/backend-endpoint.md`,
+`aws-amplify/references/troubleshooting-runtime.md` (nothing invokes the app on a schedule; run
+scheduled work from outside), `aws-amplify/references/logs.md` and `integration-custom.md` (branch
+ARN format `arn:aws:amplifygen3:<region>:<account>:app/<app>/environment/<env>/branch/<name>`),
+`aws-cdk/SKILL.md` and `aws-cdk/references/bootstrap-and-project-setup.md` (TypeScript app,
+`cdk.json` `app`, bootstrap per account and region; `cdk.json` runs `node bin/digest.ts` with
+Node's built-in TypeScript support instead of tsx, so no extra dependency).
+
+Checks: 13 node tests pass, `npx tsc --noEmit -p .` and `npx cdk synth` pass (run with AWS config
+files pointed at /dev/null so no AWS call was made). The template has AWS::Scheduler::Schedule
+(`cron(0 13 * * ? *)` UTC, flexible window OFF), AWS::Lambda::Function (nodejs24.x, 256 MB, 60 s)
+and IAM policies with `amplifygen3:Connect` and `ses:SendEmail`. The bundled handler ran once
+against the local backend (`http://localhost:3001`, service_role with placeholder signing) and
+read `team_members` and `tasks` without error (0 rows, so no SES call).
+
+Not run: `cdk bootstrap`, `cdk deploy`, `aws sesv2 create-email-identity` (account not activated).
