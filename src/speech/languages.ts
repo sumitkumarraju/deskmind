@@ -136,3 +136,16 @@ export function looksLooped(raw: string): boolean {
 export function looksTruncated(text: string, seconds: number): boolean {
   return seconds >= 6 && [...text.trim()].length < seconds * 2;
 }
+
+/**
+ * English, another language, or not sure, from the detection model's probabilities. Thresholds
+ * from multilingual tiny on 4–8 s slices: English scored p(en) >= 0.98; Hindi, Japanese, Chinese,
+ * Spanish, Tamil, Bengali and Telugu scored p(en) <= 0.13; Hinglish openers scored 0.61–0.93 and
+ * low-level noise 0.28 (noise is filtered by level before detection). 'unsure' keeps the current
+ * path, so a borderline slice never triggers the large download on its own.
+ */
+export function classifyDetection(d: { language: string; english: number }): 'en' | 'other' | 'unsure' {
+  if (d.language !== 'en' && d.english < 0.3) return 'other';
+  if (d.english >= 0.5) return 'en';
+  return 'unsure';
+}

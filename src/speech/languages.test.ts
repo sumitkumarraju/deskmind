@@ -4,6 +4,7 @@ import {
   LANGUAGE_CHOICES,
   TRANSLATION_HEADING,
   WHISPER_LANGUAGES,
+  classifyDetection,
   collapseRepeats,
   composeNoteBody,
   isWhisperLanguage,
@@ -82,4 +83,14 @@ test('looksTruncated flags a near-empty pass over long audio only', () => {
   assert.equal(looksTruncated('Login', 4), false);
   assert.equal(looksTruncated('We decided to move the demo to next Tuesday.', 13), false);
   assert.equal(looksTruncated('我们决定把演示改到下周二。', 6), false);
+});
+
+test('classifyDetection switches only on a clear non-English result', () => {
+  assert.equal(classifyDetection({ language: 'en', english: 0.98 }), 'en');
+  assert.equal(classifyDetection({ language: 'hi', english: 0.13 }), 'other');
+  assert.equal(classifyDetection({ language: 'ja', english: 0.0 }), 'other');
+  // Hinglish opener: mostly English, stays on the English path.
+  assert.equal(classifyDetection({ language: 'en', english: 0.61 }), 'en');
+  assert.equal(classifyDetection({ language: 'te', english: 0.4 }), 'unsure');
+  assert.equal(classifyDetection({ language: 'en', english: 0.28 }), 'unsure');
 });

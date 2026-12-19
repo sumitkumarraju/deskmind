@@ -6,16 +6,16 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fetchWhisper, isSafePath, verifyBytes, verifyFile } from './fetch-whisper.mjs';
+import { fetchWhisper, isSafePath, readManifests, verifyBytes, verifyFile } from './fetch-whisper.mjs';
 
 type Entry = { path: string; sha256: string; size: number };
 type Manifest = { model: string; revision: string; files: Entry[] };
 
 const ROOT = join(import.meta.dirname, '..');
-const manifest = JSON.parse(readFileSync(join(import.meta.dirname, 'whisper-manifest.json'), 'utf8')) as Manifest;
+const manifests = readManifests() as Manifest[];
 const worker = readFileSync(join(ROOT, 'src/speech/whisper.worker.ts'), 'utf8');
 
-// Exactly what the q8 whisper-small ASR pipeline in transformers 4.3.2 requests (logged during a load).
+// Exactly what a q8 Whisper ASR pipeline in transformers 4.3.2 requests (logged during a load).
 const Q8_FILES = [
   'config.json',
   'generation_config.json',
@@ -28,27 +28,34 @@ const Q8_FILES = [
 
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
-test('manifest names the worker model and its pinned revision', () => {
-  const model = /const MODEL = '([^']+)'/.exec(worker)?.[1];
-  const revision = /const REVISION = '([0-9a-f]{40})'/.exec(worker)?.[1];
-  assert.equal(manifest.model, model);
-  assert.equal(manifest.revision, revision);
+test('manifest pins exactly the worker models and their revisions', () => {
+  const pinned = [...worker.matchAll(/\{ id: '([^']+)', revision: '([0-9a-f]{40})' \}/g)].map((m) => `${m[1]}@${m[2]}`);
+  assert.deepEqual(pinned.sort(), manifests.map((m) => `${m.model}@${m.revision}`).sort());
+  assert.deepEqual(
+    manifests.map((m) => m.model).sort(),
+    ['onnx-community/whisper-small', 'onnx-community/whisper-tiny', 'onnx-community/whisper-tiny.en'],
+  );
 });
 
 test('every manifest file has a 64-hex sha256 and a positive size', () => {
-  assert.ok(manifest.files.length > 0);
-  for (const f of manifest.files) {
-    assert.match(f.sha256, /^[0-9a-f]{64}$/, f.path);
-    assert.ok(Number.isInteger(f.size) && f.size > 0, f.path);
+  for (const manifest of manifests) {
+    assert.ok(manifest.files.length > 0);
+    assert.match(manifest.revision, /^[0-9a-f]{40}$/);
+    for (const f of manifest.files) {
+      assert.match(f.sha256, /^[0-9a-f]{64}$/, f.path);
+      assert.ok(Number.isInteger(f.size) && f.size > 0, f.path);
+    }
   }
 });
 
 test('manifest paths are relative, safe and exactly the q8 pipeline files', () => {
-  for (const f of manifest.files) {
-    assert.ok(isSafePath(f.path), f.path);
-    assert.ok(!f.path.startsWith('/') && !f.path.split('/').includes('..'), f.path);
+  for (const manifest of manifests) {
+    for (const f of manifest.files) {
+      assert.ok(isSafePath(f.path), f.path);
+      assert.ok(!f.path.startsWith('/') && !f.path.split('/').includes('..'), f.path);
+    }
+    assert.deepEqual([...manifest.files.map((f) => f.path)].sort(), [...Q8_FILES].sort(), manifest.model);
   }
-  assert.deepEqual([...manifest.files.map((f) => f.path)].sort(), [...Q8_FILES].sort());
 });
 
 test('isSafePath rejects traversal, absolute and odd paths', () => {

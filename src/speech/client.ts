@@ -5,7 +5,7 @@
 //   transfer. Nothing here uploads or stores audio (enforced by src/speech/boundary.test.ts).
 import { MAX_RECORD_SEC, SAMPLE_RATE, rms, smoothLevel } from './audio.ts';
 import type { SpeechTask } from './languages.ts';
-import type { FromWorker, ToWorker } from './protocol.ts';
+import type { FromWorker, SpeechModel, ToWorker } from './protocol.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Errors
@@ -230,14 +230,20 @@ export type SpeechEvents = {
   onLanguage?: (language: string, detected: boolean) => void;
 };
 
+/** Language probabilities from the small detection model. */
+export type Detection = { language: string; probability: number; english: number };
+
+/** One pass of the speech model. `task` is what actually ran ('transcribe' for English speech). */
+export type Transcript = { text: string; language: string; task: SpeechTask };
+
 type Waiter<T> = { resolve: (v: T) => void; reject: (e: Error) => void; ev?: SpeechEvents };
-type Job = Waiter<Transcript> & { id: number; timer: ReturnType<typeof setTimeout> };
+type Job = Waiter<unknown> & { id: number; model: SpeechModel; timer: ReturnType<typeof setTimeout> };
 
 let worker: Worker | null = null;
 let seq = 0;
 let job: Job | null = null;
-let loadWaiters: Waiter<void>[] = [];
-let cachedWaiters: Waiter<boolean>[] = [];
+let loadWaiters: (Waiter<void> & { model: SpeechModel })[] = [];
+let cachedWaiters: (Waiter<boolean> & { model: SpeechModel })[] = [];
 
 function rejectAll(err: Error): void {
   if (job) {
@@ -260,11 +266,19 @@ function reset(err: Error): void {
   rejectAll(err);
 }
 
-function eventTargets(): SpeechEvents[] {
+function eventTargets(model: SpeechModel): SpeechEvents[] {
   const out: SpeechEvents[] = [];
-  for (const w of loadWaiters) if (w.ev) out.push(w.ev);
-  if (job?.ev) out.push(job.ev);
+  for (const w of loadWaiters) if (w.ev && w.model === model) out.push(w.ev);
+  if (job?.ev && job.model === model) out.push(job.ev);
   return out;
+}
+
+function settle(id: number, fn: (j: Job) => void): void {
+  if (!job || job.id !== id) return;
+  const j = job;
+  job = null;
+  clearTimeout(j.timer);
+  fn(j);
 }
 
 function onWorkerMessage(e: MessageEvent): void {
@@ -272,28 +286,26 @@ function onWorkerMessage(e: MessageEvent): void {
   if (!msg || typeof msg !== 'object') return;
   switch (msg.type) {
     case 'download':
-      for (const ev of eventTargets()) ev.onDownload?.(msg.loaded, msg.total);
+      for (const ev of eventTargets(msg.model)) ev.onDownload?.(msg.loaded, msg.total);
       return;
     case 'loaded': {
-      const waiters = loadWaiters;
-      loadWaiters = [];
+      const waiters = loadWaiters.filter((w) => w.model === msg.model);
+      loadWaiters = loadWaiters.filter((w) => w.model !== msg.model);
       for (const w of waiters) {
         w.ev?.onLoaded?.();
         w.resolve();
       }
-      job?.ev?.onLoaded?.();
+      if (job?.model === msg.model) job.ev?.onLoaded?.();
       return;
     }
     case 'cached': {
-      const waiters = cachedWaiters;
-      cachedWaiters = [];
+      const waiters = cachedWaiters.filter((w) => w.model === msg.model);
+      cachedWaiters = cachedWaiters.filter((w) => w.model !== msg.model);
       for (const w of waiters) w.resolve(msg.cached);
       return;
     }
     case 'progress':
-      if (job && job.id === msg.id) {
-        job.ev?.onProgress?.(msg.done, msg.total);
-      }
+      if (job && job.id === msg.id) job.ev?.onProgress?.(msg.done, msg.total);
       return;
     case 'partial':
       if (job && job.id === msg.id) job.ev?.onPartial?.(msg.text);
@@ -301,26 +313,21 @@ function onWorkerMessage(e: MessageEvent): void {
     case 'language':
       if (job && job.id === msg.id) job.ev?.onLanguage?.(msg.language, msg.detected);
       return;
+    case 'detected':
+      settle(msg.id, (j) => j.resolve({ language: msg.language, probability: msg.probability, english: msg.english } satisfies Detection));
+      return;
     case 'result':
-      if (job && job.id === msg.id) {
-        const j = job;
-        job = null;
-        clearTimeout(j.timer);
-        j.resolve({ text: msg.text, language: msg.language, task: msg.task });
-      }
+      settle(msg.id, (j) => j.resolve({ text: msg.text, language: msg.language, task: msg.task } satisfies Transcript));
       return;
     case 'error': {
       if (msg.stage === 'load' && msg.id === null) {
-        const waiters = loadWaiters;
-        loadWaiters = [];
+        const waiters = loadWaiters.filter((w) => msg.model === null || w.model === msg.model);
+        loadWaiters = loadWaiters.filter((w) => !waiters.includes(w));
         for (const w of waiters) w.reject(new Error('download: ' + msg.message));
         return;
       }
       if (job && (msg.id === job.id || msg.id === null)) {
-        const j = job;
-        job = null;
-        clearTimeout(j.timer);
-        j.reject(new Error((msg.stage === 'load' ? 'download: ' : 'transcribe: ') + msg.message));
+        settle(job.id, (j) => j.reject(new Error((msg.stage === 'load' ? 'download: ' : 'transcribe: ') + msg.message)));
       }
       return;
     }
@@ -346,49 +353,33 @@ function send(msg: ToWorker, transfer?: Transferable[]): void {
   else w.postMessage(msg);
 }
 
-/** Downloads (first time) or loads from the browser cache the speech model. */
-export function preloadModel(ev?: SpeechEvents): Promise<void> {
+/** Downloads (first time) or loads from the browser cache one speech model. Loads may overlap a running job. */
+export function preloadModel(model: SpeechModel, ev?: SpeechEvents): Promise<void> {
   return new Promise<void>((resolve, reject) => {
+    const waiter = { resolve, reject, ev, model };
     try {
-      loadWaiters.push({ resolve, reject, ev });
-      send({ type: 'load' });
+      loadWaiters.push(waiter);
+      send({ type: 'load', model });
     } catch (e) {
-      loadWaiters = loadWaiters.filter((w) => w.resolve !== resolve);
+      loadWaiters = loadWaiters.filter((w) => w !== waiter);
       reject(new Error('download: ' + (e instanceof Error ? e.message : String(e))));
     }
   });
 }
 
-export type TranscribeOptions = {
-  /** Whisper language code, or null to detect it. */
-  language: string | null;
-  /** 'transcribe': text in the spoken language. 'translate': English text. */
-  task: SpeechTask;
-};
-
-/** One pass of the speech model. `task` is what actually ran ('transcribe' for English speech). */
-export type Transcript = { text: string; language: string; task: SpeechTask };
-
-/**
- * Turns 16 kHz mono PCM into text in the spoken language, or into English. The buffer is
- * transferred, so `pcm` is unusable afterwards.
- */
-export function transcribe(pcm: Float32Array, opts: TranscribeOptions, ev?: SpeechEvents): Promise<Transcript> {
+function runJob<T>(model: SpeechModel, msg: (id: number) => ToWorker, transfer: Transferable[], timeoutMs: number, ev?: SpeechEvents): Promise<T> {
   if (job) return Promise.reject(new Error('busy'));
-  const durationSec = pcm.length / SAMPLE_RATE;
-  // A hang guard, not a speed target: one pass of Whisper small on one WASM thread, plus a retry.
-  const timeoutMs = Math.max(180_000, durationSec * 8_000);
   const id = ++seq;
-  return new Promise<Transcript>((resolve, reject) => {
+  return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       if (job?.id !== id) return;
       job = null;
       reject(new Error('timeout'));
       reset(new Error('timeout'));
     }, timeoutMs);
-    job = { id, resolve, reject, ev, timer };
+    job = { id, model, resolve: resolve as (v: unknown) => void, reject, ev, timer };
     try {
-      send({ type: 'transcribe', id, audio: pcm, language: opts.language, task: opts.task }, [pcm.buffer]);
+      send(msg(id), transfer);
     } catch (e) {
       clearTimeout(timer);
       job = null;
@@ -397,20 +388,55 @@ export function transcribe(pcm: Float32Array, opts: TranscribeOptions, ev?: Spee
   });
 }
 
+/**
+ * Language probabilities for the first 30 s of `pcm` from the small detection model
+ * (multilingual Whisper tiny). The buffer is transferred.
+ */
+export function detectLanguage(pcm: Float32Array, ev?: SpeechEvents): Promise<Detection> {
+  return runJob<Detection>('detect', (id) => ({ type: 'detect', id, audio: pcm }), [pcm.buffer], 120_000, ev);
+}
+
+export type TranscribeOptions = {
+  /** 'english': fast tiny.en. 'multilingual': Whisper small, for any language. */
+  model: 'english' | 'multilingual';
+  /** Whisper language code, or null to let small detect it. Ignored by 'english'. */
+  language: string | null;
+  /** 'transcribe': text in the spoken language. 'translate': English text. */
+  task: SpeechTask;
+};
+
+/**
+ * Turns 16 kHz mono PCM into text in the spoken language, or into English. The buffer is
+ * transferred, so `pcm` is unusable afterwards.
+ */
+export function transcribe(pcm: Float32Array, opts: TranscribeOptions, ev?: SpeechEvents): Promise<Transcript> {
+  const durationSec = pcm.length / SAMPLE_RATE;
+  // A hang guard, not a speed target: one pass on one WASM thread, plus a retry, plus a first download.
+  const timeoutMs = Math.max(180_000, durationSec * (opts.model === 'english' ? 4_000 : 8_000));
+  return runJob<Transcript>(
+    opts.model,
+    (id) => ({ type: 'transcribe', id, audio: pcm, model: opts.model, language: opts.language, task: opts.task }),
+    [pcm.buffer],
+    timeoutMs,
+    ev,
+  );
+}
+
 /** Stops a running transcription by terminating the worker. Pending promises reject with Error('cancelled'). */
 export function cancelTranscription(): void {
   reset(new Error('cancelled'));
 }
 
-/** True when the speech model is already in the browser cache (no download needed). */
-export function isModelCached(): Promise<boolean> {
+/** True when a speech model is already in the browser cache (no download needed). */
+export function isModelCached(model: SpeechModel): Promise<boolean> {
   if (typeof Worker === 'undefined') return Promise.resolve(false);
   return new Promise<boolean>((resolve) => {
     const timer = setTimeout(() => {
       cachedWaiters = cachedWaiters.filter((w) => w !== waiter);
       resolve(false);
     }, 10_000);
-    const waiter: Waiter<boolean> = {
+    const waiter: Waiter<boolean> & { model: SpeechModel } = {
+      model,
       resolve: (v) => {
         clearTimeout(timer);
         resolve(v);
@@ -422,7 +448,7 @@ export function isModelCached(): Promise<boolean> {
     };
     cachedWaiters.push(waiter);
     try {
-      send({ type: 'cached' });
+      send({ type: 'cached', model });
     } catch {
       cachedWaiters = cachedWaiters.filter((w) => w !== waiter);
       waiter.resolve(false);

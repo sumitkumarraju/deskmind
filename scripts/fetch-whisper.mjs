@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// D-5 / T-04-19: fetch the multilingual Whisper small weights at build time so the browser loads them from
-// Deskmind's own origin (/models/<model>/...) and never from huggingface.co.
+// D-5 / T-04-19: fetch every Whisper model the speech worker can load (tiny.en for English, tiny
+// for language detection, small for other languages) at build time, so the browser loads them
+// from Deskmind's own origin (/models/<model>/...) and never from huggingface.co. The browser
+// downloads small only when it hears non-English speech.
 // Every file comes from the pinned revision in scripts/whisper-manifest.json and must match its
 // sha256 and size; a mismatch or HTTP error exits 1 and fails the build. No dependencies.
 // Usage: node scripts/fetch-whisper.mjs   (writes public/models/, which is gitignored)
@@ -16,6 +18,7 @@ const HOST = 'https://huggingface.co';
 
 /** @typedef {{ path: string, sha256: string, size: number }} Entry */
 /** @typedef {{ model: string, revision: string, files: Entry[] }} Manifest */
+/** @typedef {{ models: Manifest[] }} ManifestFile */
 
 /** A relative POSIX path with plain segments only: no '..', '.', empty segment, backslash or drive. */
 export function isSafePath(/** @type {string} */ p) {
@@ -35,13 +38,22 @@ export function verifyFile(file, entry) {
   return verifyBytes(readFileSync(file), entry);
 }
 
+/** The per-model manifests in scripts/whisper-manifest.json. @returns {Manifest[]} */
+export function readManifests(path = MANIFEST_PATH) {
+  /** @type {ManifestFile} */
+  const file = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Array.isArray(file.models) || file.models.length === 0) throw new Error('manifest has no models');
+  return file.models;
+}
+
 /**
+ * Fetches and verifies one model.
  * @param {{ manifest?: Manifest, dest?: string, fetchImpl?: (url: string) => Promise<Response>,
  *   log?: (msg: string) => void, retries?: number }} [opts]
  * @returns {Promise<{ downloaded: number, skipped: number }>}
  */
 export async function fetchWhisper(opts = {}) {
-  const manifest = opts.manifest ?? JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
+  const manifest = opts.manifest ?? readManifests()[0];
   const dest = opts.dest ?? DEFAULT_DEST;
   const fetchImpl = opts.fetchImpl ?? ((url) => fetch(url));
   const log = opts.log ?? ((msg) => console.log(msg));
@@ -86,13 +98,25 @@ export async function fetchWhisper(opts = {}) {
   return { downloaded, skipped };
 }
 
+/** Fetches and verifies every model in the manifest file. */
+export async function fetchAll(opts = {}) {
+  let downloaded = 0;
+  let skipped = 0;
+  for (const manifest of readManifests()) {
+    const r = await fetchWhisper({ ...opts, manifest });
+    downloaded += r.downloaded;
+    skipped += r.skipped;
+  }
+  return { downloaded, skipped };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  fetchWhisper().catch((e) => {
+  fetchAll().catch((e) => {
     console.error(`fetch-whisper failed: ${e instanceof Error ? e.message : String(e)}`);
     // A partial download must never be served.
     try {
-      const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
-      for (const f of manifest.files) if (isSafePath(f.path)) rmSync(join(DEFAULT_DEST, manifest.model, `${f.path}.part`), { force: true });
+      for (const manifest of readManifests())
+        for (const f of manifest.files) if (isSafePath(f.path) && isSafePath(manifest.model)) rmSync(join(DEFAULT_DEST, manifest.model, `${f.path}.part`), { force: true });
     } catch {
       /* best effort */
     }

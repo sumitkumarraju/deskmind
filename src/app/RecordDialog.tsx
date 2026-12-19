@@ -6,11 +6,13 @@
 // Live capture (S-01): while recording, every 8 s the new audio is transcribed on device and the
 // uncommitted transcript tail is re-extracted, so tasks appear before Stop. It is best-effort;
 // the full transcript produced on Stop is authoritative and goes through the normal review.
-// Languages: Whisper detects the spoken language (or uses the one picked here). The note keeps
-// the transcript in that language plus an English translation, which the English-only extraction
-// engine reads. Live slices are translated to English so live tasks appear during the meeting.
-// After Stop the whole recording is transcribed, then translated as one piece: reusing the live
-// slices for the note was measured to drop sentences that a slice cut in half.
+// Languages, automatic like dictation apps: every live slice is checked by a small detection model
+// (Whisper tiny). English goes through fast tiny.en. When another language is heard, Whisper small
+// is downloaded on demand (once, then cached) with a visible progress line; recording continues
+// and the audio is buffered until small is ready. Small translates live slices to English for the
+// engine; after Stop it transcribes the recording in the spoken language, then translates it as
+// one piece (reusing the live slices was measured to drop sentences a slice cut in half). The
+// picker is an optional override; English-only users never download small.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Microphone, MicrophoneSlash, Prohibit, WarningCircle, WaveformSlash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
@@ -30,10 +32,11 @@ import { findGaps, resolveBackReferences, type GapInput } from '../engine/gaps.t
 import { appendSlice, createLive, mergeLive, type LiveItem, type LiveState } from '../engine/incremental.ts';
 import { toast } from '../lib/toast.ts';
 import { closeRecord, requestAutoExtract, requestImport } from '../lib/ui.ts';
-import { MAX_RECORD_SEC, MODEL_MB, WARN_AT_SEC, isSilent, recordingNoteTitle, suspiciousTranscript } from '../speech/audio.ts';
+import { MAX_RECORD_SEC, MODEL_MB, SILENCE_RMS, SMALL_MODEL_MB, WARN_AT_SEC, isSilent, recordingNoteTitle, rms, suspiciousTranscript } from '../speech/audio.ts';
 import {
   RecordError,
   cancelTranscription,
+  detectLanguage,
   isModelCached,
   preloadModel,
   recordingSupported,
@@ -44,6 +47,7 @@ import {
 } from '../speech/client.ts';
 import {
   LANGUAGE_CHOICES,
+  classifyDetection,
   composeNoteBody,
   languageForWorker,
   languageName,
@@ -120,6 +124,9 @@ function liveCut(window: string): number {
 const BAR_SHAPE = Array.from({ length: BAR_COUNT }, (_, i) => 0.55 + 0.45 * Math.abs(Math.sin(i * 1.7 + 0.4)));
 
 type Background = { loaded: number; total: number; ready: boolean; error: boolean };
+/** The on-demand Whisper small download, for non-English speech. */
+type SmallState = { phase: 'idle' | 'loading' | 'ready' | 'error'; loaded: number; total: number };
+const pct = (s: SmallState) => (s.total > 0 ? Math.min(100, Math.floor((s.loaded / s.total) * 100)) : 0);
 
 const ERRORS: Record<RecordErrorKind, { heading: string; body: string; action: string; icon: typeof WarningCircle }> = {
   denied: {
@@ -183,7 +190,15 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   /** After Stop: the English translation pass is running. */
   const [translating, setTranslating] = useState(false);
   const choiceRef = useRef<LanguageChoice>('auto');
-  const liveLanguageRef = useRef<string | null>(null);
+  /** Non-English language heard in this recording (tiny's guess, or small's once it has run). */
+  const otherRef = useRef<string | null>(null);
+  /** The language Whisper small itself detected, which is more reliable than tiny's guess. */
+  const smallLangRef = useRef<string | null>(null);
+  const defaultsRef = useRef<Promise<void> | null>(null);
+  // On-demand Whisper small: download state for the "Downloading Hindi support… N%" line.
+  const [small, setSmall] = useState<SmallState>({ phase: 'idle', loaded: 0, total: SMALL_MODEL_MB * 1e6 });
+  const smallRef = useRef(small);
+  const smallLoadRef = useRef<Promise<void> | null>(null);
 
   const mounted = useRef(true);
   const recorderRef = useRef<Recorder | null>(null);
@@ -224,20 +239,62 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     }
   }, []);
 
-  const speechEvents = useCallback(
-    (extra?: SpeechEvents): SpeechEvents => ({
-      onDownload: (loaded, total) => {
-        updateBg({ loaded, total: total > 0 ? total : bgRef.current.total });
-        if (mounted.current) dispatch({ type: 'download', loaded, total });
+  /** Loads the default models (tiny.en for English, tiny for detection), reporting their combined bytes. */
+  const loadDefaults = useCallback((): Promise<void> => {
+    if (defaultsRef.current) return defaultsRef.current;
+    updateBg({ error: false });
+    const seen = { english: 0, detect: 0 };
+    const ev = (model: 'english' | 'detect'): SpeechEvents => ({
+      onDownload: (loaded) => {
+        seen[model] = loaded;
+        const sum = seen.english + seen.detect;
+        updateBg({ loaded: sum, total: MODEL_MB * 1e6 });
+        if (mounted.current) dispatch({ type: 'download', loaded: sum, total: MODEL_MB * 1e6 });
       },
-      onLoaded: () => {
-        updateBg({ ready: true, error: false });
-        if (mounted.current) dispatch({ type: 'modelReady' });
+    });
+    const p = (async () => {
+      await preloadModel('english', ev('english'));
+      await preloadModel('detect', ev('detect'));
+      updateBg({ ready: true, error: false });
+      if (mounted.current) dispatch({ type: 'modelReady' });
+    })();
+    defaultsRef.current = p;
+    p.catch((e: unknown) => {
+      defaultsRef.current = null;
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg !== 'cancelled') updateBg({ error: true, ready: false });
+    });
+    return p;
+  }, [updateBg]);
+
+  const updateSmall = useCallback((patch: Partial<SmallState>) => {
+    const prev = smallRef.current;
+    const next = { ...prev, ...patch };
+    smallRef.current = next;
+    if (next.phase !== prev.phase || pct(next) !== pct(prev)) {
+      if (mounted.current) setSmall(next);
+    }
+  }, []);
+
+  /** Starts (once) the on-demand Whisper small download. The browser caches it for next time. */
+  const ensureSmall = useCallback((): Promise<void> => {
+    if (smallLoadRef.current) return smallLoadRef.current;
+    updateSmall({ phase: 'loading' });
+    const p = preloadModel('multilingual', {
+      onDownload: (loaded, total) => updateSmall({ loaded, total: total > 0 ? total : smallRef.current.total }),
+    }).then(
+      () => updateSmall({ phase: 'ready' }),
+      (e: unknown) => {
+        smallLoadRef.current = null;
+        const msg = e instanceof Error ? e.message : String(e);
+        if (msg !== 'cancelled') updateSmall({ phase: 'error' });
+        throw e;
       },
-      ...extra,
-    }),
-    [updateBg],
-  );
+    );
+    smallLoadRef.current = p;
+    p.catch(() => {});
+    return p;
+  }, [updateSmall]);
 
   const dropAudio = useCallback(() => {
     pcmRef.current = null;
@@ -259,8 +316,8 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       dispatch({ type: 'fail', kind: 'unsupported' });
       return;
     }
-    void isModelCached().then((cached) => {
-      if (mounted.current) dispatch({ type: 'cached', cached });
+    void Promise.all([isModelCached('english'), isModelCached('detect')]).then(([a, b]) => {
+      if (mounted.current) dispatch({ type: 'cached', cached: a && b });
     });
   }, [updateBg]);
 
@@ -290,29 +347,55 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     let original: string;
     let english: string;
     let language: string;
+    const progress: SpeechEvents = {
+      onProgress: (done, total) => {
+        if (mounted.current) dispatch({ type: 'progress', done, total });
+      },
+    };
     try {
-      // Transfer a copy: the worker detaches what it receives, and the original stays for retries.
-      const spoken = await transcribe(
-        new Float32Array(pcm),
-        { language: languageForWorker(choiceRef.current), task: 'transcribe' },
-        speechEvents({
-          onProgress: (done, total) => {
-            if (mounted.current) dispatch({ type: 'progress', done, total });
+      await loadDefaults();
+      if (!mounted.current) return;
+      const picked = languageForWorker(choiceRef.current);
+      // Which path: the picked language, else what live slices heard, else one check of the start.
+      let other = picked && picked !== 'en' ? picked : picked === 'en' ? null : otherRef.current;
+      if (!picked && !other && rms(pcm.subarray(0, 30 * 16000)) >= SILENCE_RMS / 4) {
+        const d = await detectLanguage(pcm.slice(0, 30 * 16000));
+        if (classifyDetection(d) === 'other') other = d.language;
+      }
+      if (!mounted.current) return;
+      if (!other) {
+        // English: fast tiny.en. Transfer a copy; the original stays for retries.
+        setHeard({ language: 'en', detected: !picked });
+        const spoken = await transcribe(new Float32Array(pcm), { model: 'english', language: null, task: 'transcribe' }, progress);
+        original = spoken.text;
+        english = original;
+        language = 'en';
+      } else {
+        otherRef.current = other;
+        setHeard({ language: smallLangRef.current ?? other, detected: !picked });
+        await ensureSmall();
+        if (!mounted.current) return;
+        // Small names the language itself unless the user picked one or a live slice already did.
+        const spoken = await transcribe(
+          new Float32Array(pcm),
+          { model: 'multilingual', language: picked ?? smallLangRef.current, task: 'transcribe' },
+          {
+            ...progress,
+            onLanguage: (lang, detected) => {
+              if (mounted.current) setHeard({ language: lang, detected });
+            },
           },
-          onLanguage: (lang, detected) => {
-            if (mounted.current) setHeard({ language: lang, detected });
-          },
-        }),
-      );
-      original = spoken.text;
-      language = spoken.language;
-      english = language === 'en' ? original : '';
-      if (language !== 'en' && mounted.current) {
-        setTranslating(true);
-        try {
-          english = cleanSlice((await transcribe(new Float32Array(pcm), { language, task: 'translate' }, speechEvents())).text);
-        } finally {
-          if (mounted.current) setTranslating(false);
+        );
+        original = spoken.text;
+        language = spoken.language;
+        english = language === 'en' ? original : '';
+        if (language !== 'en' && mounted.current) {
+          setTranslating(true);
+          try {
+            english = cleanSlice((await transcribe(new Float32Array(pcm), { model: 'multilingual', language, task: 'translate' })).text);
+          } finally {
+            if (mounted.current) setTranslating(false);
+          }
         }
       }
     } catch (e) {
@@ -343,18 +426,15 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     dispatch({ type: 'finished', noteId: note.id });
     toast({ text: 'Transcript ready. Audio was not saved.' });
     finish();
-  }, [dropAudio, finish, speechEvents, updateBg]);
+  }, [dropAudio, ensureSmall, finish, loadDefaults, updateBg]);
 
   const start = useCallback(async () => {
     dispatch({ type: 'start' });
-    // Download (or load from cache) the model while the user talks.
-    if (!bgRef.current.ready) {
-      updateBg({ error: false });
-      preloadModel(speechEvents()).catch((e: unknown) => {
-        const msg = e instanceof Error ? e.message : String(e);
-        if (msg !== 'cancelled') updateBg({ error: true });
-      });
-    }
+    // Download (or load from cache) the default models while the user talks.
+    if (!bgRef.current.ready) void loadDefaults().catch(() => {});
+    // A picked non-English language needs small straight away.
+    const picked = languageForWorker(choiceRef.current);
+    if (picked && picked !== 'en') void ensureSmall().catch(() => {});
     let rec: Recorder;
     try {
       rec = await startRecording();
@@ -370,13 +450,14 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     stoppingRef.current = false;
     liveRef.current = createLive();
     liveSampleRef.current = 0;
-    liveLanguageRef.current = languageForWorker(choiceRef.current);
-    setHeard(liveLanguageRef.current ? { language: liveLanguageRef.current, detected: false } : null);
+    otherRef.current = picked && picked !== 'en' ? picked : null;
+    smallLangRef.current = otherRef.current;
+    setHeard(picked ? { language: picked, detected: false } : null);
     setLive(liveRef.current);
     overridesRef.current = new Map();
     setOverrides(new Map());
     dispatch({ type: 'granted', at: Date.now() });
-  }, [speechEvents, updateBg]);
+  }, [ensureSmall, loadDefaults]);
 
   const stop = useCallback(async () => {
     const rec = recorderRef.current;
@@ -419,13 +500,39 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       try {
         const { pcm, endSample } = await rec.snapshot(liveSampleRef.current);
         if (pcm.length < LIVE_MIN_SAMPLES || !mounted.current || recorderRef.current !== rec) return;
-        // Live slices are English for the engine. Auto: the first slice detects the language and
-        // later slices reuse it.
-        const slice = await transcribe(pcm, { language: liveLanguageRef.current, task: 'translate' });
-        if (!mounted.current || recorderRef.current !== rec) return;
-        if (!liveLanguageRef.current) {
-          liveLanguageRef.current = slice.language;
-          setHeard({ language: slice.language, detected: true });
+        const picked = languageForWorker(choiceRef.current);
+        let other: string | null = picked && picked !== 'en' ? picked : null;
+        if (!picked) {
+          // Waiting for small: keep buffering (the next tick takes everything since liveSampleRef).
+          if (otherRef.current && smallRef.current.phase !== 'ready') return;
+          other = otherRef.current;
+          // Check every slice, so a meeting that switches language is caught. Quiet slices keep the current path.
+          if (rms(pcm) >= SILENCE_RMS / 4) {
+            const d = await detectLanguage(pcm.slice(0, 30 * 16000));
+            if (!mounted.current || recorderRef.current !== rec) return;
+            const kind = classifyDetection(d);
+            if (kind === 'other') other = d.language;
+            else if (kind === 'en') other = null;
+          }
+        }
+        let slice;
+        if (other) {
+          if (!otherRef.current) otherRef.current = other;
+          setHeard({ language: smallLangRef.current ?? other, detected: !picked });
+          void ensureSmall().catch(() => {});
+          if (smallRef.current.phase !== 'ready') return;
+          // English for the engine; small names the language on its first slice.
+          slice = await transcribe(pcm, { model: 'multilingual', language: picked ?? smallLangRef.current, task: 'translate' });
+          if (!mounted.current || recorderRef.current !== rec) return;
+          if (!smallLangRef.current && slice.language !== 'en') {
+            smallLangRef.current = slice.language;
+            otherRef.current = slice.language;
+            setHeard({ language: slice.language, detected: !picked });
+          }
+        } else {
+          if (!picked) setHeard({ language: 'en', detected: true });
+          slice = await transcribe(pcm, { model: 'english', language: null, task: 'transcribe' });
+          if (!mounted.current || recorderRef.current !== rec) return;
         }
         const text = cleanSlice(slice.text);
         liveSampleRef.current = endSample;
@@ -468,7 +575,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       }
     })();
     liveJobRef.current = job;
-  }, []);
+  }, [ensureSmall]);
 
   const stopRef = useRef(stop);
   useEffect(() => {
@@ -485,7 +592,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     if (download) {
       updateBg({ error: false, loaded: 0 });
       try {
-        await preloadModel(speechEvents());
+        await loadDefaults();
       } catch (e) {
         if (!mounted.current) return;
         const msg = e instanceof Error ? e.message : String(e);
@@ -499,7 +606,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       dispatch({ type: 'modelReady' });
     }
     void runTranscription();
-  }, [runTranscription, speechEvents, state, updateBg]);
+  }, [loadDefaults, runTranscription, state, updateBg]);
 
   const discard = useCallback(() => {
     recorderRef.current?.discard();
@@ -657,7 +764,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
           </div>
         </div>
         <ModelLine bg={bg} />
-        <LanguageLine heard={heard} />
+        <LanguageLine heard={heard} small={small} />
         <LiveCapture items={live.items} listening={bg.ready} />
         {live.items.length > 0 && <GapCoach gaps={liveGaps} heading="Before you hang up" />}
         <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
@@ -679,7 +786,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         <div className="mt-6">
           <StepList steps={steps} />
         </div>
-        <LanguageLine heard={heard} translating={translating} align="start" />
+        <LanguageLine heard={heard} small={small} translating={translating} align="start" />
         <p className="mt-4 text-[12px] leading-4 text-muted">Recordings have no speaker names. Check owners in the review step.</p>
         {transcribingNow && (
           <div className="mt-6 flex justify-end">
@@ -717,7 +824,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
             )}
             <div className="mt-4">
               <label htmlFor={LANGUAGE_ID} className="mb-1 block text-[12px] font-medium leading-4 text-muted">
-                Spoken language
+                Spoken language (optional)
               </label>
               <select
                 id={LANGUAGE_ID}
@@ -736,7 +843,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
                 ))}
               </select>
               <p id={LANGUAGE_HINT_ID} className="mt-1 text-[12px] leading-4 text-muted">
-                Speak any language. Tasks are written in English; the note keeps what was said.
+                Auto switches when it hears another language and downloads {SMALL_MODEL_MB} MB more the first time. Tasks are written in English; the note keeps what was said.
               </p>
             </div>
           </>
@@ -784,19 +891,25 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
 /** The language Whisper is using for this recording, once known. Announced politely. */
 function LanguageLine({
   heard,
+  small,
   translating = false,
   align = 'center',
 }: {
   heard: { language: string; detected: boolean } | null;
+  small: SmallState;
   translating?: boolean;
   align?: 'center' | 'start';
 }) {
+  const name = heard && heard.language !== 'en' ? languageName(heard.language) : 'other language';
+  let text = heard ? `Language: ${languageName(heard.language)}${heard.detected ? ' (detected)' : ''}${translating ? '. Translating to English' : ''}` : '';
+  if (small.phase === 'loading') text = `Downloading ${name} support… ${pct(small)}%. Recording continues.`;
+  else if (small.phase === 'error') text = `Could not download ${name} support. It will retry after you stop.`;
   return (
     <p
       role="status"
       className={cn('mt-2 min-h-4 text-[12px] leading-4 text-muted', align === 'center' ? 'text-center' : 'text-left')}
     >
-      {heard ? `Language: ${languageName(heard.language)}${heard.detected ? ' (detected)' : ''}${translating ? '. Translating to English' : ''}` : ''}
+      {text}
     </p>
   );
 }

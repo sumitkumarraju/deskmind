@@ -52,10 +52,11 @@ test('recording limits', () => {
 });
 
 test('isToWorker accepts valid requests', () => {
-  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: null, task: 'transcribe' }), true);
-  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: 'hi', task: 'translate' }), true);
-  assert.equal(isToWorker({ type: 'load' }), true);
-  assert.equal(isToWorker({ type: 'cached' }), true);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: null, task: 'transcribe', model: 'english' }), true);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: 'hi', task: 'translate', model: 'multilingual' }), true);
+  assert.equal(isToWorker({ type: 'detect', id: 3, audio: new Float32Array(10) }), true);
+  assert.equal(isToWorker({ type: 'load', model: 'multilingual' }), true);
+  assert.equal(isToWorker({ type: 'cached', model: 'detect' }), true);
 });
 
 test('isToWorker rejects malformed requests', () => {
@@ -66,12 +67,17 @@ test('isToWorker rejects malformed requests', () => {
   assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: 'auto', task: 'transcribe' }), false);
   assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: 'xx', task: 'transcribe' }), false);
   assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: null, task: 'summarize' }), false);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: null, task: 'transcribe' }), false);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: null, task: 'transcribe', model: 'detect' }), false);
+  assert.equal(isToWorker({ type: 'load' }), false);
+  assert.equal(isToWorker({ type: 'load', model: 'large' }), false);
+  assert.equal(isToWorker({ type: 'detect', id: 1.5, audio: new Float32Array(10) }), false);
   assert.equal(isToWorker({ type: 'x' }), false);
   assert.equal(isToWorker(null), false);
   assert.equal(isToWorker('load'), false);
 });
 
 test('isToWorker rejects audio longer than 30 minutes', () => {
-  assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES + 1), language: null, task: 'transcribe' }), false);
-  assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES), language: null, task: 'transcribe' }), true);
+  assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES + 1), language: null, task: 'transcribe', model: 'english' }), false);
+  assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES), language: null, task: 'transcribe', model: 'english' }), true);
 });

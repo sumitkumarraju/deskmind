@@ -7,8 +7,10 @@ export const MAX_RECORD_SEC = 1800;
 export const WARN_AT_SEC = 1680;
 /** Peak RMS below this means nothing was said (Pitfall 3). */
 export const SILENCE_RMS = 0.01;
-/** One-time speech model download size, for copy (multilingual Whisper small, q8). */
-export const MODEL_MB = 252;
+/** One-time download for English and language detection (Whisper tiny.en + tiny, q8), for copy. */
+export const MODEL_MB = 87;
+/** Extra one-time download for other languages (Whisper small, q8), only when one is heard. */
+export const SMALL_MODEL_MB = 252;
 
 export function rms(buf: Float32Array): number {
   if (buf.length === 0) return 0;
