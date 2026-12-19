@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+// D-5 / T-04-19: fetch the Whisper tiny.en weights at build time so the browser loads them from
+// Deskmind's own origin (/models/<model>/...) and never from huggingface.co.
+// Every file comes from the pinned revision in scripts/whisper-manifest.json and must match its
+// sha256 and size; a mismatch or HTTP error exits 1 and fails the build. No dependencies.
+// Usage: node scripts/fetch-whisper.mjs   (writes public/models/, which is gitignored)
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+export const MANIFEST_PATH = join(HERE, 'whisper-manifest.json');
+export const DEFAULT_DEST = join(HERE, '..', 'public', 'models');
+const HOST = 'https://huggingface.co';
+
+/** @typedef {{ path: string, sha256: string, size: number }} Entry */
+/** @typedef {{ model: string, revision: string, files: Entry[] }} Manifest */
+
+/** A relative POSIX path with plain segments only: no '..', '.', empty segment, backslash or drive. */
+export function isSafePath(/** @type {string} */ p) {
+  if (typeof p !== 'string' || p.length === 0 || p.startsWith('/') || p.includes('\\') || p.includes(':')) return false;
+  return p.split('/').every((s) => s.length > 0 && s !== '.' && s !== '..' && /^[A-Za-z0-9._-]+$/.test(s));
+}
+
+/** @param {Uint8Array} bytes @param {Entry} entry */
+export function verifyBytes(bytes, entry) {
+  if (bytes.length !== entry.size) return false;
+  return createHash('sha256').update(bytes).digest('hex') === entry.sha256;
+}
+
+/** @param {string} file @param {Entry} entry */
+export function verifyFile(file, entry) {
+  if (!existsSync(file)) return false;
+  return verifyBytes(readFileSync(file), entry);
+}
+
+/**
+ * @param {{ manifest?: Manifest, dest?: string, fetchImpl?: (url: string) => Promise<Response>,
+ *   log?: (msg: string) => void, retries?: number }} [opts]
+ * @returns {Promise<{ downloaded: number, skipped: number }>}
+ */
+export async function fetchWhisper(opts = {}) {
+  const manifest = opts.manifest ?? JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
+  const dest = opts.dest ?? DEFAULT_DEST;
+  const fetchImpl = opts.fetchImpl ?? ((url) => fetch(url));
+  const log = opts.log ?? ((msg) => console.log(msg));
+  const retries = opts.retries ?? 3;
+
+  if (!isSafePath(manifest.model)) throw new Error(`unsafe model id: ${manifest.model}`);
+  if (!/^[0-9a-f]{40}$/.test(manifest.revision)) throw new Error(`revision must be a full commit hash: ${manifest.revision}`);
+
+  let downloaded = 0;
+  let skipped = 0;
+  for (const entry of manifest.files) {
+    if (!isSafePath(entry.path)) throw new Error(`unsafe path in manifest: ${entry.path}`);
+    const target = join(dest, manifest.model, entry.path);
+    if (verifyFile(target, entry)) {
+      skipped++;
+      continue;
+    }
+    const url = `${HOST}/${manifest.model}/resolve/${manifest.revision}/${entry.path}`;
+    let bytes;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const res = await fetchImpl(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+        bytes = new Uint8Array(await res.arrayBuffer());
+        break;
+      } catch (e) {
+        if (attempt >= retries) throw e;
+        log(`retry ${attempt}/${retries - 1}: ${entry.path} (${e instanceof Error ? e.message : String(e)})`);
+      }
+    }
+    if (!verifyBytes(bytes, entry)) {
+      throw new Error(`sha256 mismatch for ${entry.path} at revision ${manifest.revision}`);
+    }
+    mkdirSync(dirname(target), { recursive: true });
+    const tmp = `${target}.part`;
+    writeFileSync(tmp, bytes);
+    renameSync(tmp, target);
+    downloaded++;
+    log(`fetched ${entry.path} (${entry.size} bytes, sha256 ok)`);
+  }
+  log(`whisper weights ready in ${join(dest, manifest.model)}: ${downloaded} downloaded, ${skipped} already verified`);
+  return { downloaded, skipped };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  fetchWhisper().catch((e) => {
+    console.error(`fetch-whisper failed: ${e instanceof Error ? e.message : String(e)}`);
+    // A partial download must never be served.
+    try {
+      const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
+      for (const f of manifest.files) if (isSafePath(f.path)) rmSync(join(DEFAULT_DEST, manifest.model, `${f.path}.part`), { force: true });
+    } catch {
+      /* best effort */
+    }
+    process.exit(1);
+  });
+}

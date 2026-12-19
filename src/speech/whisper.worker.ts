@@ -1,8 +1,10 @@
 // On-device speech-to-text worker (D-03, WS-09).
 // The ONLY module that imports @huggingface/transformers (see src/speech/boundary.test.ts).
 // Runs open-weight Whisper tiny.en (q8, single-threaded WASM). Audio arrives as a transferred
-// 16 kHz mono Float32Array and never leaves this worker; the only network traffic is the
-// one-time model download from huggingface.co, done inside the library and cached by the browser.
+// 16 kHz mono Float32Array and never leaves this worker. The only network traffic is the one-time
+// model download from Deskmind's own origin (/models/<model>/...), cached by the browser. The
+// weights are fetched at build from the pinned revision and checked against the sha256 manifest
+// (scripts/fetch-whisper.mjs, scripts/whisper-manifest.json), so nothing goes to huggingface.co (D-5).
 import { env, ModelRegistry, pipeline, WhisperTextStreamer, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 // Self-host the ONNX Runtime wasm so nothing is requested from a third-party CDN (Pitfall 2).
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
@@ -10,7 +12,10 @@ import ortMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import { windowCount } from './audio.ts';
 import { isToWorker, type FromWorker } from './protocol.ts';
 
-env.allowLocalModels = false; // never probe /models/ on our own origin
+// Weights come only from our own origin: transformers requests `${localModelPath}${MODEL}/<file>`.
+env.allowRemoteModels = false;
+env.allowLocalModels = true;
+env.localModelPath = '/models/';
 env.backends.onnx.wasm!.wasmPaths = { wasm: ortWasm, mjs: ortMjs };
 
 const TASK = 'automatic-speech-recognition';

@@ -22,7 +22,9 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 
 - Model: `onnx-community/whisper-tiny.en` at revision `794207fec2761281fe63a23a94b7e9f53a4efbc1`
 - Licence: Apache-2.0 ONNX export of OpenAI Whisper (original weights and code MIT, https://github.com/openai/whisper/blob/main/LICENSE)
-- Use: speech-to-text only. The weights (about 41 MB, q8) are downloaded at runtime from huggingface.co on the first recording and cached by the browser. Audio is processed in the browser and is never uploaded or stored.
+- Source: https://huggingface.co/onnx-community/whisper-tiny.en/tree/794207fec2761281fe63a23a94b7e9f53a4efbc1
+- Redistribution: Deskmind serves an unmodified copy of seven files from that revision (the configs, tokenizer and the q8 encoder and decoder, about 43 MB) from its own origin under `/models/onnx-community/whisper-tiny.en/`, under the Apache-2.0 licence (https://www.apache.org/licenses/LICENSE-2.0). The files are not committed to this repository: `scripts/fetch-whisper.mjs` downloads them at build time from the pinned revision and fails the build unless each one matches the sha256 and size in `scripts/whisper-manifest.json`.
+- Use: speech-to-text only. The browser downloads the weights once from Deskmind's own site on the first recording and caches them. Audio is processed in the browser and is never uploaded or stored.
 
 ## Aceternity UI
 

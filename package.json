@@ -13,7 +13,8 @@
     "train": "node scripts/train.ts",
     "eval": "node scripts/eval.ts",
     "bench": "node --test src/engine/bench.test.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "fetch-whisper": "node scripts/fetch-whisper.mjs"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",

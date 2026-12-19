@@ -34,7 +34,7 @@ The problem: AI meeting assistants do this well, but they work by sending the re
 
 **On-device extraction engine and our own classifier.** A TypeScript pipeline with no ML or NLP libraries. It reads 9 transcript formats (WebVTT, SRT, Zoom, Teams, Meet, Otter, name-colon, plain notes), splits sentences and clauses, resolves "I'll" to the speaker and "you" to the person addressed, matches names against the roster (typos, nicknames, @mentions), and parses relative dates such as "end of month", "in 3 days" or "by the 5th". Each sentence is labelled action, decision, question or info by our own hashed-feature softmax classifier, trained by `npm run train` on 2,243 sentences we wrote, quantized to int8 and temperature-calibrated. The weights file (`src/engine/weights/classifier.v1.json`) is about 86 KB. It runs in a Web Worker; a 2,000-word transcript takes a median of about 6.5 ms.
 
-**On-device Whisper recording and live capture.** Record a meeting in the browser and get a transcript note that is extracted straight away. Speech-to-text uses Whisper tiny.en (8-bit, WebAssembly) through transformers.js in its own Web Worker. During recording, tasks and decisions type into the dialog every 8 seconds while people are still talking.
+**On-device Whisper recording and live capture.** Record a meeting in the browser and get a transcript note that is extracted straight away. Speech-to-text uses Whisper tiny.en (8-bit, WebAssembly) through transformers.js in its own Web Worker. The weights download once from this site (pinned revision, verified by hash at build), never from a third party. During recording, tasks and decisions type into the dialog every 8 seconds while people are still talking.
 
 **Review with the below-60% flag.** Extracted tasks arrive in a review step where you can edit title, owner, due date and priority before adding them to the board. Any task whose model confidence is below 60% is flagged so you check it first. Tasks already on the board are skipped.
 
@@ -65,7 +65,7 @@ The problem: AI meeting assistants do this well, but they work by sending the re
 
 What syncs is limited to structured outcomes: team name and members; task title, status, assignee, due date, priority, board position, blockers and source note title; decision text, date and source note title. The database schema (`migrations/`) has no column for a note body, transcript or audio, and the sync module only sends a whitelisted set of fields (`src/lib/cloud/merge.ts`, covered by tests). Every table has row-level security: you can read and write only your own teams' rows, and deletes are tombstones.
 
-**Zero AI-provider requests.** There is no OpenAI, Anthropic, Bedrock, Gemini or other AI API anywhere in the app. You can check this in the browser network tab while extracting. The only third-party request is the one-time download of the Whisper weights (about 41 MB) from huggingface.co on your first recording, which the browser then caches. The WebAssembly runtime is served from Deskmind's own origin. Chrome's Web Speech API is not used, because it sends audio to Google.
+**Zero AI-provider requests.** There is no OpenAI, Anthropic, Bedrock, Gemini or other AI API anywhere in the app. You can check this in the browser network tab while extracting. The Whisper weights (about 41 MB) download once from this site on your first recording and the browser caches them; they are fetched at build time from a pinned revision and verified by sha256, so recording makes no request to huggingface.co or any other third party. The WebAssembly runtime is served from Deskmind's own origin. Chrome's Web Speech API is not used, because it sends audio to Google.
 
 ## Architecture
 
@@ -134,7 +134,10 @@ amplify.jsonc  Amplify Gen 3 app: build settings, SPA fallback, auth config
 git clone <repo-url>
 cd deskmind
 npm install
+npm run fetch-whisper
 ```
+
+`npm run fetch-whisper` downloads the Whisper weights (about 41 MB) once into `public/models/` from the pinned revision in `scripts/whisper-manifest.json` and checks each file's sha256. The folder is gitignored; the Amplify build runs the same script before `npm run build`. Everything except recording works without it.
 
 ### Frontend only
 
@@ -181,7 +184,7 @@ Other engine scripts: `npm run train` retrains the classifier and writes `src/en
    aws amplifygen3 app list
    ```
 
-2. **Deploy to preview.** `amplify.jsonc` already names the app (`deskmind`) and holds the build settings (`npm ci`, `npm run build`, output `dist`) and the SPA fallback, so deep links such as `/app/board` work on refresh.
+2. **Deploy to preview.** `amplify.jsonc` already names the app (`deskmind`) and holds the build settings (`npm ci`, `node scripts/fetch-whisper.mjs && npm run build`, output `dist`) and the SPA fallback, so deep links such as `/app/board` work on refresh.
 
    ```bash
    aws amplifygen3 deploy

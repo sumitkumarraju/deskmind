@@ -2,7 +2,9 @@
   "name": "deskmind",
   "deploy": {
     "install": "npm ci",
-    "build": "npm run build",
+    // Whisper weights are fetched from the pinned revision and hash-checked at build (D-5),
+    // so browsers download them only from this site's own origin
+    "build": "node scripts/fetch-whisper.mjs && npm run build",
     "output_directory": "dist"
   },
   // Client-side routes (/app/*, /login) serve index.html on a direct visit (core-routes.md)

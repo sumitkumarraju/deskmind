@@ -367,3 +367,21 @@ reach B; A's new task appears in B's Doing column in 10.5 s without a reload and
 in 11.6 s; B's on-device extraction decision shows on A's Decisions page under "From your team";
 session survives reload; 83 backend requests checked and none carried a note body, task notes or
 an extraction; the password went only to `/auth`.
+
+## Plan 04-04: Whisper weights from our own origin (D-5) and the accountability digest (D-4)
+
+### Task 1: Whisper weights served from Deskmind's own origin, pinned and hash-checked
+
+References read: `references/deployment-deploy.md` (the upload skips `.gitignore` paths, so the
+gitignored `public/models/` is never uploaded and the build service fetches it; `deploy.build` runs
+server-side), `references/troubleshooting-runtime.md` ("Deployment Limits": build time 15 to 60
+minutes, the ~41 MB fetch takes under a minute), `references/core-app.md` (the `deploy` block).
+
+`amplify.jsonc` `deploy.build` is now `node scripts/fetch-whisper.mjs && npm run build`. The file
+list was taken from a logged load of the q8 pipeline (7 files); the two ONNX hashes were
+cross-checked against the Hugging Face LFS sha256 for revision 794207fe. Local headless Chrome
+recording on :5180: every model request went to `http://127.0.0.1:5180/models/onnx-community/whisper-tiny.en/...`
+(all 200), zero requests to huggingface.co, 3 tasks and 1 decision found.
+
+No `aws amplifygen3` command ran: the AWS account is not activated yet (every service returns
+SubscriptionRequired), so the preview redeploy and the live network check are pending.

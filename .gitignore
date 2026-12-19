@@ -31,3 +31,6 @@ dist-ssr
 # secrets
 .env
 .env.*
+
+# Whisper weights: fetched and hash-checked at build (scripts/fetch-whisper.mjs), never committed
+public/models/
