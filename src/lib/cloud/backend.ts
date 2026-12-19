@@ -73,5 +73,43 @@ export function redirectStore(): SessionStoreChoice {
   }
 }
 
+/**
+ * The session store to read after a social redirect: only the one the sign-in page picked, so a
+ * token left in the other store can never be taken for the new sign-in (MD-06).
+ */
+export function socialReturnStores(): SessionStoreChoice[] {
+  return [redirectStore()];
+}
+
+// auth-js keeps a token-mode session under `<storageKey>:session` (default storageKey).
+export const SDK_SESSION_KEY = 'backend-auth-token:session';
+
+/**
+ * Drops the SDK's locally stored session from both stores (MD-06). signOut() normally does this, but
+ * it can throw before clearing, or the SDK chunk may not load offline; sign-out must not leave a
+ * live token behind either way.
+ */
+export function clearSdkSession(stores: Pick<Storage, 'removeItem'>[] = browserStores()): void {
+  for (const s of stores) {
+    try {
+      s.removeItem(SDK_SESSION_KEY);
+    } catch {
+      // blocked storage: nothing stored there
+    }
+  }
+}
+
+function browserStores(): Pick<Storage, 'removeItem'>[] {
+  const out: Pick<Storage, 'removeItem'>[] = [];
+  for (const k of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      if (typeof globalThis[k] !== 'undefined') out.push(globalThis[k]);
+    } catch {
+      // access throws when storage is blocked
+    }
+  }
+  return out;
+}
+
 /** The SDK's one-time redirect code parameter (auth-js CODE_PARAM). */
 export const REDIRECT_CODE_PARAM = 'amplifygen3_code';

@@ -25,7 +25,8 @@ import { countDecisions } from '../lib/decisions.ts';
 import { lastNavigationWasPop, navigate, useRoute } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
 import { clearSession, getSession, loginPath } from '../lib/session.ts';
-import { getBackend, sessionStoreFor } from '../lib/cloud/backend.ts';
+import { clearSdkSession, getBackend, sessionStoreFor } from '../lib/cloud/backend.ts';
+import { sessionVerdict } from '../lib/cloud/sessionCheck.ts';
 import { claimAndUpload, keepLocalOnly, setActiveTeam, startSync, stopSync, useSyncStatus, type SyncView } from '../lib/cloud/syncRunner.ts';
 import { accountLockName, heldLockNames, holdLock, keepOnDevice, markSessionScope, orphanedEphemeralOwner } from '../lib/accountData.ts';
 import {
@@ -229,6 +230,7 @@ export function Workspace() {
       } catch {
         // offline: the local copy is cleared anyway
       }
+      clearSdkSession(); // never leave a live token behind, even if signOut threw (MD-06)
       const k = localKv();
       if (keep) {
         if (k) keepOnDevice(k);
@@ -256,12 +258,21 @@ export function Workspace() {
       try {
         const client = await getBackend(sessionStoreFor(session.remember));
         if (!client || !live) return;
-        const { data, error } = await client.auth.getSession();
+        const verdict = sessionVerdict(session.account.userId, await client.auth.getSession());
         if (!live) return;
-        if (error || data.session) {
+        if (verdict === 'alive' || verdict === 'offline') {
           // Alive, or unreachable (keep working offline): sync runs and retries on its own.
           startSync(session.account.userId, sessionStoreFor(session.remember), session.name);
           return;
+        }
+        if (verdict === 'mismatch') {
+          // The SDK holds another account's token: never sync as either one; sign in again (MD-06).
+          try {
+            await client.auth.signOut();
+          } catch {
+            // cleared below
+          }
+          clearSdkSession();
         }
         // Ended by the backend. A tab-scoped (not remembered) account's workspace goes with it.
         if (!session.remember) clearAccountData();

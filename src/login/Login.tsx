@@ -15,8 +15,8 @@ import {
   hasBackend,
   rememberRedirectStore,
   sessionStoreFor,
+  socialReturnStores,
   type BackendClient,
-  type SessionStoreChoice,
 } from '../lib/cloud/backend.ts';
 
 // Dark theme sky: a warm dusk instead of the source's daytime blue (light theme keeps the source defaults).
@@ -133,7 +133,8 @@ export function Login() {
     if (new URLSearchParams(window.location.search).get('social') !== '1' || !hasBackend()) return;
     let live = true;
     void (async () => {
-      for (const store of ['localStorage', 'sessionStorage'] as SessionStoreChoice[]) {
+      // Only the store the sign-in page picked: a token left in the other one must not win (MD-06).
+      for (const store of socialReturnStores()) {
         const client = await getBackend(store).catch(() => null);
         if (!live || !client) return;
         if (await finishSignIn(client, '', '', store === 'localStorage', next)) return;

@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { backendConfig, sessionStoreFor } from './backend.ts';
+import { SDK_SESSION_KEY, backendConfig, clearSdkSession, sessionStoreFor, socialReturnStores } from './backend.ts';
+import { MemStorage, installBrowser } from './testkit.test-util.ts';
 
 const SRC = join(import.meta.dirname, '..', '..');
 const BACKEND = join(SRC, 'lib', 'cloud', 'backend.ts');
@@ -61,4 +62,21 @@ test('backendConfig is null without a URL or key', () => {
 test('Remember me picks the session store', () => {
   assert.equal(sessionStoreFor(true), 'localStorage');
   assert.equal(sessionStoreFor(false), 'sessionStorage');
+});
+
+test('MD-06: after a social redirect only the store the sign-in page picked is read', () => {
+  const { local } = installBrowser();
+  local.setItem('deskmind:auth-store', 'sessionStorage');
+  assert.deepEqual(socialReturnStores(), ['sessionStorage']);
+  local.setItem('deskmind:auth-store', 'localStorage');
+  assert.deepEqual(socialReturnStores(), ['localStorage']);
+});
+
+test('MD-06: clearSdkSession removes a leftover SDK token from both stores', () => {
+  const a = new MemStorage({ [SDK_SESSION_KEY]: 'token-a', other: 'x' });
+  const b = new MemStorage({ [SDK_SESSION_KEY]: 'token-b' });
+  clearSdkSession([a, b]);
+  assert.equal(a.getItem(SDK_SESSION_KEY), null);
+  assert.equal(b.getItem(SDK_SESSION_KEY), null);
+  assert.equal(a.getItem('other'), 'x');
 });
