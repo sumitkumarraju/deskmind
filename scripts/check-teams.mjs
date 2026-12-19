@@ -125,6 +125,33 @@ try {
   counts.decisions = decisions.length
   expect('upsert updates instead of duplicating', decisions.length === 1 && decisions[0].text === 'We ship Friday at noon', decisions)
 
+  // MD-02: a member can't take over or delete the team, or promote itself.
+  const bId = (await b.auth.getSession()).data?.session?.user?.id
+  expect('B has a user id', !!bId, bId)
+  const teamBefore = must('A reads the team', await a.from('teams').select('created_by, join_code').eq('id', team.id).single())
+  for (const [label, patch] of [
+    ['B cannot set created_by', { created_by: bId }],
+    ['B cannot change join_code', { join_code: 'HIJACKED00' }],
+  ]) {
+    const r = await b.from('teams').update(patch).eq('id', team.id).select('id')
+    counts[label] = r.error?.code ?? `rows:${r.data?.length}`
+    expect(label, !!r.error || (r.data ?? []).length === 0, r.data)
+  }
+  const teamAfter = must('A reads the team again', await a.from('teams').select('created_by, join_code').eq('id', team.id).single())
+  expect('created_by and join_code unchanged', teamAfter.created_by === teamBefore.created_by && teamAfter.join_code === teamBefore.join_code, teamAfter)
+  const promote = await b.from('team_members').update({ role: 'owner' }).eq('team_id', team.id).eq('user_id', bId).select('role')
+  counts.bPromote = promote.error?.code ?? `rows:${promote.data?.length}`
+  expect('B cannot make itself owner', !!promote.error || (promote.data ?? []).length === 0, promote.data)
+  const bRole = must('A reads B role', await a.from('team_members').select('role').eq('team_id', team.id).eq('user_id', bId).single())
+  expect('B is still a member', bRole.role === 'member', bRole)
+  const rename = await b.from('team_members').update({ display_name: 'B renamed' }).eq('team_id', team.id).eq('user_id', bId).select('display_name')
+  expect('B can still change its display name', !rename.error && rename.data?.length === 1, rename.error ?? rename.data)
+  const bDeleteTeam = await b.from('teams').delete().eq('id', team.id).select('id')
+  counts.bDeleteTeam = bDeleteTeam.error?.code ?? `rows:${bDeleteTeam.data?.length}`
+  expect('B cannot delete the team', !!bDeleteTeam.error || (bDeleteTeam.data ?? []).length === 0, bDeleteTeam.data)
+  const stillThere = must('A reads the team after B tried to delete it', await a.from('teams').select('id').eq('id', team.id))
+  expect('the team still exists', stillThere.length === 1, stillThere)
+
   const members = must('B reads members', await b.from('team_members').select('user_id, display_name, role'))
   counts.bMembers = members.length
   expect('B sees 2 members', members.length === 2, members)
