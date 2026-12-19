@@ -310,3 +310,27 @@ Which skill rule each choice follows:
 - **Backend Rule 5 / Security**: `.secrets/` and `amplify.local.json` are gitignored; the only key in
   this log is the local stack's fixed `hpk_v1.local`.
 
+
+## Plan 04-02: client sign-in, teams and sync (2026-12-19)
+
+### Task 1: lazy backend client, account sessions, real Login
+
+References read (skill root `~/.claude/skills/aws-amplify`):
+- `SKILL.md` (Gen 3 Critical Rules and Backend Rules; Rule 5 publishable key in client code)
+- `references/backend-page-with-login.md` steps 3-5 (Vite `define` for `AMPLIFY_BACKEND_URL` /
+  `AMPLIFY_BACKEND_PUBLISHABLE_KEY`, no `server.port`, one lazy client, `getSession` on load)
+- `references/backend-sdk-client.md` (`createClient(url, key)`, `{ data, error }`, error codes)
+- `references/backend-sdk-auth.md` (`signUp.email` / `signIn.email` / `getSession` / `signOut`,
+  `sessionStore`, cookie vs token mode, redirect code at the origin root, error codes, status 0)
+- `references/backend-auth-signin.md` (`signIn.social`, `PROVIDER_NOT_FOUND`, `auth.getMethods()`)
+- SDK types: `@aws-amplifygen3/auth-js` `AuthMethods.social: { id, name }[]`, `signIn.social`
+  returns `{ data: { provider, url } }`, redirect code parameter `amplifygen3_code`.
+
+Commands:
+- `aws amplifygen3 local status` (stack `deskmind-f0be21` running, gateway/db/auth healthy)
+
+What follows the skill: the SDK is created once per session store in `src/lib/cloud/backend.ts`
+(the only importer, via `import()`), with no `authMode` so the local stack uses cookie mode and a
+deployment token mode; `vite.config.ts` inlines only the URL and publishable key, falling back to
+`amplify.local.json` for the dev server only; `main.tsx` creates the client at the root when the
+redirect code is present.

@@ -23,7 +23,8 @@ import { cn } from '../lib/cn.ts';
 import { countDecisions } from '../lib/decisions.ts';
 import { lastNavigationWasPop, navigate, useRoute } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
-import { clearSession, getSession } from '../lib/session.ts';
+import { clearSession, getSession, loginPath } from '../lib/session.ts';
+import { getBackend, sessionStoreFor } from '../lib/cloud/backend.ts';
 import {
   createNote,
   dismissStorageIssue,
@@ -56,6 +57,7 @@ const NAV: { id: NavId; label: string; href: string; icon: Icon }[] = [
 ];
 
 const RESET_TITLE_ID = 'reset-title';
+const AUTH_NOTICE_KEY = 'deskmind:auth-notice';
 
 function mostRecent(notes: readonly Note[]): Note | null {
   let best: Note | null = null;
@@ -151,10 +153,47 @@ export function Workspace() {
   const { teamName, members, tasks, notes } = useWorkspace();
   // Display name from the device session (empty for guests); falls back to the team name.
   const [profileName] = useState(() => getSession()?.name || null);
-  const signOut = () => {
+  const signOut = async () => {
+    const session = getSession();
+    if (session?.account) {
+      try {
+        await (await getBackend(sessionStoreFor(session.remember)))?.auth.signOut();
+      } catch {
+        // offline: the local copy is cleared anyway
+      }
+    }
     clearSession();
     navigate('/');
   };
+
+  // Account sessions: ask the backend whether the session is still alive. A clear "signed out"
+  // ends the device session; an unreachable backend keeps the workspace working offline (T-04-09).
+  useEffect(() => {
+    const session = getSession();
+    if (!session?.account) return;
+    let live = true;
+    void (async () => {
+      try {
+        const client = await getBackend(sessionStoreFor(session.remember));
+        if (!client || !live) return;
+        const { data, error } = await client.auth.getSession();
+        if (!live || error || data.session) return;
+        clearSession();
+        try {
+          sessionStorage.setItem(AUTH_NOTICE_KEY, 'Your session ended. Sign in again.');
+        } catch {
+          // blocked storage: the sign-in page opens without the note
+        }
+        toast({ text: 'Your session ended. Sign in again.' });
+        navigate(loginPath('/app'), { replace: true });
+      } catch {
+        // SDK chunk failed to load (offline): keep working locally
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
   const { issue } = useSaveStatus();
   const ui = useUi();
   const route = useRoute();

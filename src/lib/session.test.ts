@@ -4,6 +4,7 @@ import {
   SESSION_KEY,
   clearSession,
   displayName,
+  getAccount,
   getSession,
   guardRedirect,
   isSignedIn,
@@ -41,7 +42,7 @@ test('remembered sessions go to localStorage, others to sessionStorage', () => {
   assert.deepEqual(getSession(a.s), { name: 'Priya', createdAt: 2000, remember: false });
 });
 
-test('stored value holds only name, createdAt and remember', () => {
+test('stored value holds only name, createdAt and remember when no account is passed', () => {
   const a = stores();
   saveSession({ name: 'Priya', remember: true, password: 'x' } as never, a.s, 5);
   assert.deepEqual(Object.keys(JSON.parse(a.local.map.get(SESSION_KEY)!)).sort(), ['createdAt', 'name', 'remember']);
@@ -87,4 +88,33 @@ test('guard and CTA targets', () => {
   assert.equal(guardRedirect('/login', '?next=https%3A%2F%2Fevil.test', true), '/app');
   assert.equal(guardRedirect('/login', '', false), null);
   assert.equal(guardRedirect('/', '', false), null);
+});
+
+test('old sessions without an account still parse; getAccount is null for them', () => {
+  const raw = JSON.stringify({ name: 'Priya', createdAt: 1, remember: true });
+  assert.deepEqual(parseSession(raw), { name: 'Priya', createdAt: 1, remember: true });
+  const a = stores();
+  a.local.map.set(SESSION_KEY, raw);
+  assert.equal(getAccount(a.s), null);
+  assert.equal(isSignedIn(a.s), true);
+});
+
+test('account sessions store exactly name, createdAt, remember and account; never a password', () => {
+  const a = stores();
+  saveSession({ name: 'Priya', remember: false, account: { userId: 'u-1', email: 'p@x.test' }, password: 'pw' } as never, a.s, 9);
+  const stored = JSON.parse(a.session.map.get(SESSION_KEY)!);
+  assert.deepEqual(Object.keys(stored).sort(), ['account', 'createdAt', 'name', 'remember']);
+  assert.deepEqual(Object.keys(stored.account).sort(), ['email', 'userId']);
+  assert.deepEqual(getAccount(a.s), { userId: 'u-1', email: 'p@x.test' });
+  assert.equal(isSignedIn(a.s), true);
+  clearSession(a.s);
+  assert.equal(getAccount(a.s), null);
+});
+
+test('a malformed account reads as no account but keeps a valid device session', () => {
+  const base = { name: 'P', createdAt: 1, remember: true };
+  for (const account of [{ userId: 1, email: 'a' }, { userId: 'u', email: null }, { userId: 'u'.repeat(101), email: 'a' }, 'x', [1]]) {
+    assert.deepEqual(parseSession(JSON.stringify({ ...base, account })), base, JSON.stringify(account));
+  }
+  assert.equal(parseSession(JSON.stringify({ name: 1, createdAt: 1, remember: true, account: { userId: 'u', email: 'e' } })), null);
 });

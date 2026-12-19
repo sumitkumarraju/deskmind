@@ -1,11 +1,15 @@
-// Device session for the route guard (quick 260219). Until real accounts arrive in Phase 4 a
-// "session" is only a display name on this device. It never holds an email or a password.
+// Device session for the route guard (quick 260219, accounts in 04-02). The record is a device copy
+// of who is signed in: a display name, plus { userId, email } for a real account (guests have none).
+// The backend SDK owns the actual token; this record never holds a password or a token.
 // Remembered sessions live in localStorage; others in sessionStorage (gone when the tab closes).
 
 export const SESSION_KEY = 'deskmind:session';
 const MAX_NAME = 80;
+const MAX_USER_ID = 100;
+const MAX_EMAIL = 320;
 
-export type Session = { name: string; createdAt: number; remember: boolean };
+export type Account = { userId: string; email: string };
+export type Session = { name: string; createdAt: number; remember: boolean; account?: Account };
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export type Stores = { local: Store | null; session: Store | null };
@@ -32,12 +36,24 @@ export function parseSession(raw: string | null): Session | null {
   try {
     const v: unknown = JSON.parse(raw);
     if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
-    const { name, createdAt, remember } = v as Record<string, unknown>;
+    const { name, createdAt, remember, account } = v as Record<string, unknown>;
     if (typeof name !== 'string' || typeof createdAt !== 'number' || typeof remember !== 'boolean') return null;
-    return { name: name.trim().slice(0, MAX_NAME), createdAt, remember };
+    const session: Session = { name: name.trim().slice(0, MAX_NAME), createdAt, remember };
+    const acc = parseAccount(account);
+    if (acc) session.account = acc;
+    return session;
   } catch {
     return null;
   }
+}
+
+/** A malformed account reads as no account (the session stays a device session). */
+function parseAccount(v: unknown): Account | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const { userId, email } = v as Record<string, unknown>;
+  if (typeof userId !== 'string' || typeof email !== 'string') return null;
+  if (!userId || userId.length > MAX_USER_ID || email.length > MAX_EMAIL) return null;
+  return { userId, email };
 }
 
 function read(store: Store | null): Session | null {
@@ -50,6 +66,11 @@ function read(store: Store | null): Session | null {
 
 export function getSession(stores: Stores = browserStores()): Session | null {
   return read(stores.local) ?? read(stores.session);
+}
+
+/** The signed-in account on this device, or null for a guest or signed-out browser. */
+export function getAccount(stores: Stores = browserStores()): Account | null {
+  return getSession(stores)?.account ?? null;
 }
 
 export function isSignedIn(stores: Stores = browserStores()): boolean {
@@ -66,13 +87,15 @@ export function clearSession(stores: Stores = browserStores()): void {
   }
 }
 
-/** Stores { name, createdAt, remember } only. An empty name is a guest session. */
+/** Stores { name, createdAt, remember } and an account when given. An empty name without an account is a guest session. */
 export function saveSession(
-  { name, remember }: { name: string; remember: boolean },
+  { name, remember, account }: { name: string; remember: boolean; account?: Account },
   stores: Stores = browserStores(),
   now: number = Date.now(),
 ): Session {
   const session: Session = { name: name.trim().slice(0, MAX_NAME), createdAt: now, remember };
+  const acc = parseAccount(account);
+  if (acc) session.account = { userId: acc.userId, email: acc.email };
   clearSession(stores);
   const target = remember ? stores.local : stores.session;
   try {

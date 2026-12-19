@@ -22,6 +22,13 @@ function viewOf(pathname: string): View {
   return 'landing'
 }
 
+// Token-mode redirect sign-ins (social, emailed links) return to the origin root with the SDK's
+// one-time code (backend-sdk-auth.md); the client created here exchanges it and opens the callback
+// page. Only then is the SDK loaded, so the landing page never downloads it otherwise.
+if (new URLSearchParams(location.search).has('amplifygen3_code')) {
+  void import('./lib/cloud/backend.ts').then((m) => m.getBackend(m.redirectStore())).catch(() => {})
+}
+
 // Route guard before the first render, so a redirect never flashes the wrong page.
 {
   const to = guardRedirect(location.pathname, location.search, isSignedIn())

@@ -18,5 +18,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/lib/**/*.test.ts", "src/app/**/*.test.ts", "src/speech/**/*.test.ts", "src/components/**/*.test.ts"]
+  "include": ["src/vite-env.d.ts", "src/lib/**/*.test.ts", "src/app/**/*.test.ts", "src/speech/**/*.test.ts", "src/components/**/*.test.ts"]
 }
