@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-12-19T11:55:34.740Z"
+stopped_at: 04-04 code complete; preview redeploy and digest deploy (Task 3 checkpoint) pending AWS activation
+last_updated: "2026-12-19T14:24:29.792Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 28
-  completed_plans: 26
-  percent: 93
+  completed_plans: 27
+  percent: 96
 ---
 
 # Project State
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (updated 2026-12-18)
 ## Current Position
 
 Phase: 04 (cloud-teams-deploy)
-Plan: 2 of 4 complete (04-01, 04-02 done; next 04-03)
-Status: Executing Phase 04; accounts, teams and sync work on the local stack; cloud deploy blocked until the AWS account can call Amplify
+Plan: 04-01, 04-02 done; 04-04 code done (summary written, deploy steps pending); 04-03 not started (needs AWS)
+Status: Executing Phase 04; all local work done. Cloud steps blocked until the AWS account is activated: 04-03 deploy, then 04-04 preview redeploy (live huggingface.co check) and the 04-04 Task 3 checkpoint (SES identities, cdk bootstrap/deploy, test email)
 Last activity: 2026-12-19
 
 Progress: [█████████░] 93%
@@ -74,6 +74,7 @@ Progress: [█████████░] 93%
 | Phase 03.2 P01 | 25min | 3 tasks | 19 files |
 | Phase 04 P01 | 35min | 3 tasks | 10 files |
 | Phase 04 P02 | 95min | 3 tasks | 22 files |
+| Phase 04 P04 | 40min | 2 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,8 @@ Recent decisions affecting current work:
 - [Phase 04]: Team membership checks go through private.my_team_ids() (definer); clients get column grants only; tasks/decisions are tombstone-only
 - [Phase 04]: 04-02: sync cycles pull before push; a local edit brings the next push forward to 1.5 s (teammate sees changes in ~10-12 s)
 - [Phase 04]: 04-02: a browser owned by another account always pauses sync until Upload or Keep local only (T-04-12)
+- [Phase 04]: 04-04: Whisper weights fetched at build from pinned revision, sha256-checked, served from /models/ on our origin (public/models gitignored)
+- [Phase 04]: 04-04: digest is a separate CDK app in infra/digest (Scheduler -> Lambda -> Data API service_role -> SES); synthesizes, deploy pending account activation
 
 ### Pending Todos
 
@@ -128,12 +131,13 @@ None yet.
 - Real-time subscriptions with ownersDefinedIn auth are undocumented; test right after the first deploy (Phase 4)
 - 21st.dev MCP fails to connect (missing API key); Phases 2-3 use Aceternity UI and GSAP unless the user fixes the key
 - Action F1 >= 0.85 depends on dataset quality; Phase 1 research should cover labelling strategy and model choice
+- 04-04 remaining after activation: preview redeploy + live network check (no huggingface.co), then Task 3 checkpoint (user gives SES sender/recipient addresses, or "skip digest")
 - AWS account 002118337836 has not finished sign-up (no payment method): Amplify cloud APIs refuse calls, so create/deploy (04-03) are blocked until the user completes it
 
 ## Session Continuity
 
-Last session: 2026-12-19T11:55:34.738Z
-Stopped at: Completed 04-02-PLAN.md
+Last session: 2026-12-19T14:24:29.790Z
+Stopped at: 04-04 code complete; preview redeploy and digest deploy (Task 3 checkpoint) pending AWS activation
 Resume file: None
 
 - [2026-12-19] User approved throwaway test users (check-*@example.com) on local stack, preview and production, created and deleted by checks.
