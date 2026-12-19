@@ -43,9 +43,9 @@
 - [x] **SIG-03**: Live gap coach prompts for missing owners, due dates, vague wording, low confidence and unclear decisions while recording, clears prompts resolved by later speech, and lists copyable Open questions in review
 - [x] **SIG-04**: Blocker chains detect task dependencies from note language, show blocked/locked cards, overdue blockers and a critical path, and allow cycle-safe manual edits
 - [x] **SIG-05**: Decision drift flags newer decisions that reverse or conflict with older ones on the same topic, with Then/Now in the decisions view and a chip in review
-- [ ] **WSP-01**: Restyled workspace shell: desktop window frame, denser sidebar with counts and Folders (note tags), and an Up next card of soonest-due open tasks and blockers
-- [ ] **WSP-02**: Note Summary tab with an on-device extractive summary, Decisions and Action items checklist, plus a right rail with Key moments (timestamps or line numbers) and Talk time per speaker
-- [ ] **WSP-03**: Ask answers questions over the current note with local BM25, returning the best matching sentences with highlighted terms (no LLM, no network)
+- [x] **WSP-01**: Restyled workspace shell: desktop window frame, denser sidebar with counts and Folders (note tags), and an Up next card of soonest-due open tasks and blockers
+- [x] **WSP-02**: Note Summary tab with an on-device extractive summary, Decisions and Action items checklist, plus a right rail with Key moments (timestamps or line numbers) and Talk time per speaker
+- [x] **WSP-03**: Ask answers questions over the current note with local BM25, returning the best matching sentences with highlighted terms (no LLM, no network)
 - [x] **BR-01**: Original Deskmind brand mark used as logo, app mark and favicon
 - [x] **UI-05**: Light and dark themes pass WCAG AA; animations hold 60 fps; Lighthouse performance score at least 90 on the landing page
 - [x] **UI-06**: Every view has designed empty, loading and error states
@@ -108,9 +108,9 @@
 | SIG-03 | Phase 3.1 | Complete |
 | SIG-04 | Phase 3.1 | Complete |
 | SIG-05 | Phase 3.1 | Complete |
-| WSP-01 | Phase 3.2 | Pending |
-| WSP-02 | Phase 3.2 | Pending |
-| WSP-03 | Phase 3.2 | Pending |
+| WSP-01 | Phase 3.2 | Complete |
+| WSP-02 | Phase 3.2 | Complete |
+| WSP-03 | Phase 3.2 | Complete |
 | BR-01 | Phase 3 | Complete |
 | UI-06 | Phase 2 | Complete |
 | SHIP-01 | Phase 4 | Pending |

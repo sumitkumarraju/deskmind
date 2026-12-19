@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 03.1-03-PLAN.md
-last_updated: "2026-12-18T21:42:07.641Z"
-last_activity: 2026-12-18
+status: executing
+stopped_at: Completed 03.2-01-PLAN.md
+last_updated: "2026-12-19T08:23:16.351Z"
+last_activity: 2026-12-19
 progress:
-  total_phases: 6
+  total_phases: 7
   completed_phases: 4
-  total_plans: 21
-  completed_plans: 21
-  percent: 100
+  total_plans: 24
+  completed_plans: 22
+  percent: 92
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-18)
 
 **Core value:** Paste or record a meeting and get a correct, ready-to-assign task list in under a second, with nothing leaving the device.
-**Current focus:** Phase 03.1 — signature-intelligence
+**Current focus:** Phase 03.2 — workspace-polish
 
 ## Current Position
 
-Phase: 4
-Plan: Not started
-Status: Phase complete — ready for verification
-Last activity: 2026-12-18
+Phase: 03.2 (workspace-polish) — EXECUTING
+Plan: 2 of 3
+Status: Plan 01 complete; ready for 03.2-02
+Last activity: 2026-12-19 -- Completed 03.2-01-PLAN.md
 
-Progress: [██████████] 100%
+Progress: [█████████░] 92%
 
 ## Performance Metrics
 
@@ -70,6 +70,7 @@ Progress: [██████████] 100%
 | Phase 03.1 P01 | 35min | 3 tasks | 13 files |
 | Phase 03.1 P02 | 40min | 2 tasks | 5 files |
 | Phase 03.1 P03 | 30min | 2 tasks | 6 files |
+| Phase 03.2 P01 | 25min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -108,6 +109,8 @@ Recent decisions affecting current work:
 - [Phase 03.1]: Blocker links detected before addTasks via temp keys; blocked new tasks stored with stripBlockerClause title
 - [Phase 03.1]: Review backfills earlier note extractions for drift; drift dates use local calendar day
 - [Phase 03.1]: Combobox gained kind='option' (pick-only) for the blocker picker; owner mode unchanged
+- [Phase 03.2]: Persistence v4 adds Note.tags in meta; v2/v3 stores rewritten in place, version last, nothing deleted
+- [Phase 03.2]: Summary and Ask use a per-note sentence BM25 index (centrality + kind boost + lead bias); no AI API
 
 ### Pending Todos
 
@@ -122,6 +125,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-18T21:35:52.609Z
-Stopped at: Completed 03.1-03-PLAN.md
+Last session: 2026-12-19T08:23:16.348Z
+Stopped at: Completed 03.2-01-PLAN.md
 Resume file: None

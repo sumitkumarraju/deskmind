@@ -102,7 +102,7 @@ Plans:
   4. Works at 375 px, light and dark, reduced motion, and /app stays under 250 KB gzip
 **Plans**: 3 plans
 Plans:
-- [ ] 03.2-01-PLAN.md — Summary, Ask, insights and Up next logic (node-tested), schema v4 note tags, landing placeholder fix
+- [x] 03.2-01-PLAN.md — Summary, Ask, insights and Up next logic (node-tested), schema v4 note tags, landing placeholder fix
 - [ ] 03.2-02-PLAN.md — Desktop window shell, sidebar Folders and Up next card
 - [ ] 03.2-03-PLAN.md — Note tab bar, Summary and Ask panels, Key moments and Talk time rail, folder filter
 **UI hint**: yes
