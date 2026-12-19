@@ -74,7 +74,7 @@ export function SummaryPanel({ note, result, tasks, onJump, onOpenReview }: Prop
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_224px]">
+    <div className="grid gap-6 @min-[480px]:grid-cols-[minmax(0,1fr)_200px]">
       <article aria-label="Summary" className="flex min-w-0 flex-col gap-6">
         <div>
           <p className="text-[12px] leading-4 text-muted">

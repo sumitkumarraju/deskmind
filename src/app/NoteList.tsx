@@ -1,9 +1,12 @@
 import { useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { ListChecks, Microphone, Plus, Scales, UploadSimple } from '@phosphor-icons/react';
+import { ListChecks, Microphone, Plus, Scales, UploadSimple, X } from '@phosphor-icons/react';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { cn } from '../lib/cn.ts';
 import { formatListDate, plural, wordCount } from '../lib/format.ts';
 import { navigate } from '../lib/router.ts';
+import { folderCounts } from '../lib/tags.ts';
+import { setFolder, useUi } from '../lib/ui.ts';
+import { TagDot } from './NoteTags.tsx';
 import { noteHref, sortNotes } from './noteNav.ts';
 import type { Note } from '../lib/store.ts';
 
@@ -21,7 +24,10 @@ type Props = {
 };
 
 export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth, empty, className }: Props) {
-  const sorted = useMemo(() => sortNotes(notes), [notes]);
+  const { folder } = useUi();
+  const all = useMemo(() => sortNotes(notes), [notes]);
+  const folders = useMemo(() => folderCounts(notes), [notes]);
+  const sorted = useMemo(() => (folder ? all.filter((n) => n.tags.includes(folder)) : all), [all, folder]);
 
   function onKeyDown(e: KeyboardEvent<HTMLUListElement>) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -60,8 +66,49 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
           <Microphone size={16} aria-hidden />
         </IconButton>
       </div>
-      {sorted.length === 0 && empty ? (
+      {folders.length > 0 && (
+        <div role="group" aria-label="Folders" className="-mt-2 flex gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+          {folders.map((f) => {
+            const on = f.tag === folder;
+            return (
+              <button
+                key={f.tag}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setFolder(on ? null : f.tag)}
+                className={cn(
+                  'press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] leading-5',
+                  on ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-ink hover:bg-sunken',
+                )}
+              >
+                <TagDot tag={f.tag} />
+                {f.tag}
+                <span className={cn('font-mono text-[12px] tabular-nums', on ? 'text-bg/70' : 'text-muted')}>{f.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {folder && (
+        <div className="flex items-center gap-2 px-4 pb-2">
+          <span className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full border border-line bg-surface pl-2.5 pr-0.5 text-[12px] leading-4 text-ink">
+            <TagDot tag={folder} />
+            <span className="truncate">Folder: {folder}</span>
+            <button
+              type="button"
+              aria-label="Clear folder filter"
+              onClick={() => setFolder(null)}
+              className="press relative grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5"
+            >
+              <X size={12} weight="bold" aria-hidden />
+            </button>
+          </span>
+        </div>
+      )}
+      {all.length === 0 && empty ? (
         <div className="md:hidden">{empty}</div>
+      ) : folder && sorted.length === 0 ? (
+        <p className="px-4 py-6 text-[14px] leading-5 text-muted">No notes in this folder.</p>
       ) : (
         <ul onKeyDown={onKeyDown} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
           {sorted.map((n) => {
