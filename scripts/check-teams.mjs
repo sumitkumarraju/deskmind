@@ -85,6 +85,8 @@ try {
     await b.rpc('join_team', { p_code: ' ' + team.join_code.toLowerCase() + ' ', p_display_name: 'B' }),
   )
   const joinedRow = Array.isArray(joined) ? joined[0] : joined
+  const bId = (await b.auth.getSession()).data?.session?.user?.id
+  expect('B has a user id', !!bId, bId)
   expect('join_team returns the team id', joinedRow?.team_id === team.id, joined)
   expect('join_team returns only id and name', Object.keys(joinedRow ?? {}).sort().join() === 'team_id,team_name', joinedRow)
   const badJoin = await b.rpc('join_team', { p_code: 'ZZZZZZZZZZ', p_display_name: 'B' })
@@ -121,13 +123,30 @@ try {
       .upsert({ ...decision, text: 'We ship Friday at noon' }, { onConflict: 'team_id,local_key' })
       .select(),
   )
-  const decisions = must('A reads decisions', await a.from('decisions').select('local_key, text').eq('team_id', team.id))
+  // MD-03: created_by is the server's, on insert and on update; a decision is changed only by its author.
+  const forged = await b
+    .from('decisions')
+    .insert({ ...decision, local_key: 'check:forged', created_by: aUserId })
+    .select('created_by')
+  counts.forgedInsert = forged.error?.code ?? (forged.data?.[0]?.created_by === bId ? 'server-set' : 'FORGED')
+  expect('created_by cannot be chosen on insert', !!forged.error || forged.data?.[0]?.created_by === bId, forged.error ?? forged.data)
+  const aTask = must('A reads its task author', await a.from('tasks').select('created_by').eq('id', taskId).single())
+  const steal = await b.from('tasks').update({ created_by: bId }).eq('team_id', team.id).eq('id', taskId).select('created_by')
+  counts.stealTask = steal.error?.code ?? `rows:${steal.data?.length}`
+  const aTaskAfter = must('A reads its task author again', await a.from('tasks').select('created_by').eq('id', taskId).single())
+  expect('created_by cannot be changed on update', aTaskAfter.created_by === aTask.created_by && aTask.created_by === aUserId, { aTask, aTaskAfter })
+  const aDecision = { ...decision, local_key: 'check:a' }
+  must('A records a decision', await a.from('decisions').insert(aDecision).select())
+  const overwrite = await b.from('decisions').update({ text: 'Forged text' }).eq('team_id', team.id).eq('local_key', 'check:a').select('text')
+  counts.overwriteDecision = overwrite.error?.code ?? `rows:${overwrite.data?.length}`
+  const aDecisionAfter = must('A reads its decision', await a.from('decisions').select('text').eq('team_id', team.id).eq('local_key', 'check:a').single())
+  expect("B cannot rewrite A's decision", aDecisionAfter.text === aDecision.text, aDecisionAfter)
+
+  const decisions = must('A reads decisions', await a.from('decisions').select('local_key, text').eq('team_id', team.id).eq('local_key', 'check:0'))
   counts.decisions = decisions.length
   expect('upsert updates instead of duplicating', decisions.length === 1 && decisions[0].text === 'We ship Friday at noon', decisions)
 
   // MD-02: a member can't take over or delete the team, or promote itself.
-  const bId = (await b.auth.getSession()).data?.session?.user?.id
-  expect('B has a user id', !!bId, bId)
   const teamBefore = must('A reads the team', await a.from('teams').select('created_by, join_code').eq('id', team.id).single())
   for (const [label, patch] of [
     ['B cannot set created_by', { created_by: bId }],

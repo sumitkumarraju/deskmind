@@ -32,3 +32,21 @@ test('MD-02: team grants are revoked before the column grants, and ownership col
   for (const col of ['created_by', 'join_code']) assert.ok(/new\.created_by is distinct from old\.created_by/.test(flat) && flat.includes(`new.${col} is distinct from old.${col}`), col);
   assert.ok(flat.includes('new.role is distinct from old.role'));
 });
+
+test('MD-03: created_by is server-set and kept on update; clients write only whitelisted columns', () => {
+  const i = flat.lastIndexOf('create or replace function private.touch_row()');
+  assert.ok(i >= 0, 'touch_row redefined');
+  const body = flat.slice(i, flat.indexOf('$$;', i));
+  assert.ok(body.includes("set search_path = ''"), 'keeps its search_path');
+  assert.ok(body.includes('new.created_by := coalesce((select auth.uid()), new.created_by)'));
+  assert.ok(body.includes('new.created_by := old.created_by'));
+  const j = flat.lastIndexOf('revoke all on public.tasks, public.decisions from anon, authenticated');
+  assert.ok(j > i - 2000 && j >= 0, 'table-level grants revoked');
+  const grants = flat.slice(j);
+  for (const t of ['tasks', 'decisions']) {
+    const m = grants.match(new RegExp(`grant insert \\(([^)]*)\\), update \\(([^)]*)\\) on public\\.${t} to authenticated`));
+    assert.ok(m, t);
+    for (const cols of [m![1], m![2]]) for (const bad of ['created_by', 'updated_by', 'created_at', 'updated_at']) assert.ok(!cols.includes(bad), `${t}: ${bad}`);
+  }
+  assert.ok(flat.includes('create policy "decisions_update_author"'));
+});
