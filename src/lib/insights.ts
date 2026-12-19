@@ -1,0 +1,109 @@
+// Right-rail and sidebar insights (P-01, P-02). Pure and main-thread safe: imports only types and
+// format helpers, never the classifier or a worker.
+import type { MeetingResult, Turn } from '../engine/types.ts';
+import type { Task } from './persist.ts';
+import { formatDuration, isOverdue } from './format.ts';
+
+export type Moment = { kind: 'action' | 'decision'; label: string; at: string; start: number; end: number };
+
+const LABEL_MAX = 80;
+
+function cut(text: string, max: number): string {
+  const t = text.trim();
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+}
+
+function lineOf(body: string, start: number): number {
+  let n = 1;
+  const end = Math.min(Math.max(0, start), body.length);
+  for (let i = 0; i < end; i++) if (body.charCodeAt(i) === 10) n++;
+  return n;
+}
+
+/** Sentences that produced tasks or decisions, labelled with a transcript time or a line number. */
+export function keyMoments(result: Pick<MeetingResult, 'turns' | 'actions' | 'decisions'>, body: string, max = 8): Moment[] {
+  const at = (turnIndex: number, start: number): string => {
+    const sec = result.turns[turnIndex]?.startSec;
+    return sec != null ? formatDuration(sec) : `Line ${lineOf(body, start)}`;
+  };
+  const out: Moment[] = [];
+  for (const a of result.actions) out.push({ kind: 'action', label: a.title, at: at(a.turnIndex, a.start), start: a.start, end: a.end });
+  for (const d of result.decisions) {
+    out.push({ kind: 'decision', label: cut(d.text, LABEL_MAX), at: at(d.turnIndex, d.start), start: d.start, end: d.end });
+  }
+  out.sort((x, y) => x.start - y.start || (x.kind === y.kind ? 0 : x.kind === 'decision' ? -1 : 1));
+  return out.slice(0, Math.max(0, max));
+}
+
+export type TalkShare = { speaker: string; pct: number; share: number };
+
+const MAX_TURN_SEC = 600;
+const WORDS_PER_SEC = 2.5;
+
+function words(text: string): number {
+  const t = text.trim();
+  return t ? t.split(/\s+/).length : 0;
+}
+
+/** Share of talk per speaker. Timed turns use durations, untimed use word counts. [] without speakers. */
+export function talkTime(turns: readonly Turn[]): TalkShare[] {
+  if (!turns.some((t) => t.speaker)) return [];
+  const timed = turns.every((t) => t.startSec != null);
+  const weight = new Map<string, number>();
+  turns.forEach((t, i) => {
+    let w: number;
+    if (timed) {
+      let next: number | null = null;
+      for (let j = i + 1; j < turns.length; j++) {
+        if (turns[j].startSec != null) {
+          next = turns[j].startSec;
+          break;
+        }
+      }
+      const dur = next != null ? next - (t.startSec as number) : words(t.text) / WORDS_PER_SEC;
+      w = Math.min(MAX_TURN_SEC, Math.max(0, dur));
+    } else {
+      w = words(t.text);
+    }
+    if (!t.speaker) return;
+    weight.set(t.speaker, (weight.get(t.speaker) ?? 0) + w);
+  });
+  const total = [...weight.values()].reduce((a, b) => a + b, 0);
+  const rows = [...weight.entries()].map(([speaker, w]) => ({ speaker, share: total > 0 ? w / total : 1 / weight.size }));
+  // Largest remainder so integer percentages sum to exactly 100.
+  const floors = rows.map((r) => ({ ...r, pct: Math.floor(r.share * 100), rem: r.share * 100 - Math.floor(r.share * 100) }));
+  let left = 100 - floors.reduce((a, r) => a + r.pct, 0);
+  const order = [...floors].sort((a, b) => b.rem - a.rem || a.speaker.localeCompare(b.speaker));
+  for (const r of order) {
+    if (left <= 0) break;
+    r.pct++;
+    left--;
+  }
+  return floors
+    .map(({ speaker, pct, share }) => ({ speaker, pct, share }))
+    .sort((a, b) => b.share - a.share || a.speaker.localeCompare(b.speaker));
+}
+
+export type UpNextItem = { id: string; title: string; assignee: string | null; due: string; overdue: boolean; blockers: string[] };
+
+const PRIORITY_RANK: Record<Task['priority'], number> = { high: 0, medium: 1, low: 2 };
+
+/** Open dated tasks, soonest due first, with overdue flags and open blocker titles. */
+export function upNext(tasks: readonly Task[], today: string, limit = 3): UpNextItem[] {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  return tasks
+    .filter((t): t is Task & { due: string } => t.status !== 'done' && !!t.due)
+    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.position - b.position)
+    .slice(0, Math.max(0, limit))
+    .map((t) => ({
+      id: t.id,
+      title: t.title,
+      assignee: t.assignee,
+      due: t.due,
+      overdue: isOverdue(t.due, today, false),
+      blockers: t.blockedBy
+        .map((id) => byId.get(id))
+        .filter((b): b is Task => !!b && b.status !== 'done')
+        .map((b) => b.title),
+    }));
+}
