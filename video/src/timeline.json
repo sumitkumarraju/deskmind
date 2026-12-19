@@ -1,0 +1,230 @@
+{
+ "fps": 30,
+ "total": 1610,
+ "scenes": [
+  {
+   "id": "intro",
+   "start": 0.0,
+   "end": 4.962,
+   "from": 0,
+   "dur": 149
+  },
+  {
+   "id": "speak",
+   "start": 4.962,
+   "end": 7.435,
+   "from": 149,
+   "dur": 74
+  },
+  {
+   "id": "hindi",
+   "start": 7.435,
+   "end": 10.739,
+   "from": 223,
+   "dur": 99
+  },
+  {
+   "id": "langs",
+   "start": 10.739,
+   "end": 14.372,
+   "from": 322,
+   "dur": 109
+  },
+  {
+   "id": "live",
+   "start": 14.372,
+   "end": 20.101,
+   "from": 431,
+   "dur": 172
+  },
+  {
+   "id": "device",
+   "start": 20.101,
+   "end": 25.486,
+   "from": 603,
+   "dur": 162
+  },
+  {
+   "id": "memory",
+   "start": 25.486,
+   "end": 29.432,
+   "from": 765,
+   "dur": 118
+  },
+  {
+   "id": "blockers",
+   "start": 29.432,
+   "end": 33.784,
+   "from": 883,
+   "dur": 131
+  },
+  {
+   "id": "drift",
+   "start": 33.784,
+   "end": 37.329,
+   "from": 1014,
+   "dur": 106
+  },
+  {
+   "id": "gaps",
+   "start": 37.329,
+   "end": 41.156,
+   "from": 1120,
+   "dur": 115
+  },
+  {
+   "id": "team",
+   "start": 41.156,
+   "end": 45.137,
+   "from": 1235,
+   "dur": 119
+  },
+  {
+   "id": "end",
+   "start": 45.137,
+   "end": 53.663,
+   "from": 1354,
+   "dur": 256
+  }
+ ],
+ "cues": {
+  "intro": {
+   "file": "vo_intro.wav",
+   "place": 0.661,
+   "at": 0.7,
+   "end": 1.962
+  },
+  "speak": {
+   "file": "vo_speak.wav",
+   "place": 5.177,
+   "at": 5.212,
+   "end": 6.885
+  },
+  "hindi": {
+   "file": "vo_hindi.wav",
+   "place": 7.59,
+   "at": 7.635,
+   "end": 9.989
+  },
+  "langs1": {
+   "file": "vo_langs1.wav",
+   "place": 10.899,
+   "at": 10.939,
+   "end": 11.479
+  },
+  "langs2": {
+   "file": "vo_langs2.wav",
+   "place": 11.687,
+   "at": 11.729,
+   "end": 12.229
+  },
+  "langs3": {
+   "file": "vo_langs3.wav",
+   "place": 12.428,
+   "at": 12.529,
+   "end": 13.572
+  },
+  "live1": {
+   "file": "vo_live1.wav",
+   "place": 14.84,
+   "at": 14.872,
+   "end": 17.848
+  },
+  "live2": {
+   "file": "vo_live2.wav",
+   "place": 18.119,
+   "at": 18.198,
+   "end": 19.351
+  },
+  "dev1": {
+   "file": "vo_dev1.wav",
+   "place": 20.357,
+   "at": 20.401,
+   "end": 20.934
+  },
+  "dev2": {
+   "file": "vo_dev2.wav",
+   "place": 21.012,
+   "at": 21.054,
+   "end": 21.726
+  },
+  "dev3": {
+   "file": "vo_dev3.wav",
+   "place": 21.816,
+   "at": 21.846,
+   "end": 22.618
+  },
+  "dev4": {
+   "file": "vo_dev4.wav",
+   "place": 22.937,
+   "at": 23.018,
+   "end": 24.686
+  },
+  "mem1": {
+   "file": "vo_mem1.wav",
+   "place": 25.76,
+   "at": 25.786,
+   "end": 27.437
+  },
+  "mem2": {
+   "file": "vo_mem2.wav",
+   "place": 27.666,
+   "at": 27.737,
+   "end": 28.532
+  },
+  "blk": {
+   "file": "vo_blk.wav",
+   "place": 29.687,
+   "at": 29.732,
+   "end": 32.884
+  },
+  "drift": {
+   "file": "vo_drift.wav",
+   "place": 34.019,
+   "at": 34.084,
+   "end": 36.329
+  },
+  "gaps": {
+   "file": "vo_gaps.wav",
+   "place": 37.551,
+   "at": 37.629,
+   "end": 40.157
+  },
+  "team1": {
+   "file": "vo_team1.wav",
+   "place": 41.422,
+   "at": 41.456,
+   "end": 42.152
+  },
+  "team2": {
+   "file": "vo_team2.wav",
+   "place": 42.261,
+   "at": 42.302,
+   "end": 43.147
+  },
+  "team3": {
+   "file": "vo_team3.wav",
+   "place": 43.254,
+   "at": 43.297,
+   "end": 44.237
+  },
+  "end1": {
+   "file": "vo_end1.wav",
+   "place": 45.901,
+   "at": 45.937,
+   "end": 46.682
+  },
+  "end2": {
+   "file": "vo_end2.wav",
+   "place": 47.096,
+   "at": 47.132,
+   "end": 49.098
+  },
+  "end3": {
+   "file": "vo_end3.wav",
+   "place": 49.352,
+   "at": 49.398,
+   "end": 50.263
+  }
+ }
+}

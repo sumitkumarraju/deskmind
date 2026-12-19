@@ -52,3 +52,13 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 - @tabler/icons-react (MIT, https://github.com/tabler/tabler-icons): key icons on the MacBook Scroll keyboard.
 - @radix-ui/react-label (MIT, https://github.com/radix-ui/primitives): accessible label primitive used by the Aceternity Label on /login.
 - lucide-react (ISC, https://github.com/lucide-icons/lucide), clsx (MIT), tailwind-merge (MIT): installed for the Aceternity components; `cn` in `src/lib/utils.ts` uses clsx and tailwind-merge.
+
+## Launch film (`public/video/deskmind-launch.*`)
+
+Built from `video/` (its own package, not part of the app bundle). Every sound and image in it is listed here.
+
+- **Footage**: headless Chrome captures of the Deskmind app itself (`/app?demo=1` demo workspace, dark theme, 2x). Our own work.
+- **Narration**: synthesized on this machine with Kokoro-82M v1.0 (https://huggingface.co/hexgrad/Kokoro-82M, Apache-2.0) through kokoro-onnx (https://github.com/thewh1teagle/kokoro-onnx, MIT; model files from its releases). English voice `af_heart`, Hindi voice `hf_alpha`. Hindi phonemes via espeak-ng (GPL-3.0, used as a tool through `espeakng-loader`, not distributed). No paid or cloud TTS.
+- **Music and sound effects**: original, synthesized from code in `video/audio/mix.py` (numpy/scipy oscillators, filtered noise and a synthetic reverb). No samples, loops or third-party recordings. Released with the repo under MIT.
+- **Rendering**: Remotion 4 (https://www.remotion.dev, Remotion License: free for individuals and small teams), with ffmpeg (LGPL/GPL, used as a tool) for the final H.264, VP9 and Opus encodes.
+- **Fonts**: Geist and Geist Mono (SIL OFL 1.1, Vercel), Noto Sans Devanagari (SIL OFL 1.1, Google), loaded through `@remotion/google-fonts`.
