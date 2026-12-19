@@ -5,6 +5,7 @@ import { createDebouncer } from './autosave.ts';
 import { wouldCycle } from './dependencies.ts';
 import { cleanTags } from './tags.ts';
 import {
+  KEYS,
   loadState,
   removeNoteKey,
   writeAll,
@@ -20,6 +21,7 @@ import {
 } from './persist.ts';
 import { SAMPLE_NOTE, sampleState } from './sample.ts';
 import { DELETED_KEY, MAX_DELETED, parseDeletedIds } from './deleted.ts';
+import { accountKeys } from './accountData.ts';
 
 // Browser-local workspace store; synced outcomes map to migrations/ (Amplify Gen 3 backend).
 // Persistence lives in persist.ts (schema v3, per-note keys); this module is the React facade.
@@ -490,6 +492,32 @@ export function applyRemote({ upserts, removeIds, members }: { upserts: Task[]; 
 
 /** Clears every deskmind: key (including a v1 blob that failed to migrate) and writes the sample workspace. */
 export function resetWorkspace(): void {
+  resetTo((k) => k.startsWith('deskmind:'));
+}
+
+/**
+ * Sign-out "Remove from this device" (HI-02): notes, tasks, the team sync state and the owner mark
+ * leave this browser and the sample workspace is written. The sign-in record and device preferences
+ * (accountData.ts KEEP) stay; the caller clears the session.
+ */
+export function clearAccountData(): void {
+  const drop = new Set(kv ? accountKeys(kv) : []);
+  if (!workspaceTrusted()) {
+    // A store this build could not read (newer schema) stays for the build that can; team data goes.
+    const isStore = (k: string) => k === KEYS.version || k === KEYS.meta || k === KEYS.v1 || k.startsWith(KEYS.notePrefix);
+    try {
+      for (const k of drop) if (!isStore(k)) kv?.removeItem(k);
+    } catch {
+      // blocked storage
+    }
+    deletedMem = [];
+    set(seed());
+    return;
+  }
+  resetTo((k) => drop.has(k));
+}
+
+function resetTo(remove: (key: string) => boolean): void {
   for (const n of state.notes) saver.cancel(NOTE_KEY + n.id);
   saver.cancel('meta');
   if (undoTimer !== null) clearTimeout(undoTimer);
@@ -501,7 +529,7 @@ export function resetWorkspace(): void {
       const keys: string[] = [];
       for (let i = 0; i < kv.length; i++) {
         const k = kv.key(i);
-        if (k?.startsWith('deskmind:')) keys.push(k);
+        if (k && remove(k)) keys.push(k);
       }
       for (const k of keys) kv.removeItem(k);
       persistEnabled = true;

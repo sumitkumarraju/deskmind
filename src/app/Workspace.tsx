@@ -27,7 +27,9 @@ import { formatRoute } from '../lib/routes.ts';
 import { clearSession, getSession, loginPath } from '../lib/session.ts';
 import { getBackend, sessionStoreFor } from '../lib/cloud/backend.ts';
 import { claimAndUpload, keepLocalOnly, setActiveTeam, startSync, stopSync, useSyncStatus, type SyncView } from '../lib/cloud/syncRunner.ts';
+import { accountLockName, heldLockNames, holdLock, keepOnDevice, markSessionScope, orphanedEphemeralOwner } from '../lib/accountData.ts';
 import {
+  clearAccountData,
   createNote,
   dismissStorageIssue,
   getState,
@@ -61,6 +63,15 @@ const NAV: { id: NavId; label: string; href: string; icon: Icon }[] = [
 ];
 
 const RESET_TITLE_ID = 'reset-title';
+const SIGN_OUT_TITLE_ID = 'sign-out-title';
+
+function localKv(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
 const AUTH_NOTICE_KEY = 'deskmind:auth-notice';
 
 function mostRecent(notes: readonly Note[]): Note | null {
@@ -202,8 +213,15 @@ export function Workspace() {
   const { teamName, members, tasks, notes } = useWorkspace();
   // Display name from the device session (empty for guests); falls back to the team name.
   const [profileName] = useState(() => getSession()?.name || null);
-  const signOut = async () => {
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  // Guests just leave the device session. An account chooses whether its workspace stays (HI-02).
+  const signOut = () => {
+    if (getSession()?.account) setSignOutOpen(true);
+    else void finishSignOut(true);
+  };
+  const finishSignOut = async (keep: boolean) => {
     const session = getSession();
+    setSignOutOpen(false);
     stopSync();
     if (session?.account) {
       try {
@@ -211,6 +229,10 @@ export function Workspace() {
       } catch {
         // offline: the local copy is cleared anyway
       }
+      const k = localKv();
+      if (keep) {
+        if (k) keepOnDevice(k);
+      } else clearAccountData();
     }
     clearSession();
     navigate('/');
@@ -218,11 +240,19 @@ export function Workspace() {
 
   // Account sessions: ask the backend whether the session is still alive. A clear "signed out"
   // ends the device session; an unreachable backend keeps the workspace working offline (T-04-09).
+  // First, a not-remembered account's workspace never reaches the next person here (HI-02).
   useEffect(() => {
     const session = getSession();
-    if (!session?.account) return;
     let live = true;
+    let release: (() => void) | null = null;
     void (async () => {
+      const k = localKv();
+      const held = await heldLockNames();
+      if (!live) return;
+      if (k && orphanedEphemeralOwner(k, session?.account?.userId ?? null, held)) clearAccountData();
+      if (!session?.account) return;
+      if (k) markSessionScope(k, session.account.userId, session.remember);
+      release = holdLock(accountLockName(session.account.userId));
       try {
         const client = await getBackend(sessionStoreFor(session.remember));
         if (!client || !live) return;
@@ -230,9 +260,11 @@ export function Workspace() {
         if (!live) return;
         if (error || data.session) {
           // Alive, or unreachable (keep working offline): sync runs and retries on its own.
-          startSync(session.account!.userId, sessionStoreFor(session.remember), session.name);
+          startSync(session.account.userId, sessionStoreFor(session.remember), session.name);
           return;
         }
+        // Ended by the backend. A tab-scoped (not remembered) account's workspace goes with it.
+        if (!session.remember) clearAccountData();
         clearSession();
         try {
           sessionStorage.setItem(AUTH_NOTICE_KEY, 'Your session ended. Sign in again.');
@@ -247,6 +279,7 @@ export function Workspace() {
     })();
     return () => {
       live = false;
+      release?.();
       stopSync();
     };
   }, []);
@@ -260,6 +293,7 @@ export function Workspace() {
   const activeTeam = sync.teamId ? { id: sync.teamId, name: sync.teamName ?? '' } : null;
   const mainRef = useRef<HTMLElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
+  const removeRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const openTasks = tasks.filter((t) => t.status !== 'done').length;
@@ -648,6 +682,26 @@ export function Workspace() {
           />
         </Suspense>
       )}
+
+      <Dialog open={signOutOpen} onClose={() => setSignOutOpen(false)} labelledBy={SIGN_OUT_TITLE_ID} size="sm" initialFocusRef={removeRef}>
+        <h2 id={SIGN_OUT_TITLE_ID} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink">
+          Sign out of Deskmind?
+        </h2>
+        <p className="mt-2 text-[14px] leading-5 text-muted">
+          Your team keeps its tasks and decisions. Notes are stored only in this browser: remove them on a shared computer, keep them on your own.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={() => setSignOutOpen(false)}>
+            Cancel
+          </Button>
+          <Button variant="secondary" onClick={() => void finishSignOut(true)}>
+            Keep on this device
+          </Button>
+          <Button ref={removeRef} variant="danger" onClick={() => void finishSignOut(false)}>
+            Remove and sign out
+          </Button>
+        </div>
+      </Dialog>
 
       <Dialog open={resetOpen} onClose={() => setResetOpen(false)} labelledBy={RESET_TITLE_ID} size="sm" initialFocusRef={keepRef}>
         <h2 id={RESET_TITLE_ID} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink">
