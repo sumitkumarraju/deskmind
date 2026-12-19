@@ -66,3 +66,37 @@ test('CR-01: a task missing locally without a delete is pulled back, not tombsto
   await syncOnce();
   assert.deepEqual(localIds(), ['r1', 'r2'], 'the full pull brought it back');
 });
+
+test('HI-01: switching team during a cycle abandons the cycle; the old team keeps its tasks', async () => {
+  const T2 = '00000000-0000-4000-8000-0000000000bb';
+  const fake = await start((f) => {
+    f.db.tasks.push(remoteTask('r1'), remoteTask('r2'));
+    f.addTeam(T2, 'Second');
+  });
+  const release = fake.hold('tasks', 'select');
+  const before = runner.syncCycles();
+  runner.syncNow();
+  await tick(5); // the cycle is waiting on the pull
+  runner.setActiveTeam(T2, 'Second');
+  release();
+  await waitFor(() => runner.syncCycles() > before + 1); // the stale cycle, then the new team's
+  await tick(10);
+  assert.equal(syncState().teamId, T2, 'the stale cycle did not save the old team back');
+  assert.equal(fake.db.tasks.filter((t) => t.deleted_at).length, 0, 'no tombstones in the old team');
+  assert.ok(!fake.ops.some((o) => o.kind !== 'select' && o.kind !== 'rpc' && JSON.stringify(o.payload ?? '').includes(TEAM)), 'nothing written to the old team');
+});
+
+test("LO-04: a sign-in as someone else mid-cycle never saves A's state under B's key", async () => {
+  const fake = await start((f) => f.db.tasks.push(remoteTask('r1')));
+  const release = fake.hold('tasks', 'select');
+  const before = runner.syncCycles();
+  runner.syncNow();
+  await tick(5);
+  runner.stopSync();
+  runner.setBackendForTests(async () => fakeBackend('user-b').client);
+  runner.startSync('user-b', 'localStorage', 'B');
+  release();
+  await waitFor(() => runner.syncCycles() > before + 1);
+  await tick(10);
+  assert.notEqual(merge.loadSyncState(local, 'user-b').teamId, TEAM);
+});

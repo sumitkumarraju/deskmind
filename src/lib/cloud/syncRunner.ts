@@ -60,6 +60,9 @@ let again = false;
 let localOnly = false;
 let unsubscribeStore: (() => void) | null = null;
 let applying = false;
+// Bumped by every team switch and sign-in/out. A cycle that started under another epoch is stale:
+// it must not apply, save or push anything (HI-01).
+let epoch = 0;
 // How the runner gets its client; tests swap in an in-memory one (setBackendForTests).
 let connect: (s: SessionStoreChoice) => Promise<BackendClient | null> = getBackend;
 
@@ -102,14 +105,15 @@ function fromState(s: SyncState): Partial<SyncView> {
   return { teamId: s.teamId, teamName: s.teamName, remoteDecisions: s.remoteDecisions, members: s.members, titles: s.titles };
 }
 
-function load(): SyncState | null {
+// Always the cycle's own user, never whoever is signed in by the time an await returns (LO-04).
+function load(id: string | null): SyncState | null {
   const k = kv();
-  return k && userId ? loadSyncState(k, userId) : null;
+  return k && id ? loadSyncState(k, id) : null;
 }
 
-function save(s: SyncState) {
+function save(id: string, s: SyncState) {
   const k = kv();
-  if (k && userId) saveSyncState(k, userId, s);
+  if (k) saveSyncState(k, id, s);
 }
 
 function schedule(ms: number) {
@@ -174,6 +178,8 @@ async function cycle(): Promise<void> {
   timer = null;
   running = true;
   const me = userId;
+  const myEpoch = epoch;
+  const stale = () => userId !== me || epoch !== myEpoch;
   let next = SYNC_INTERVAL_MS;
   try {
     if (offlineNow()) {
@@ -187,11 +193,12 @@ async function cycle(): Promise<void> {
       return;
     }
     const client = await connect(store).catch(() => null);
+    if (stale()) return;
     if (!client) {
       emit({ status: offlineNow() ? 'offline' : 'off' });
       return;
     }
-    let s = load();
+    let s = load(me);
     if (!s) return;
 
     // Whose local workspace is this? Unclaimed: claim it, and every local task and decision uploads.
@@ -211,8 +218,9 @@ async function cycle(): Promise<void> {
     }
     if (!view.conflict) emit({ status: view.status === 'synced' ? 'synced' : 'syncing' });
 
-    s = await ensureTeam(client, s);
-    s.claimed = true;
+    const picked = await ensureTeam(client, s);
+    if (stale()) return;
+    s = { ...picked, claimed: true };
     const teamId = s.teamId!;
 
     // Pull first, so a push never overwrites a teammate's newer field with a stale value.
@@ -222,7 +230,7 @@ async function cycle(): Promise<void> {
       readAll(client, 'decisions', DECISION_COLS, teamId, since),
       client.from('team_members').select('user_id, display_name').eq('team_id', teamId).range(0, 199),
     ]);
-    if (userId !== me) return; // signed out meanwhile
+    if (stale()) return; // signed out or switched team meanwhile
     const members = { ...s.members };
     for (const m of (check('members', memberRows) ?? []) as { user_id: string; display_name: string }[]) {
       if (typeof m.user_id === 'string' && typeof m.display_name === 'string') members[m.user_id] = m.display_name.slice(0, 80);
@@ -242,7 +250,7 @@ async function cycle(): Promise<void> {
       remoteDecisions: applyDecisionRows(s.remoteDecisions, decisionRows),
       cursor: nextCursor([...taskRows, ...decisionRows], s.cursor),
     };
-    save(s);
+    save(me, s);
 
     // Push local changes since the snapshot (upserts need select+insert+update policies: 04-01).
     // Only tasks deleted here become tombstones; anything else missing is pulled again (CR-01).
@@ -251,19 +259,20 @@ async function cycle(): Promise<void> {
     if (plan.lost.length) {
       for (const id of plan.lost) delete s.snapshot[id];
       s.cursor = null; // the next pull is a full one and brings them back
-      save(s);
+      save(me, s);
     }
     const local = new Map(getState().tasks.map((t) => [t.id, t]));
     const rows = [...plan.upserts, ...plan.tombstones];
     for (let i = 0; i < rows.length; i += PUSH_CHUNK) {
       const chunk = rows.slice(i, i + PUSH_CHUNK);
       check('push tasks', await client.from('tasks').upsert(chunk, { onConflict: 'team_id,id' }));
+      if (stale()) return;
       for (const r of chunk) {
         const t = local.get(r.id);
         if (r.deleted_at || !t) delete s.snapshot[r.id];
         else s.snapshot[r.id] = fieldsOf(t);
       }
-      save(s);
+      save(me, s);
     }
     // Tombstones are on the team now; ids that were never synced from here need none.
     const present = new Set(getState().tasks.map((t) => t.id));
@@ -271,9 +280,10 @@ async function cycle(): Promise<void> {
     const decisions = diffDecisions(decisionsFromNotes(getState().notes), s.decisionsPushed, teamId);
     for (let i = 0; i < decisions.rows.length; i += PUSH_CHUNK) {
       check('push decisions', await client.from('decisions').upsert(decisions.rows.slice(i, i + PUSH_CHUNK), { onConflict: 'team_id,local_key' }));
+      if (stale()) return;
     }
     s.decisionsPushed = decisions.pushed;
-    save(s);
+    save(me, s);
     emit({ status: 'synced', at: Date.now(), conflict: false, ...fromState(s) });
   } catch (e) {
     const offline = (e instanceof SyncError && e.offline) || offlineNow();
@@ -282,12 +292,11 @@ async function cycle(): Promise<void> {
   } finally {
     running = false;
     cycles++;
-    if (userId === me) {
-      if (again) {
-        again = false;
-        schedule(0);
-      } else schedule(next);
-    }
+    // A request that arrived meanwhile (a team switch, or another account's first cycle) runs now.
+    if (userId && again) {
+      again = false;
+      schedule(0);
+    } else if (userId === me) schedule(next);
   }
 }
 
@@ -307,11 +316,12 @@ function onOnline() {
 export function startSync(id: string, sessionStore: SessionStoreChoice, name: string): void {
   if (userId === id) return;
   stopSync();
+  epoch++;
   userId = id;
   store = sessionStore;
   displayName = name;
   localOnly = false;
-  const s = load();
+  const s = load(id);
   view = { ...OFF, status: 'syncing', ...(s ? fromState(s) : {}) };
   listeners.forEach((l) => l());
   document.addEventListener('visibilitychange', onVisibility);
@@ -324,6 +334,7 @@ export function stopSync(): void {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   userId = null;
+  epoch++;
   unsubscribeStore?.();
   unsubscribeStore = null;
   document.removeEventListener('visibilitychange', onVisibility);
@@ -341,8 +352,10 @@ export function syncNow(): void {
  * this browser (they stay in that team); unsynced local tasks push to the new team.
  */
 export function setActiveTeam(teamId: string | null, teamName: string | null = null): void {
-  const s = load();
-  if (!s || s.teamId === teamId) return;
+  const me = userId;
+  const s = load(me);
+  if (!me || !s || s.teamId === teamId) return;
+  epoch++; // a cycle in flight for the old team is abandoned at its next await (HI-01)
   const oldIds = Object.keys(s.snapshot);
   if (s.teamId && oldIds.length) applyRemote({ upserts: [], removeIds: oldIds, members: [] });
   const next: SyncState = {
@@ -356,7 +369,7 @@ export function setActiveTeam(teamId: string | null, teamName: string | null = n
     titles: {},
     members: {},
   };
-  save(next);
+  save(me, next);
   emit(fromState(next));
   syncNow();
 }
