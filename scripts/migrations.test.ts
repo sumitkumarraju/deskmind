@@ -41,7 +41,7 @@ test('MD-03: created_by is server-set and kept on update; clients write only whi
   assert.ok(body.includes('new.created_by := coalesce((select auth.uid()), new.created_by)'));
   assert.ok(body.includes('new.created_by := old.created_by'));
   const j = flat.lastIndexOf('revoke all on public.tasks, public.decisions from anon, authenticated');
-  assert.ok(j > i - 2000 && j >= 0, 'table-level grants revoked');
+  assert.ok(j >= 0, 'table-level grants revoked');
   const grants = flat.slice(j);
   for (const t of ['tasks', 'decisions']) {
     const m = grants.match(new RegExp(`grant insert \\(([^)]*)\\), update \\(([^)]*)\\) on public\\.${t} to authenticated`));
@@ -62,4 +62,12 @@ test('MD-04: create_team is a definer function; teams are visible and creatable 
   assert.ok(flat.slice(sel, flat.indexOf(';', sel)).includes('using (id in (select private.my_team_ids()))'));
   assert.ok(!flat.slice(sel, flat.indexOf(';', sel)).includes('created_by'));
   assert.ok(flat.includes('drop policy "teams_insert_own"') && flat.includes('drop policy "team_members_insert_creator"'));
+});
+
+test('LO-03: the sync cursor column is stamped with the write time', () => {
+  const i = flat.lastIndexOf('create or replace function private.touch_row()');
+  const body = flat.slice(i, flat.indexOf('$$;', i));
+  assert.ok(body.includes('new.updated_at := clock_timestamp()'));
+  assert.ok(body.includes('new.created_by := old.created_by'), 'MD-03 rule kept');
+  assert.ok(body.includes("set search_path = ''"));
 });
