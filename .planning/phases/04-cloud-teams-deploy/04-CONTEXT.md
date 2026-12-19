@@ -5,7 +5,7 @@
 
 ## Hackathon gates this phase must satisfy (locked)
 - G-1 Agent Toolkit proof: the Amplify plugin (`aws-amplify@agent-plugins-for-aws`, from the awslabs/agent-plugins marketplace) and the Agent Toolkit (`aws configure agent-toolkit`, AWS CLI >= 2.35, installed: 2.44.3) are installed and USED to build the backend. Capture proof: terminal logs and screenshots in `docs/proof/` (plugin list, skill invocations, generated backend).
-- G-2 Built on Amplify Gen 2 within the AWS free tier; document the running cost in the README (target $0/month at hackathon scale).
+- G-2 Built on Amplify (Gen 3, user choice) within the AWS free tier (the rules only require "Amplify free tier"); document the running cost in the README (target $0/month at hackathon scale).
 - G-3 Live public URL on Amplify Hosting; SPA deep-link rewrites (`/app/*`, `/login`) return index.html; the app works for anonymous judges.
 - G-4 Public GitHub repo with a README that lets someone else run it. The push happens only after the user's explicit go-ahead.
 
