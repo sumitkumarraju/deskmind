@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight } from '@phosphor-icons/react';
+import { ArrowRight, Play } from '@phosphor-icons/react';
 import { Logo } from '../components/Logo.tsx';
 import { Glass } from './Glass.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
+import { DemoLink } from './DemoLink.tsx';
 import { Intro } from './Intro.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
 
@@ -126,7 +127,13 @@ function Closing() {
           <h2 className="max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">Run your next meeting through it.</h2>
           <p className="mt-4 text-[17px] text-muted">No sign up. Your notes stay in this browser.</p>
         </div>
-        <PrimaryCta />
+        <div className="flex flex-wrap items-center gap-3">
+          <DemoLink className="press inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface px-5 py-3 text-[15px] font-medium text-ink hover:bg-sunken">
+            <Play size={14} weight="fill" aria-hidden className="text-accent-text" />
+            Try the demo
+          </DemoLink>
+          <PrimaryCta />
+        </div>
       </motion.div>
       <div className="mt-10 flex flex-col gap-3 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
         <Logo className="min-h-11" />

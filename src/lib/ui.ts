@@ -10,9 +10,11 @@ export type UiState = {
   autoExtract: string | null;
   /** Sidebar folder filter (a note tag), null shows all notes. */
   folder: string | null;
+  /** "Try the demo" pressed; the workspace shell consumes it (and asks before replacing real work). */
+  demoPending: boolean;
 };
 
-let ui: UiState = { paletteOpen: false, recordOpen: false, importPending: false, autoExtract: null, folder: null };
+let ui: UiState = { paletteOpen: false, recordOpen: false, importPending: false, autoExtract: null, folder: null, demoPending: false };
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<UiState>) {
@@ -22,7 +24,8 @@ function update(patch: Partial<UiState>) {
     next.recordOpen === ui.recordOpen &&
     next.importPending === ui.importPending &&
     next.autoExtract === ui.autoExtract &&
-    next.folder === ui.folder
+    next.folder === ui.folder &&
+    next.demoPending === ui.demoPending
   ) {
     return;
   }
@@ -88,4 +91,14 @@ export function consumeAutoExtract(noteId: string): boolean {
 
 export function setFolder(tag: string | null): void {
   update({ folder: tag });
+}
+
+export function requestDemo(): void {
+  update({ demoPending: true });
+}
+
+export function consumeDemoRequest(): boolean {
+  if (!ui.demoPending) return false;
+  update({ demoPending: false });
+  return true;
 }

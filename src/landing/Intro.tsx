@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowRight } from '@phosphor-icons/react';
+import { ArrowRight, Play } from '@phosphor-icons/react';
 import { HeroBackdrop } from './HeroBackdrop.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
+import { DemoLink } from './DemoLink.tsx';
 import { TextGenerateEffect } from '../components/ui/text-generate-effect.tsx';
 
 const EASE_ENTRY = [0.16, 1, 0.3, 1] as const;
@@ -63,12 +64,10 @@ export function Intro() {
               Open the workspace
               <ArrowRight size={16} weight="bold" aria-hidden className="transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
             </WorkspaceLink>
-            <a
-              href="#how"
-              className="press glass relative inline-flex items-center rounded-full px-5 py-3 text-[15px] font-medium text-ink"
-            >
-              See how it works
-            </a>
+            <DemoLink className="press glass relative inline-flex items-center gap-2 rounded-full px-5 py-3 text-[15px] font-medium text-ink">
+              <Play size={14} weight="fill" aria-hidden className="text-accent-text" />
+              Try the demo
+            </DemoLink>
           </motion.div>
         </motion.div>
 

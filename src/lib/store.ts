@@ -20,6 +20,7 @@ import {
   type WriteResult,
 } from './persist.ts';
 import { SAMPLE_NOTE, sampleState } from './sample.ts';
+import { demoState, isDisposable } from './demo.ts';
 import { DELETED_KEY, MAX_DELETED, parseDeletedIds } from './deleted.ts';
 import { accountKeys } from './accountData.ts';
 import { SAMPLE_KEY, parseSampleRecord, sampleRecord, untouchedSampleNoteIds, untouchedSampleTaskIds } from './sampleMark.ts';
@@ -553,13 +554,35 @@ export function clearAccountData(): void {
   resetTo((k) => drop.has(k));
 }
 
-function resetTo(remove: (key: string) => boolean): void {
+/** True when replacing the workspace loses nothing of the user's: empty, or the untouched sample. */
+export function workspaceIsDisposable(): boolean {
+  return isDisposable(state, untouchedSample());
+}
+
+/**
+ * One-click demo: replaces the workspace (notes, tasks, team sync state; never the sign-in) with
+ * the sample team and a bilingual Hindi + English meeting. Returns the meeting's note id.
+ * Callers ask first unless workspaceIsDisposable().
+ */
+export function loadDemoWorkspace(): string {
+  let noteId = '';
+  const build = () => {
+    const d = demoState(todayIso(), () => crypto.randomUUID(), new Date().toISOString());
+    noteId = d.noteId;
+    return d.state;
+  };
+  const drop = new Set(kv ? accountKeys(kv) : []);
+  resetTo((k) => drop.has(k), build);
+  return noteId;
+}
+
+function resetTo(remove: (key: string) => boolean, build: () => State = seed): void {
   for (const n of state.notes) saver.cancel(NOTE_KEY + n.id);
   saver.cancel('meta');
   if (undoTimer !== null) clearTimeout(undoTimer);
   undoTimer = null;
   lastDeleted = null;
-  const fresh = seed();
+  const fresh = build();
   if (kv) {
     try {
       const keys: string[] = [];

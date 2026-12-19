@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { CaretLeft, DotsThree, Lightning, ListChecks, MagnifyingGlass, Microphone, Notepad, Trash } from '@phosphor-icons/react';
+import { CaretLeft, DotsThree, Lightning, ListChecks, MagnifyingGlass, Microphone, Notepad, Play, Trash } from '@phosphor-icons/react';
 import { HighlightEditor, type SelectSpan } from '../components/HighlightEditor.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Dropzone, useFileDrop } from '../components/ui/Dropzone.tsx';
@@ -23,7 +23,7 @@ import { CALENDAR_TAG, noteAttendees, toShell, upcomingNotes } from '../lib/cale
 import { createNote, createNotes, deleteNote, restoreDeleted, saveExtraction, updateNote, useSaveStatus, useWorkspace, type Note } from '../lib/store.ts';
 import { toast } from '../lib/toast.ts';
 import { hasRevealed, markRevealed } from '../lib/typing.ts';
-import { consumeAutoExtract, consumeImportRequest, openPalette, openRecord, requestAutoExtract, useUi } from '../lib/ui.ts';
+import { consumeAutoExtract, consumeImportRequest, openPalette, openRecord, requestAutoExtract, requestDemo, useUi } from '../lib/ui.ts';
 import { AskPanel } from './AskPanel.tsx';
 import { NoteList } from './NoteList.tsx';
 import { NoteTags } from './NoteTags.tsx';
@@ -531,6 +531,9 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
           </Button>
           <Button variant="secondary" onClick={openRecord}>
             Record meeting
+          </Button>
+          <Button variant="primary" icon={<Play size={14} weight="fill" aria-hidden />} onClick={requestDemo}>
+            Try the demo
           </Button>
         </>
       }

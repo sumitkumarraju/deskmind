@@ -4,7 +4,7 @@ import { MotionConfig } from 'motion/react'
 import './index.css'
 import { WorkspaceSkeleton } from './app/WorkspaceSkeleton.tsx'
 import { navigate, useLocationKey } from './lib/router.ts'
-import { guardRedirect, isSignedIn } from './lib/session.ts'
+import { guardRedirect, isSignedIn, saveSession } from './lib/session.ts'
 
 // Entry module: lazy route components are intentionally local, not exported.
 // oxlint-disable-next-line react/only-export-components
@@ -27,6 +27,11 @@ function viewOf(pathname: string): View {
 // page. Only then is the SDK loaded, so the landing page never downloads it otherwise.
 if (new URLSearchParams(location.search).has('amplifygen3_code')) {
   void import('./lib/cloud/backend.ts').then((m) => m.getBackend(m.redirectStore())).catch(() => {})
+}
+
+// A shared demo link (/app?demo=1) opens signed out as a tab-scoped guest, so judges need no account.
+if (viewOf(location.pathname) === 'app' && new URLSearchParams(location.search).get('demo') === '1' && !isSignedIn()) {
+  saveSession({ name: '', remember: false })
 }
 
 // Route guard before the first render, so a redirect never flashes the wrong page.

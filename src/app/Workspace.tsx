@@ -46,6 +46,7 @@ import { dismissToast, getToasts, toast } from '../lib/toast.ts';
 import { closeRecord, openPalette, togglePalette, useUi } from '../lib/ui.ts';
 import { BoardView } from './BoardView.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
+import { DemoLauncher } from './DemoLauncher.tsx';
 import { DecisionsView } from './DecisionsView.tsx';
 import { FolderList } from './FolderList.tsx';
 import { NotesView } from './NotesView.tsx';
@@ -681,6 +682,7 @@ export function Workspace() {
       </div>
 
       <CommandPalette />
+      <DemoLauncher />
       <Toaster />
       {ui.recordOpen && (
         <Suspense fallback={null}>

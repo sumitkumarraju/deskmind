@@ -7,6 +7,7 @@ import {
   MagnifyingGlass,
   Microphone,
   Notepad,
+  Play,
   Plus,
   Scales,
   UploadSimple,
@@ -25,7 +26,7 @@ import { formatRoute } from '../lib/routes.ts';
 import { highlight, snippet } from '../lib/search/index.ts';
 import { parseDecisionDocId, useSearch } from '../lib/search/live.ts';
 import { createNote, getState, useWorkspace } from '../lib/store.ts';
-import { closePalette, openRecord, requestImport, useUi } from '../lib/ui.ts';
+import { closePalette, openRecord, requestDemo, requestImport, useUi } from '../lib/ui.ts';
 
 // Rotating placeholder adapted from https://ui.aceternity.com/components/placeholders-and-vanish-input
 // (rotation only: fade + translateY(8px -> 0), 200 ms, every 3 s; the canvas vanish effect is dropped).
@@ -177,6 +178,16 @@ function PaletteBody() {
             requestImport();
             const id = mostRecentNoteId();
             go(id ? noteRoute(id) : '/app');
+          },
+        },
+        {
+          id: 'pa-demo',
+          group: 'Actions',
+          icon: Play,
+          title: 'Try the demo (Hindi and English meeting)',
+          run: () => {
+            closePalette();
+            requestDemo();
           },
         },
         {
