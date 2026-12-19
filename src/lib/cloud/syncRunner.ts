@@ -4,7 +4,7 @@
 // realtime in Gen 3, so this polls. The local store stays the source of truth offline.
 // Only merge.ts payloads leave the device (D-1 whitelist): never a note body or task notes.
 import { useSyncExternalStore } from 'react';
-import { applyRemote, deletedTaskIds, forgetDeletedTasks, getState, subscribeWorkspace, workspaceTrusted } from '../store.ts';
+import { applyRemote, deletedTaskIds, forgetDeletedTasks, getState, subscribeWorkspace, untouchedSample, workspaceTrusted } from '../store.ts';
 import type { Task } from '../persist.ts';
 import { getBackend, type BackendClient, type SessionStoreChoice } from './backend.ts';
 import {
@@ -256,7 +256,11 @@ async function cycle(): Promise<void> {
     // Push local changes since the snapshot (upserts need select+insert+update policies: 04-01).
     // Only tasks deleted here become tombstones; anything else missing is pulled again (CR-01).
     const deleted = deletedTaskIds();
-    const plan = diffForPush(getState().tasks, s.snapshot, teamId, sourceTitleFor(s), { deleted });
+    // The seeded sample stays local until the user changes it (MD-05); once synced it syncs as usual.
+    const sample = untouchedSample();
+    const snap = s.snapshot;
+    const ownTasks = getState().tasks.filter((t) => !sample.taskIds.has(t.id) || t.id in snap);
+    const plan = diffForPush(ownTasks, s.snapshot, teamId, sourceTitleFor(s), { deleted });
     if (plan.lost.length) {
       for (const id of plan.lost) delete s.snapshot[id];
       s.cursor = null; // the next pull is a full one and brings them back
@@ -302,7 +306,7 @@ async function cycle(): Promise<void> {
     // Tombstones are on the team now; ids that were never synced from here need none.
     const present = new Set(getState().tasks.map((t) => t.id));
     forgetDeletedTasks([...deleted].filter((id) => !(id in s.snapshot) || present.has(id)));
-    const decisions = diffDecisions(decisionsFromNotes(getState().notes), s.decisionsPushed, teamId);
+    const decisions = diffDecisions(decisionsFromNotes(getState().notes.filter((n) => !sample.noteIds.has(n.id))), s.decisionsPushed, teamId);
     for (let i = 0; i < decisions.rows.length; i += PUSH_CHUNK) {
       check('push decisions', await client.from('decisions').upsert(decisions.rows.slice(i, i + PUSH_CHUNK), { onConflict: 'team_id,local_key' }));
       if (stale()) return;

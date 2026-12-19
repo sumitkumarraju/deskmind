@@ -165,3 +165,20 @@ test("MD-01: a push sends only the fields changed here, so a teammate's concurre
   assert.equal(store.getState().tasks.find((t) => t.id === 'r1')?.status, 'done');
   assert.equal(store.getState().tasks.find((t) => t.id === 'r1')?.title, 'Renamed here');
 });
+
+test('MD-05: an untouched sample workspace uploads nothing; a sample task the user edits uploads', async () => {
+  runner.stopSync();
+  store.resetWorkspace(); // a new browser: the 8 sample tasks, marked as sample
+  const fake = fakeBackend(USER);
+  fake.addTeam(TEAM);
+  runner.setBackendForTests(async () => fake.client);
+  const before = runner.syncCycles();
+  runner.startSync(USER, 'localStorage', 'A');
+  await waitFor(() => runner.syncCycles() > before);
+  await tick(5);
+  assert.equal(fake.db.tasks.length, 0, 'no sample tasks on the team board');
+  const first = store.getState().tasks[0];
+  store.updateTask(first.id, { title: 'My real task now' });
+  await syncOnce();
+  assert.deepEqual(fake.db.tasks.map((t) => t.title), ['My real task now']);
+});

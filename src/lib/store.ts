@@ -22,6 +22,7 @@ import {
 import { SAMPLE_NOTE, sampleState } from './sample.ts';
 import { DELETED_KEY, MAX_DELETED, parseDeletedIds } from './deleted.ts';
 import { accountKeys } from './accountData.ts';
+import { SAMPLE_KEY, parseSampleRecord, sampleRecord, untouchedSampleNoteIds, untouchedSampleTaskIds } from './sampleMark.ts';
 
 // Browser-local workspace store; synced outcomes map to migrations/ (Amplify Gen 3 backend).
 // Persistence lives in persist.ts (schema v3, per-note keys); this module is the React facade.
@@ -83,11 +84,21 @@ function init(): State {
     const fresh = seed();
     const w = writeAll(kv, fresh);
     if (w !== 'ok') issue = w;
+    else markSample(kv, fresh);
     return fresh;
   } catch {
     issue = 'blocked';
     persistEnabled = false;
     return seed();
+  }
+}
+
+// Remembers what the sample looked like when seeded, so team sync skips it untouched (MD-05).
+function markSample(store: KV, fresh: State) {
+  try {
+    store.setItem(SAMPLE_KEY, JSON.stringify(sampleRecord(fresh)));
+  } catch {
+    // Storage full: the sample then syncs like the user's own tasks (the pre-MD-05 behavior).
   }
 }
 
@@ -227,6 +238,12 @@ function writeDeleted(next: string[]) {
 export function deletedTaskIds(): Set<string> {
   if (kv && persistEnabled) deletedMem = parseDeletedIds(safeRead(DELETED_KEY));
   return new Set(deletedMem);
+}
+
+/** Sample tasks and notes still exactly as seeded here: team sync leaves them out (MD-05). */
+export function untouchedSample(): { taskIds: Set<string>; noteIds: Set<string> } {
+  const rec = parseSampleRecord(safeRead(SAMPLE_KEY));
+  return { taskIds: untouchedSampleTaskIds(state.tasks, rec), noteIds: untouchedSampleNoteIds(state.notes, rec) };
 }
 
 /** Drops ids whose tombstone reached the team (or that never needed one). */
@@ -540,5 +557,9 @@ function resetTo(remove: (key: string) => boolean): void {
   }
   deletedMem = [];
   set(fresh);
-  persist((s) => writeAll(s, fresh));
+  persist((s) => {
+    const w = writeAll(s, fresh);
+    if (w === 'ok') markSample(s, fresh);
+    return w;
+  });
 }
