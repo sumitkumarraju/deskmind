@@ -129,3 +129,5 @@ None yet.
 Last session: 2026-12-19T08:23:16.348Z
 Stopped at: Completed 03.2-01-PLAN.md
 Resume file: None
+
+- [2026-12-19] User approved throwaway test users (check-*@example.com) on local stack, preview and production, created and deleted by checks.
