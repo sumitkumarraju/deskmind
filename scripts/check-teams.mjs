@@ -37,16 +37,20 @@ const a = await user('a')
 const b = await user('b')
 const anon = createClientFromEnv()
 
-const team = must(
-  'A creates a team',
-  await a.from('teams').insert({ name: 'Check team' }).select('id, name, join_code').single(),
-)
+// MD-04: one call creates the team and the owner's membership together.
+const created = must('A creates a team', await a.rpc('create_team', { p_name: 'Check team', p_display_name: 'A' }))
+const team = Array.isArray(created) ? created[0] : created
 const counts = {}
 try {
-  must(
-    'A joins own team as owner',
-    await a.from('team_members').insert({ team_id: team.id, display_name: 'A', role: 'owner' }),
-  )
+  expect('create_team returns id, name and join code', !!team?.id && team.name === 'Check team' && !!team.join_code, team)
+  const aRole = must('A reads its membership', await a.from('team_members').select('role').eq('team_id', team.id))
+  expect('A is the owner member', aRole.length === 1 && aRole[0].role === 'owner', aRole)
+  const directTeam = await a.from('teams').insert({ name: 'Direct' }).select('id')
+  counts.directTeamInsert = directTeam.error?.code ?? 'accepted'
+  expect('teams are created only through create_team', !!directTeam.error, directTeam.data)
+  if (!directTeam.error) for (const t of directTeam.data ?? []) await a.from('teams').delete().eq('id', t.id)
+  const anonCreate = await anon.rpc('create_team', { p_name: 'anon', p_display_name: 'anon' })
+  expect('anon cannot call create_team', !!anonCreate.error, anonCreate.data)
   const taskId = crypto.randomUUID()
   const inserted = must(
     'A inserts a task',
@@ -170,6 +174,17 @@ try {
   expect('B cannot delete the team', !!bDeleteTeam.error || (bDeleteTeam.data ?? []).length === 0, bDeleteTeam.data)
   const stillThere = must('A reads the team after B tried to delete it', await a.from('teams').select('id').eq('id', team.id))
   expect('the team still exists', stillThere.length === 1, stillThere)
+
+  // MD-04: a creator who leaves no longer sees the team (visibility is membership only).
+  const t2 = must('A creates a second team', await a.rpc('create_team', { p_name: 'Check team 2', p_display_name: 'A' }))
+  const team2 = Array.isArray(t2) ? t2[0] : t2
+  must('A leaves its second team', await a.from('team_members').delete().eq('team_id', team2.id).eq('user_id', aUserId))
+  const aSees2 = must('A lists teams after leaving', await a.from('teams').select('id').eq('id', team2.id))
+  counts.creatorSeesLeftTeam = aSees2.length
+  expect('a creator who left does not see the team', aSees2.length === 0, aSees2)
+  must('A rejoins to clean up', await a.rpc('join_team', { p_code: team2.join_code, p_display_name: 'A' }))
+  const del2 = await a.from('teams').delete().eq('id', team2.id).select('id')
+  expect('cleanup: second team deleted', !del2.error && del2.data?.length === 1, del2.error ?? del2.data)
 
   const members = must('B reads members', await b.from('team_members').select('user_id, display_name, role'))
   counts.bMembers = members.length

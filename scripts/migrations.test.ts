@@ -50,3 +50,16 @@ test('MD-03: created_by is server-set and kept on update; clients write only whi
   }
   assert.ok(flat.includes('create policy "decisions_update_author"'));
 });
+
+test('MD-04: create_team is a definer function; teams are visible and creatable through membership only', () => {
+  assert.ok(flat.includes('create function public.create_team(p_name text, p_display_name text)'));
+  const i = flat.indexOf('create function public.create_team');
+  const body = flat.slice(i, flat.indexOf('$$;', i));
+  assert.ok(body.includes("security definer set search_path = ''"));
+  assert.ok(body.includes('if v_uid is null then'));
+  assert.ok(flat.includes('revoke execute on function public.create_team(text, text) from public, anon'));
+  const sel = flat.lastIndexOf('create policy "teams_select_member"');
+  assert.ok(flat.slice(sel, flat.indexOf(';', sel)).includes('using (id in (select private.my_team_ids()))'));
+  assert.ok(!flat.slice(sel, flat.indexOf(';', sel)).includes('created_by'));
+  assert.ok(flat.includes('drop policy "teams_insert_own"') && flat.includes('drop policy "team_members_insert_creator"'));
+});

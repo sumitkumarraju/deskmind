@@ -38,7 +38,7 @@ export async function currentUserId(client: BackendClient): Promise<string | nul
   return data.session?.user.id ?? null;
 }
 
-/** Teams this user created or belongs to (RLS filters), oldest first. */
+/** Teams this user belongs to (RLS: membership only, MD-04), oldest first. */
 export function listMyTeams(client: BackendClient): Promise<Result<Team[]>> {
   return safe(async () => {
     const r = await client.from('teams').select('id, name, join_code').order('created_at').range(0, 99);
@@ -46,18 +46,13 @@ export function listMyTeams(client: BackendClient): Promise<Result<Team[]>> {
   });
 }
 
-/** Creates a team and adds the creator as its owner. */
+/** Creates a team and the creator's owner membership in one transaction (public.create_team, MD-04). */
 export function createTeam(client: BackendClient, name: string, displayName: string): Promise<Result<Team>> {
   return safe(async () => {
-    const r = await client
-      .from('teams')
-      .insert({ name: name.trim().slice(0, 200) || 'My team' })
-      .select('id, name, join_code')
-      .single();
+    const r = await client.rpc('create_team', { p_name: name.trim().slice(0, 200) || 'My team', p_display_name: displayName.slice(0, 80) });
     if (r.error) return fail(r);
-    const team = r.data as Team;
-    const m = await client.from('team_members').insert({ team_id: team.id, display_name: displayName.slice(0, 80), role: 'owner' });
-    return m.error ? fail(m) : ok(team);
+    const row = (Array.isArray(r.data) ? r.data[0] : r.data) as Team | undefined;
+    return row?.id ? ok({ id: row.id, name: row.name, join_code: row.join_code }) : { data: null, error: 'failed' };
   });
 }
 
