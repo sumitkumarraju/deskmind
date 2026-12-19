@@ -15,11 +15,12 @@ import type { MeetingResult } from '../engine/types.ts';
 import { todayIso } from '../engine/dates.ts';
 import { cn } from '../lib/cn.ts';
 import { resolveSpan } from '../lib/decisions.ts';
-import { checkFile, IMPORT_ACCEPT, IMPORT_LABEL, importMessage, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
+import { checkFile, IMPORT_ACCEPT, IMPORT_LABEL, importMessage, isCalendarFile, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
 import { navigate, useRoute } from '../lib/router.ts';
 import type { Route } from '../lib/routes.ts';
-import { createNote, deleteNote, restoreDeleted, saveExtraction, updateNote, useSaveStatus, useWorkspace, type Note } from '../lib/store.ts';
+import { CALENDAR_TAG, noteAttendees, toShell, upcomingNotes } from '../lib/calendarNotes.ts';
+import { createNote, createNotes, deleteNote, restoreDeleted, saveExtraction, updateNote, useSaveStatus, useWorkspace, type Note } from '../lib/store.ts';
 import { toast } from '../lib/toast.ts';
 import { hasRevealed, markRevealed } from '../lib/typing.ts';
 import { consumeAutoExtract, consumeImportRequest, openPalette, openRecord, requestAutoExtract, useUi } from '../lib/ui.ts';
@@ -341,6 +342,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
     if (list.length === 0) return;
     if (list.length > MAX_IMPORT_FILES) toast({ text: importMessage('too-many', '') });
     let lastId: string | null = null;
+    let calendarId: string | null = null;
     let imported = 0;
     for (const file of list.slice(0, MAX_IMPORT_FILES)) {
       const check = checkFile(file.name, file.size); // before reading, so a huge file never enters memory
@@ -360,6 +362,11 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         toast({ text: importMessage('empty', file.name), tone: 'error' });
         continue;
       }
+      if (isCalendarFile(file.name)) {
+        const shellId = await importCalendar(file.name, body.body);
+        if (shellId) calendarId = shellId;
+        continue;
+      }
       lastId = createNote(titleFromFile(file.name), body.body).id;
       imported++;
     }
@@ -367,7 +374,24 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
     if (lastId) {
       requestAutoExtract(lastId);
       navigate(noteHref(lastId));
+    } else if (calendarId) navigate(noteHref(calendarId));
+  }
+
+  /** .ics: one meeting shell per event (no extraction yet). Returns the note to open. */
+  async function importCalendar(name: string, text: string): Promise<string | null> {
+    const { parseCalendar } = await import('../lib/calendar.ts'); // parser loads on first calendar import only
+    const { events, truncated } = parseCalendar(text);
+    if (events.length === 0) {
+      toast({ text: `No meetings found in “${name}”. Export an .ics file from Google Calendar, Outlook or Apple Calendar.`, tone: 'error' });
+      return null;
     }
+    const created = createNotes(events.map((e) => toShell(e)));
+    const up = upcomingNotes(created);
+    const n = created.length;
+    toast({
+      text: `Imported ${n} ${n === 1 ? 'meeting' : 'meetings'}${up.length ? `, ${up.length} upcoming` : ''}${truncated ? ` (the first ${n})` : ''}`,
+    });
+    return (up[0] ?? created[0]).id;
   }
 
   const drop = useFileDrop((files) => void importFiles(files));
@@ -400,7 +424,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
           setSkeleton(true);
         }, SKELETON_AFTER_MS);
     try {
-      const r = await extract(body, { roster: members, meetingDate: meetingDateOf(target) });
+      // Calendar attendees count as known names for owner resolution, like the team roster.
+      const attendees = target.tags.includes(CALENDAR_TAG) ? noteAttendees(body) : [];
+      const roster = attendees.length ? [...new Set([...members, ...attendees])] : members;
+      const r = await extract(body, { roster, meetingDate: meetingDateOf(target) });
       clearTimeout(timer);
       if (shownAt) await wait(SKELETON_HOLD_MS - (performance.now() - shownAt));
       if (id !== request.current) return;
@@ -704,7 +731,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         className={cn('md:col-start-1 md:row-span-2 md:row-start-1 md:border-r md:border-line', onHome ? 'max-md:row-span-3' : 'max-md:hidden')}
       />
       {main}
-      <Dropzone active={drop.active} heading={IMPORT_LABEL} caption="Zoom, Meet or Teams .vtt or .txt, .srt or .md, up to 2 MB" />
+      <Dropzone active={drop.active} heading={IMPORT_LABEL} caption="Zoom, Meet or Teams .vtt or .txt, .srt, .md or a calendar .ics, up to 2 MB" />
     </div>
   );
 }

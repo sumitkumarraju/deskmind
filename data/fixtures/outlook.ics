@@ -1,0 +1,37 @@
+BEGIN:VCALENDAR
+METHOD:PUBLISH
+PRODID:Microsoft Exchange Server 2010
+VERSION:2.0
+BEGIN:VTIMEZONE
+TZID:India Standard Time
+BEGIN:STANDARD
+DTSTART:16010101T000000
+TZOFFSETFROM:+0530
+TZOFFSETTO:+0530
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+ORGANIZER;CN="Haddad, Omar":mailto:omar.haddad@example.com
+ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN="Ferreira, L
+ ucia":mailto:lucia.ferreira@example.com
+ATTENDEE;ROLE=OPT-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:priya.n
+ air@example.com
+DESCRIPTION;LANGUAGE=en-US:Walk through the Q1 roadmap and agree owners.\n\n
+ ________________________________________________________________________
+ ________\nMicrosoft Teams meeting\nJoin on your computer\, mobile app or r
+ oom device\n
+UID:040000008200E00074C5B7101A82E00800000000
+SUMMARY;LANGUAGE=en-US:Q1 roadmap\, owners and dates
+DTSTART;TZID=India Standard Time:20270112T143000
+DTEND;TZID=India Standard Time:20270112T153000
+CLASS:PUBLIC
+PRIORITY:5
+STATUS:CONFIRMED
+LOCATION;LANGUAGE=en-US:Microsoft Teams Meeting
+BEGIN:VALARM
+DESCRIPTION:REMINDER
+TRIGGER;RELATED=START:-PT15M
+ACTION:DISPLAY
+END:VALARM
+END:VEVENT
+END:VCALENDAR

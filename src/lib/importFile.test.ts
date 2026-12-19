@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkFile, formatBytes, IMPORT_ACCEPT, IMPORT_EXTS, importMessage, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, prepareBody, titleFromFile } from './importFile.ts';
+import { checkFile, isCalendarFile, formatBytes, IMPORT_ACCEPT, IMPORT_EXTS, importMessage, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, prepareBody, titleFromFile } from './importFile.ts';
 
 test('constants', () => {
   assert.equal(MAX_IMPORT_BYTES, 2 * 1024 * 1024);
-  assert.deepEqual([...IMPORT_EXTS], ['.txt', '.md', '.vtt', '.srt']);
+  assert.deepEqual([...IMPORT_EXTS], ['.txt', '.md', '.vtt', '.srt', '.ics']);
   assert.equal(MAX_IMPORT_FILES, 5);
-  assert.equal(IMPORT_ACCEPT, '.txt,.md,.vtt,.srt,text/plain,text/vtt');
+  assert.equal(IMPORT_ACCEPT, '.txt,.md,.vtt,.srt,.ics,text/plain,text/vtt,text/calendar');
 });
 
 test('checkFile accepts known extensions case-insensitively', () => {
@@ -42,7 +42,7 @@ test('titleFromFile', () => {
 });
 
 test('importMessage type, size and empty', () => {
-  assert.equal(importMessage('type', 'a.pdf'), 'Can\'t import “a.pdf”. Use a .txt, .md, .vtt or .srt file.');
+  assert.equal(importMessage('type', 'a.pdf'), 'Can\'t import “a.pdf”. Use a .txt, .md, .vtt, .srt or calendar .ics file.');
   assert.equal(importMessage('size', 'big.txt', 3_200_000), '“big.txt” is 3.1 MB. The limit is 2 MB.');
   assert.equal(importMessage('empty', 'e.txt'), '“e.txt” is empty. Nothing to import.');
 });
@@ -61,4 +61,9 @@ test('formatBytes', () => {
 test('checkFile points Word files at copy and paste', () => {
   assert.deepEqual(checkFile('Sprint planning.docx', 10), { ok: false, problem: 'docx' });
   assert.match(importMessage('docx', 'Sprint planning.docx'), /copy all the text/);
+});
+
+test('isCalendarFile', () => {
+  assert.equal(isCalendarFile('work.ICS'), true);
+  assert.equal(isCalendarFile('notes.txt'), false);
 });

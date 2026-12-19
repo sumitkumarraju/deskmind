@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  CalendarBlank,
   CheckSquare,
   Kanban,
   MagnifyingGlass,
@@ -161,6 +162,17 @@ function PaletteBody() {
           group: 'Actions',
           icon: UploadSimple,
           title: 'Import a Zoom, Meet or Teams transcript',
+          run: () => {
+            requestImport();
+            const id = mostRecentNoteId();
+            go(id ? noteRoute(id) : '/app');
+          },
+        },
+        {
+          id: 'pa-calendar',
+          group: 'Actions',
+          icon: CalendarBlank,
+          title: 'Import calendar (.ics) as upcoming meetings',
           run: () => {
             requestImport();
             const id = mostRecentNoteId();

@@ -1,0 +1,61 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Nadia Brooks
+X-WR-TIMEZONE:America/New_York
+BEGIN:VEVENT
+DTSTART;TZID=America/New_York:20270105T100000
+DTEND;TZID=America/New_York:20270105T103000
+DTSTAMP:20261220T120000Z
+ORGANIZER;CN=Nadia Brooks:mailto:nadia.brooks@example.com
+UID:3kq0abc1def2ghi3@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN=Kenji Mo
+ ri;X-NUM-GUESTS=0:mailto:kenji.mori@example.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;CN=luc
+ ia.ferreira@example.com;X-NUM-GUESTS=0:mailto:lucia.ferreira@example.com
+ATTENDEE;CUTYPE=RESOURCE;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN=Room 4B (
+ 6);X-NUM-GUESTS=0:mailto:c_1888abc@resource.calendar.google.com
+DESCRIPTION:Agenda:\n1. Billing migration status\n2. Finance sign off\, rol
+ lback plan\n\n-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:
+ ~:~::~:~::-\nJoin with Google Meet: https://meet.google.com/abc-defg-hij\n
+LOCATION:
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:Release review
+TRANSP:OPAQUE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/New_York:20261207T093000
+DTEND;TZID=America/New_York:20261207T094500
+RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR
+EXDATE;TZID=America/New_York:20261221T093000
+DTSTAMP:20261220T120000Z
+ORGANIZER;CN=Nadia Brooks:mailto:nadia.brooks@example.com
+UID:standup-weekly@google.com
+ATTENDEE;CN=Omar Haddad:mailto:omar.haddad@example.com
+SUMMARY:Team standup
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/New_York:20261221T093000
+DTEND;TZID=America/New_York:20261221T100000
+RECURRENCE-ID;TZID=America/New_York:20261221T093000
+UID:standup-weekly@google.com
+SUMMARY:Team standup (moved)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+UID:offsite-2026@google.com
+SUMMARY:Planning offsite
+DESCRIPTION:<b>Bring</b> your Q1 goals.<br>Lunch provided.
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20261215T170000Z
+DTEND:20261215T173000Z
+UID:cancelled-1@google.com
+STATUS:CANCELLED
+SUMMARY:Cancelled sync
+END:VEVENT
+END:VCALENDAR

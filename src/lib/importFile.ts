@@ -3,11 +3,11 @@
 // extension is checked.
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
-export const IMPORT_EXTS = ['.txt', '.md', '.vtt', '.srt'] as const;
+export const IMPORT_EXTS = ['.txt', '.md', '.vtt', '.srt', '.ics'] as const;
 export const MAX_IMPORT_FILES = 5;
 /** Shown wherever transcripts are imported (Zoom cloud .vtt/.txt, Meet .txt, Teams .vtt or copied .docx text). */
 export const IMPORT_LABEL = 'Import a Zoom, Meet or Teams transcript';
-export const IMPORT_ACCEPT = '.txt,.md,.vtt,.srt,text/plain,text/vtt';
+export const IMPORT_ACCEPT = '.txt,.md,.vtt,.srt,.ics,text/plain,text/vtt,text/calendar';
 
 export type ImportProblem = 'type' | 'docx' | 'size' | 'empty' | 'read' | 'too-many';
 
@@ -31,6 +31,11 @@ export function prepareBody(text: string): { ok: true; body: string } | { ok: fa
   return { ok: true, body };
 }
 
+/** Calendar exports (.ics) become meeting note shells instead of one transcript note. */
+export function isCalendarFile(name: string): boolean {
+  return extOf(name) === '.ics';
+}
+
 export function titleFromFile(name: string): string {
   const dot = name.lastIndexOf('.');
   const base = dot < 0 ? name : name.slice(0, dot);
@@ -48,7 +53,7 @@ export function formatBytes(n: number): string {
 export function importMessage(problem: ImportProblem, name: string, size?: number): string {
   switch (problem) {
     case 'type':
-      return `Can't import “${name}”. Use a .txt, .md, .vtt or .srt file.`;
+      return `Can't import “${name}”. Use a .txt, .md, .vtt, .srt or calendar .ics file.`;
     case 'docx':
       return `“${name}” is a Word file. Open it, copy all the text and paste it into a new note, or save it as .txt.`;
     case 'size':

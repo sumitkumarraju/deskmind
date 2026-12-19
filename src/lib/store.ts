@@ -330,6 +330,25 @@ export function createNote(title: string, body: string): Note {
   return note;
 }
 
+/** Adds several notes in one write (calendar import). createdAt carries the meeting date. */
+export function createNotes(items: readonly { title: string; body: string; createdAt: string; tags: string[] }[]): Note[] {
+  if (items.length === 0) return [];
+  const now = new Date().toISOString();
+  const created: Note[] = items.map((i) => ({
+    id: crypto.randomUUID(),
+    title: i.title,
+    body: i.body,
+    createdAt: i.createdAt,
+    updatedAt: now,
+    extraction: null,
+    tags: cleanTags(i.tags),
+  }));
+  set({ ...state, notes: [...created, ...state.notes] });
+  for (const n of created) writeNoteNow(n);
+  writeMetaNow();
+  return created;
+}
+
 export function updateNote(id: string, patch: Partial<Pick<Note, 'title' | 'body'>>): void {
   const current = state.notes.find((n) => n.id === id);
   if (!current) return;
