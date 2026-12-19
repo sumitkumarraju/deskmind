@@ -182,3 +182,15 @@ test('a failing member is logged without addresses and does not stop the run', a
   assert.equal(r.failed, 1);
   assert.ok(d.logs.every((l) => !l.includes('@') && !l.includes('u-priya')), d.logs.join('\n'));
 });
+
+test('LO-08: readAll logs when it stops at the row cap', async () => {
+  const warnings: string[] = [];
+  const full = async (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const rows = await readAll(full, 2000, (m) => warnings.push(m));
+  assert.equal(rows.length, 2000);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /2000 rows/);
+  const quiet: string[] = [];
+  await readAll(async () => [1, 2], 2000, (m) => quiet.push(m));
+  assert.deepEqual(quiet, []);
+});

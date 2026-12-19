@@ -129,14 +129,18 @@ export function buildDigests(tasks: DigestTask[], members: DigestMember[], today
   return out.sort((a, b) => a.userId.localeCompare(b.userId));
 }
 
-/** Reads every row through a ranged reader, PAGE_SIZE rows at a time, until a short page. */
-export async function readAll<T>(page: (from: number, to: number) => Promise<T[]>, max = 100_000): Promise<T[]> {
+/**
+ * Reads every row through a ranged reader, PAGE_SIZE rows at a time, until a short page. Stopping at
+ * `max` is logged (LO-08), so skipped members or tasks never go unnoticed.
+ */
+export async function readAll<T>(page: (from: number, to: number) => Promise<T[]>, max = 100_000, warn: (msg: string) => void = console.warn): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; from < max; from += PAGE_SIZE) {
     const chunk = await page(from, from + PAGE_SIZE - 1);
     rows.push(...chunk);
-    if (chunk.length < PAGE_SIZE) break;
+    if (chunk.length < PAGE_SIZE) return rows;
   }
+  warn(`digest: stopped reading at ${max} rows; later rows are skipped`);
   return rows;
 }
 
