@@ -53,6 +53,7 @@ test('sampleState seeds a blocker chain, an overdue blocker and a slipped commit
   assert.equal(s.notes.length, 2);
   assert.equal(s.notes[0].createdAt.slice(0, 10), EARLIER_DATE);
   assert.equal(s.notes[1].body, SAMPLE_NOTE);
+  assert.deepEqual(s.notes.map((x) => x.tags), [['launch'], ['product', 'launch']]);
   const byTitle = (t: string) => s.tasks.filter((x) => x.title === t);
   const [csv] = byTitle('Fix the CSV import crash');
   const [demo] = byTitle('Record the product demo');

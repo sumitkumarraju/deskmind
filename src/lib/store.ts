@@ -3,6 +3,7 @@ import type { Priority } from '../engine/types.ts';
 import { todayIso } from '../engine/dates.ts';
 import { createDebouncer } from './autosave.ts';
 import { wouldCycle } from './dependencies.ts';
+import { cleanTags } from './tags.ts';
 import {
   loadState,
   removeNoteKey,
@@ -242,7 +243,7 @@ export function restoreDeleted(): boolean {
 
 export function createNote(title: string, body: string): Note {
   const now = new Date().toISOString();
-  const note: Note = { id: crypto.randomUUID(), title, body, createdAt: now, updatedAt: now, extraction: null };
+  const note: Note = { id: crypto.randomUUID(), title, body, createdAt: now, updatedAt: now, extraction: null, tags: [] };
   set({ ...state, notes: [note, ...state.notes] });
   writeNoteNow(note);
   writeMetaNow();
@@ -260,6 +261,17 @@ export function updateNote(id: string, patch: Partial<Pick<Note, 'title' | 'body
   if (body !== current.body) saver.schedule(NOTE_KEY + id);
   saver.schedule('meta'); // title and updatedAt live in meta
   setSave('saving', issue);
+}
+
+/** Replaces a note's folder tags (cleaned) without touching updatedAt; tags live in meta. */
+export function setNoteTags(id: string, tags: string[]): void {
+  const current = state.notes.find((n) => n.id === id);
+  if (!current) return;
+  const clean = cleanTags(tags);
+  if (clean.length === current.tags.length && clean.every((t, i) => t === current.tags[i])) return;
+  const next: Note = { ...current, tags: clean };
+  set({ ...state, notes: state.notes.map((n) => (n.id === id ? next : n)) });
+  writeMetaNow();
 }
 
 /** Stores the latest extraction on the note without touching updatedAt. */

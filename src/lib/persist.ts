@@ -1,14 +1,16 @@
 import type { Priority } from '../engine/types.ts';
+import { cleanTags } from './tags.ts';
 
-// Pure persistence layer: schema v3, migrations, validation and quota-safe writes.
+// Pure persistence layer: schema v4, migrations, validation and quota-safe writes.
 // Storage is always injected (KV), so nothing here touches browser globals at import time.
-// v3 only adds Task.blockedBy (task ids); a v2 store loads with blockedBy: [] and is rewritten as v3.
+// v3 added Task.blockedBy (task ids); v4 adds Note.tags (folders). v2 and v3 stores load through the
+// same reader with the missing fields defaulted ([]) and are rewritten as v4 in place.
 //
-// deskmind:v           -> "3"
-// deskmind:meta        -> { teamName, members, notes: [{id,title,createdAt,updatedAt}], tasks }
+// deskmind:v           -> "4"
+// deskmind:meta        -> { teamName, members, notes: [{id,title,createdAt,updatedAt,tags}], tasks }
 // deskmind:note:<id>   -> { id, body, extraction }
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const KEYS = {
   version: 'deskmind:v',
   meta: 'deskmind:meta',
@@ -19,7 +21,16 @@ export const KEYS = {
 export type Status = 'todo' | 'doing' | 'done';
 export type DecisionRef = { text: string; start: number; end: number; confidence: number };
 export type Extraction = { bodyHash: number; at: string; ms: number; actionCount: number; decisions: DecisionRef[] };
-export type Note = { id: string; title: string; body: string; createdAt: string; updatedAt: string; extraction: Extraction | null };
+export type Note = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  extraction: Extraction | null;
+  /** Folder tags: normalized lowercase, deduped, at most 5 (see tags.ts). */
+  tags: string[];
+};
 export type Task = {
   id: string;
   title: string;
@@ -129,7 +140,15 @@ function sanitizeNote(raw: unknown, now: string): Note | null {
   const body = typeof rawBody === 'string' ? (rawBody.length > MAX_BODY ? rawBody.slice(0, MAX_BODY) : rawBody) : '';
   const createdAt = iso(get(raw, 'createdAt'), now);
   const updatedAt = iso(get(raw, 'updatedAt'), createdAt);
-  return { id: nid, title: title(get(raw, 'title'), 'Untitled note'), body, createdAt, updatedAt, extraction: sanitizeExtraction(get(raw, 'extraction')) };
+  return {
+    id: nid,
+    title: title(get(raw, 'title'), 'Untitled note'),
+    body,
+    createdAt,
+    updatedAt,
+    extraction: sanitizeExtraction(get(raw, 'extraction')),
+    tags: cleanTags(get(raw, 'tags')),
+  };
 }
 
 function blockers(raw: unknown, self: string): string[] {
@@ -215,7 +234,7 @@ export function sanitizeState(raw: unknown): State | null {
   return { teamName: str(get(raw, 'teamName'), MAX_TEAM) ?? 'My team', members, notes, tasks };
 }
 
-/** v1 (`deskmind:workspace:v1`) → current State (blockedBy []). updatedAt = createdAt, extraction null, task notes '' and createdAt now. */
+/** v1 (`deskmind:workspace:v1`) → current State (blockedBy [], tags []). updatedAt = createdAt, extraction null, task notes '' and createdAt now. */
 export function migrateV1(raw: unknown): State | null {
   if (!isRec(raw)) return null;
   const notes = get(raw, 'notes');
@@ -235,8 +254,9 @@ function pick(o: Rec, keys: string[]): Rec {
   return out;
 }
 
-// v1 blob steps, in order. v2 -> v3 needs no transform of its own: the v2 key layout is unchanged
-// and sanitizeTask fills blockedBy: [], so loadState reads v2 with loadStore and rewrites it as v3.
+// v1 blob steps, in order. v2/v3 -> v4 need no transform of their own: the key layout is unchanged,
+// sanitizeTask fills blockedBy: [] and sanitizeNote fills tags: [], so loadState reads them with
+// loadStore and rewrites them as v4.
 const MIGRATIONS: ((raw: unknown) => State | null)[] = [migrateV1];
 
 export function isQuotaError(e: unknown): boolean {
@@ -280,7 +300,7 @@ export function writeMeta(kv: KV, state: State): WriteResult {
   const meta = {
     teamName: state.teamName,
     members: state.members,
-    notes: state.notes.map((n) => ({ id: n.id, title: n.title, createdAt: n.createdAt, updatedAt: n.updatedAt })),
+    notes: state.notes.map((n) => ({ id: n.id, title: n.title, createdAt: n.createdAt, updatedAt: n.updatedAt, tags: n.tags })),
     tasks: state.tasks,
   };
   return safeSet(kv, KEYS.meta, JSON.stringify(meta));
@@ -322,6 +342,7 @@ function loadStore(kv: KV): State | null {
         title: get(m, 'title'),
         createdAt: get(m, 'createdAt'),
         updatedAt: get(m, 'updatedAt'),
+        tags: get(m, 'tags'),
         body: rec ? get(rec, 'body') : '',
         extraction: rec ? get(rec, 'extraction') : null,
       });
@@ -341,9 +362,9 @@ export function loadState(kv: KV): { state: State | null; issue: 'migration-fail
     const state = loadStore(kv);
     return state ? { state, issue: null } : { state: null, issue: 'migration-failed' };
   }
-  if (version === '2') {
-    // Same key layout; only blockedBy is new. Nothing is removed: writeAll overwrites meta and
-    // note keys in place and bumps the version marker last, so a failed write leaves v2 readable.
+  if (version === '2' || version === '3') {
+    // Same key layout; only blockedBy (v3) and note tags (v4) are new. Nothing is removed: writeAll overwrites meta and
+    // note keys in place and bumps the version marker last, so a failed write leaves the old store readable.
     const state = loadStore(kv);
     if (!state) return { state: null, issue: 'migration-failed' };
     writeAll(kv, state);

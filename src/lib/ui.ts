@@ -3,9 +3,16 @@ import { useSyncExternalStore } from 'react';
 // Cross-view UI command bus: shell, notes view, palette and record dialog talk through here
 // without importing each other. No window access at import time, so node tests can import it.
 
-export type UiState = { paletteOpen: boolean; recordOpen: boolean; importPending: boolean; autoExtract: string | null };
+export type UiState = {
+  paletteOpen: boolean;
+  recordOpen: boolean;
+  importPending: boolean;
+  autoExtract: string | null;
+  /** Sidebar folder filter (a note tag), null shows all notes. */
+  folder: string | null;
+};
 
-let ui: UiState = { paletteOpen: false, recordOpen: false, importPending: false, autoExtract: null };
+let ui: UiState = { paletteOpen: false, recordOpen: false, importPending: false, autoExtract: null, folder: null };
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<UiState>) {
@@ -14,7 +21,8 @@ function update(patch: Partial<UiState>) {
     next.paletteOpen === ui.paletteOpen &&
     next.recordOpen === ui.recordOpen &&
     next.importPending === ui.importPending &&
-    next.autoExtract === ui.autoExtract
+    next.autoExtract === ui.autoExtract &&
+    next.folder === ui.folder
   ) {
     return;
   }
@@ -76,4 +84,8 @@ export function consumeAutoExtract(noteId: string): boolean {
   if (ui.autoExtract !== noteId) return false;
   update({ autoExtract: null });
   return true;
+}
+
+export function setFolder(tag: string | null): void {
+  update({ folder: tag });
 }

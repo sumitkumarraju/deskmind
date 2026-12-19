@@ -21,7 +21,7 @@ const HeroDemo = lazy(() => import('./HeroDemo.tsx').then((m) => ({ default: m.H
  * Mounts children once the placeholder is within about one viewport. The placeholder carries the
  * section id, so nav anchors (#features, #try) work before the chunk has loaded.
  */
-function Deferred({ id, minHeight, children }: { id?: string; minHeight: string; children: ReactNode }) {
+function Deferred({ id, minHeight, className, children }: { id?: string; minHeight?: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -35,9 +35,10 @@ function Deferred({ id, minHeight, children }: { id?: string; minHeight: string;
     io.observe(el);
     return () => io.disconnect();
   }, [show]);
-  const placeholder = <div ref={ref} id={id} style={{ minHeight }} />;
+  const style = minHeight ? { minHeight } : undefined;
+  const placeholder = <div ref={ref} id={id} className={className} style={style} />;
   if (!show) return placeholder;
-  return <Suspense fallback={<div id={id} style={{ minHeight }} />}>{children}</Suspense>;
+  return <Suspense fallback={<div id={id} className={className} style={style} />}>{children}</Suspense>;
 }
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -135,7 +136,8 @@ export function Landing() {
       <main>
         <Intro />
         <Statement />
-        <Deferred id="how" minHeight="250svh">
+        {/* Matches the MacBook Scroll sticky track (h-[260vh] md:h-[300vh]) so nothing shifts on mount. */}
+        <Deferred id="how" className="min-h-[260vh] md:min-h-[300vh]">
           <MacbookScroll />
         </Deferred>
         <Deferred minHeight="900px">

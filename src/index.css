@@ -21,6 +21,12 @@
   --scrim: oklch(0.2 0.01 260 / 0.32);
   --focus: var(--accent-text);
   --shadow-pop: 0 2px 4px oklch(0.3 0.02 260 / 0.06), 0 16px 40px -12px oklch(0.3 0.02 260 / 0.22);
+  /* Folder (note tag) dots: low chroma, hues spread so they read apart on bg and surface. */
+  --tag-1: oklch(0.6 0.13 25);
+  --tag-2: oklch(0.66 0.12 85);
+  --tag-3: oklch(0.6 0.11 150);
+  --tag-4: oklch(0.6 0.11 230);
+  --tag-5: oklch(0.58 0.12 300);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -43,6 +49,11 @@
     --scrim: oklch(0 0 0 / 0.56);
     --focus: var(--accent-text);
     --shadow-pop: 0 2px 4px oklch(0 0 0 / 0.4), 0 16px 40px -12px oklch(0 0 0 / 0.7);
+    --tag-1: oklch(0.72 0.12 25);
+    --tag-2: oklch(0.78 0.11 85);
+    --tag-3: oklch(0.74 0.1 150);
+    --tag-4: oklch(0.73 0.1 230);
+    --tag-5: oklch(0.72 0.11 300);
   }
 }
 
@@ -62,6 +73,11 @@
   --color-danger-fill: var(--danger-fill);
   --color-danger-soft: var(--danger-soft);
   --color-scrim: var(--scrim);
+  --color-tag-1: var(--tag-1);
+  --color-tag-2: var(--tag-2);
+  --color-tag-3: var(--tag-3);
+  --color-tag-4: var(--tag-4);
+  --color-tag-5: var(--tag-5);
   --shadow-card: var(--shadow);
   --shadow-popover: var(--shadow-pop);
   /* Aceternity `shadow-input` token, used by the Signup Form and Input components on /login. */

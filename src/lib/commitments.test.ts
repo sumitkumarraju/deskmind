@@ -6,7 +6,7 @@ import type { Note, Task } from './persist.ts';
 const TODAY = '2026-12-18';
 
 function note(id: string, date: string): Note {
-  return { id, title: id, body: '', createdAt: date + 'T10:00:00.000Z', updatedAt: date + 'T10:00:00.000Z', extraction: null };
+  return { id, title: id, body: '', createdAt: date + 'T10:00:00.000Z', updatedAt: date + 'T10:00:00.000Z', extraction: null, tags: [] };
 }
 function task(id: string, title: string, assignee: string | null, noteId: string | null, due: string | null, status: Task['status'] = 'todo', createdAt = '2026-12-01T09:00:00.000Z'): Task {
   return { id, title, status, assignee, due, priority: 'medium', sourceNoteId: noteId, position: 0, notes: '', createdAt, blockedBy: [] };

@@ -147,6 +147,7 @@ function fixture(): { tasks: Task[]; notes: Note[] } {
     createdAt: `${d}T10:00:00.000Z`,
     updatedAt: `${d}T10:00:00.000Z`,
     extraction: null,
+    tags: [],
   }));
   const task = (id: string, n: number, title: string, assignee: string, due: string | null, status: Task['status'] = 'todo'): Task => ({
     id,

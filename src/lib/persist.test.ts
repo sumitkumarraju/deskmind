@@ -51,8 +51,8 @@ function validState() {
   };
 }
 
-test('SCHEMA_VERSION is 3 and keys are namespaced', () => {
-  assert.equal(SCHEMA_VERSION, 3);
+test('SCHEMA_VERSION is 4 and keys are namespaced', () => {
+  assert.equal(SCHEMA_VERSION, 4);
   assert.equal(KEYS.v1, 'deskmind:workspace:v1');
   assert.equal(KEYS.notePrefix, 'deskmind:note:');
 });
@@ -147,7 +147,7 @@ test('writeAll writes version, meta without bodies and one key per note', () => 
   const s = migrateV1(fixture);
   assert.ok(s);
   assert.equal(writeAll(kv, s), 'ok');
-  assert.equal(kv.getItem(KEYS.version), '3');
+  assert.equal(kv.getItem(KEYS.version), '4');
   const meta = kv.getItem(KEYS.meta);
   assert.ok(meta);
   for (const n of s.notes) {
@@ -159,13 +159,13 @@ test('writeAll writes version, meta without bodies and one key per note', () => 
   assert.equal([...kv.map.keys()].filter((k) => k.startsWith(KEYS.notePrefix)).length, 2);
 });
 
-test('loadState migrates v1, writes v3 keys and removes v1', () => {
+test('loadState migrates v1, writes v4 keys and removes v1', () => {
   const kv = fakeKV({ [KEYS.v1]: JSON.stringify(fixture) });
   const r = loadState(kv);
   assert.equal(r.issue, null);
   assert.ok(r.state);
   assert.equal(r.state.notes.length, 2);
-  assert.equal(kv.getItem(KEYS.version), '3');
+  assert.equal(kv.getItem(KEYS.version), '4');
   assert.ok(kv.getItem(KEYS.meta));
   assert.ok(kv.getItem(KEYS.notePrefix + 'n1'));
   assert.equal(kv.getItem(KEYS.v1), null);
@@ -213,7 +213,7 @@ test('loadState gives an empty body when a note key is missing', () => {
 
 test('writeNote returns quota for QuotaExceededError and blocked for other throws', () => {
   const kv = fakeKV();
-  const note: Note = { id: 'a', title: 'A', body: 'b', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', extraction: null };
+  const note: Note = { id: 'a', title: 'A', body: 'b', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', extraction: null, tags: [] };
   assert.equal(writeNote(kv, note), 'ok');
   kv.throwOnSet = () => new DOMException('full', 'QuotaExceededError');
   assert.equal(writeNote(kv, note), 'quota');
@@ -244,7 +244,7 @@ function v2Store(): Record<string, string> {
   };
 }
 
-test('loadState upgrades a v2 store: blockedBy [] on every task, rewritten as v3, data kept', () => {
+test('loadState upgrades a v2 store: blockedBy [] on every task, rewritten as v4, data kept', () => {
   const kv = fakeKV(v2Store());
   const r = loadState(kv);
   assert.equal(r.issue, null);
@@ -252,13 +252,14 @@ test('loadState upgrades a v2 store: blockedBy [] on every task, rewritten as v3
   assert.deepEqual(r.state.tasks.map((t) => [t.id, t.blockedBy]), [['t', []], ['t2', []]]);
   assert.equal(r.state.notes[0].body, 'hello');
   assert.equal(r.state.tasks[0].notes, 'x');
-  assert.equal(kv.getItem(KEYS.version), '3');
+  assert.deepEqual(r.state.notes[0].tags, []);
+  assert.equal(kv.getItem(KEYS.version), '4');
   const meta = JSON.parse(kv.getItem(KEYS.meta) as string) as { tasks: { blockedBy: string[] }[] };
   assert.deepEqual(meta.tasks.map((t) => t.blockedBy), [[], []]);
-  assert.deepEqual(loadState(kv).state, r.state, 'v3 reload is identical');
+  assert.deepEqual(loadState(kv).state, r.state, 'v4 reload is identical');
 });
 
-test('loadState keeps v2 readable when the v3 rewrite fails', () => {
+test('loadState keeps v2 readable when the v4 rewrite fails', () => {
   const entries = v2Store();
   const kv = fakeKV(entries);
   kv.throwOnSet = () => new DOMException('full', 'QuotaExceededError');
@@ -266,6 +267,69 @@ test('loadState keeps v2 readable when the v3 rewrite fails', () => {
   assert.ok(r.state, 'upgraded state still returned in memory');
   assert.equal(kv.getItem(KEYS.version), '2');
   assert.equal(kv.getItem(KEYS.meta), entries[KEYS.meta]);
+});
+
+function v3Store(): Record<string, string> {
+  const raw = validState();
+  return {
+    [KEYS.version]: '3',
+    [KEYS.meta]: JSON.stringify({
+      teamName: raw.teamName,
+      members: raw.members,
+      notes: [
+        ...raw.notes.map((n) => ({ id: n.id, title: n.title, createdAt: n.createdAt, updatedAt: n.updatedAt })),
+        { id: 'b', title: 'B', createdAt: '2026-12-03T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z' },
+      ],
+      tasks: [{ ...raw.tasks[0], blockedBy: [] }, { ...raw.tasks[0], id: 't2', title: 'Second', blockedBy: ['t'] }],
+    }),
+    [KEYS.notePrefix + 'a']: JSON.stringify({ id: 'a', body: 'hello', extraction: null }),
+    [KEYS.notePrefix + 'b']: JSON.stringify({ id: 'b', body: 'second body', extraction: null }),
+  };
+}
+
+test('loadState upgrades a v3 store: tags [] on every note, rewritten as v4, notes and tasks unchanged', () => {
+  const entries = v3Store();
+  const kv = fakeKV(entries);
+  const r = loadState(kv);
+  assert.equal(r.issue, null);
+  assert.ok(r.state);
+  assert.deepEqual(r.state.notes.map((n) => [n.id, n.body, n.tags]), [['a', 'hello', []], ['b', 'second body', []]]);
+  assert.deepEqual(r.state.tasks.map((t) => [t.id, t.title, t.blockedBy, t.notes]), [['t', 'Do it', [], 'x'], ['t2', 'Second', ['t'], 'x']]);
+  assert.equal(r.state.teamName, 'Team');
+  assert.equal(kv.getItem(KEYS.version), '4');
+  const meta = JSON.parse(kv.getItem(KEYS.meta) as string) as { notes: { tags: string[] }[] };
+  assert.deepEqual(meta.notes.map((n) => n.tags), [[], []]);
+  assert.equal(kv.getItem(KEYS.notePrefix + 'b'), JSON.stringify({ id: 'b', body: 'second body', extraction: null }));
+  assert.deepEqual(loadState(kv).state, r.state, 'v4 reload is identical');
+});
+
+test('loadState keeps v3 readable when the v4 rewrite fails', () => {
+  const entries = v3Store();
+  const kv = fakeKV(entries);
+  kv.throwOnSet = () => new DOMException('full', 'QuotaExceededError');
+  const r = loadState(kv);
+  assert.ok(r.state);
+  assert.equal(kv.getItem(KEYS.version), '3');
+  assert.equal(kv.getItem(KEYS.meta), entries[KEYS.meta]);
+});
+
+test('v4 round-trips note tags through writeAll and writeMeta', () => {
+  const kv = fakeKV();
+  const s = sanitizeState(validState());
+  assert.ok(s);
+  s.notes[0].tags = ['launch', 'product'];
+  writeAll(kv, s);
+  const meta = JSON.parse(kv.getItem(KEYS.meta) as string) as { notes: { tags: string[] }[] };
+  assert.deepEqual(meta.notes[0].tags, ['launch', 'product']);
+  assert.deepEqual(loadState(kv).state?.notes[0].tags, ['launch', 'product']);
+});
+
+test('sanitizeState cleans junk tags: non-strings, dupes, too long, cap 5', () => {
+  const raw = validState() as unknown as { notes: Record<string, unknown>[] };
+  raw.notes[0].tags = [1, null, ' Launch ', 'launch', 'x'.repeat(25), '', 'a', 'b', 'c', 'd', 'e', 'f'];
+  assert.deepEqual(sanitizeState(raw)?.notes[0].tags, ['launch', 'a', 'b', 'c', 'd']);
+  raw.notes[0].tags = 'launch';
+  assert.deepEqual(sanitizeState(raw)?.notes[0].tags, []);
 });
 
 test('loadState never overwrites an unknown newer version', () => {

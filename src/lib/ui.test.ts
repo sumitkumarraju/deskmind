@@ -10,6 +10,7 @@ import {
   openRecord,
   requestAutoExtract,
   requestImport,
+  setFolder,
   subscribeUi,
   togglePalette,
 } from './ui.ts';
@@ -49,4 +50,18 @@ test('palette and record flags notify and replace the snapshot', () => {
   assert.equal(getUi().recordOpen, false);
   off();
   assert.equal(calls, 6);
+});
+
+test('folder filter is set, deduped and cleared', () => {
+  assert.equal(getUi().folder, null);
+  let calls = 0;
+  const off = subscribeUi(() => calls++);
+  setFolder('launch');
+  setFolder('launch');
+  assert.equal(getUi().folder, 'launch');
+  assert.equal(calls, 1);
+  setFolder(null);
+  assert.equal(getUi().folder, null);
+  assert.equal(calls, 2);
+  off();
 });
