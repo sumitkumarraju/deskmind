@@ -19,6 +19,7 @@ import {
   type WriteResult,
 } from './persist.ts';
 import { SAMPLE_NOTE, sampleState } from './sample.ts';
+import { DELETED_KEY, MAX_DELETED, parseDeletedIds } from './deleted.ts';
 
 // Browser-local workspace store; synced outcomes map to migrations/ (Amplify Gen 3 backend).
 // Persistence lives in persist.ts (schema v3, per-note keys); this module is the React facade.
@@ -186,6 +187,60 @@ export function dismissStorageIssue(): void {
   setSave(save.status, null);
 }
 
+/**
+ * True when the workspace in memory is the one stored in this browser (CR-01). False while a failed
+ * load is shown as the in-memory sample, or storage is blocked: team sync must not push from it.
+ */
+export function workspaceTrusted(): boolean {
+  return kv !== null && persistEnabled && issue !== 'migration-failed';
+}
+
+// ---------- deleted task ids (team sync tombstones) ----------
+
+// Task ids the user deleted here and the team has not been told about yet. Team sync pushes a
+// tombstone only for these; a task that is missing for any other reason is pulled again (CR-01).
+// Its own key, so the v4 store format is unchanged and older builds ignore it.
+let deletedMem: string[] = kv && persistEnabled ? parseDeletedIds(safeRead(DELETED_KEY)) : [];
+
+function safeRead(key: string): string | null {
+  try {
+    return kv ? kv.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDeleted(next: string[]) {
+  deletedMem = next;
+  if (!kv || !persistEnabled) return;
+  try {
+    if (next.length) kv.setItem(DELETED_KEY, JSON.stringify(next));
+    else kv.removeItem(DELETED_KEY);
+  } catch {
+    // Storage full or blocked: the in-memory list still drives this tab's next push.
+  }
+}
+
+/** Ids deleted here and not yet pushed as tombstones (read fresh, so another tab's deletes count). */
+export function deletedTaskIds(): Set<string> {
+  if (kv && persistEnabled) deletedMem = parseDeletedIds(safeRead(DELETED_KEY));
+  return new Set(deletedMem);
+}
+
+/** Drops ids whose tombstone reached the team (or that never needed one). */
+export function forgetDeletedTasks(ids: Iterable<string>): void {
+  const drop = new Set(ids);
+  if (drop.size === 0) return;
+  const current = [...deletedTaskIds()];
+  const next = current.filter((id) => !drop.has(id));
+  if (next.length !== current.length) writeDeleted(next);
+}
+
+function rememberDeletedTask(id: string) {
+  const current = [...deletedTaskIds()].filter((x) => x !== id);
+  writeDeleted([...current, id].slice(-MAX_DELETED));
+}
+
 if (isBrowser) {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushSaves();
@@ -239,6 +294,7 @@ export function restoreDeleted(): boolean {
     const tasks = [...state.tasks];
     tasks.splice(Math.min(d.index, tasks.length), 0, d.task);
     set({ ...state, tasks });
+    forgetDeletedTasks([d.task.id]);
   }
   writeMetaNow();
   return true;
@@ -396,6 +452,7 @@ export function deleteTask(id: string): Task | null {
   const task = state.tasks[index];
   set({ ...state, tasks: state.tasks.filter((t) => t.id !== id) });
   writeMetaNow();
+  rememberDeletedTask(id);
   rememberDeleted({ kind: 'task', task, index });
   return task;
 }
@@ -453,6 +510,7 @@ export function resetWorkspace(): void {
       // Storage blocked: the write below reports it.
     }
   }
+  deletedMem = [];
   set(fresh);
   persist((s) => writeAll(s, fresh));
 }

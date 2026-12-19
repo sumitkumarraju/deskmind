@@ -67,7 +67,7 @@ test('toRemoteTask carries exactly the D-1 whitelist', () => {
 test('no push payload contains a body, task notes, an extraction or a transcript', () => {
   const tasks = [task('a'), task('b', { status: 'doing' })];
   const snapshot: Record<string, TaskFields> = { gone: fieldsOf(task('gone')) };
-  const plan = diffForPush(tasks, snapshot, TEAM, () => 'Planning sync');
+  const plan = diffForPush(tasks, snapshot, TEAM, () => 'Planning sync', { deleted: new Set(['gone']) });
   const decisions = diffDecisions(decisionsFromNotes([note()]), { 'old:1': 'x\u00002026-01-01\u0000t' }, TEAM);
   const json = JSON.stringify([plan.upserts, plan.tombstones, decisions.rows]);
   for (const bad of ['body', '"notes"', 'extraction', 'transcript', 'SECRET BODY', 'private free text']) assert.ok(!json.includes(bad), bad);
@@ -117,7 +117,7 @@ test('mergeTask with no base: remote-only takes remote, local-only keeps local',
   assert.equal(mergeTask(null, fieldsOf(task('a', { title: 'L' })), remote).title, 'L');
 });
 
-test('diffForPush: new and changed tasks plus tombstones for snapshot ids missing locally', () => {
+test('diffForPush: new and changed tasks plus tombstones for snapshot ids deleted here', () => {
   const same = task('same');
   const changed = task('changed', { status: 'done' });
   const plan = diffForPush(
@@ -125,10 +125,22 @@ test('diffForPush: new and changed tasks plus tombstones for snapshot ids missin
     { same: fieldsOf(same), changed: fieldsOf(task('changed')), gone: fieldsOf(task('gone')) },
     TEAM,
     () => null,
-    '2026-12-19T12:00:00.000Z',
+    { deleted: new Set(['gone']), now: '2026-12-19T12:00:00.000Z' },
   );
   assert.deepEqual(plan.upserts.map((r) => r.id).sort(), ['changed', 'new']);
   assert.deepEqual(plan.tombstones.map((r) => [r.id, r.deleted_at]), [['gone', '2026-12-19T12:00:00.000Z']]);
+  assert.deepEqual(plan.lost, []);
+});
+
+test('CR-01 diffForPush: snapshot ids missing without a delete are lost, never tombstoned', () => {
+  // A store that failed to load shows the 8-task sample; the snapshot holds the team's 10 tasks.
+  const snapshot = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`t${i}`, fieldsOf(task(`t${i}`))]));
+  const plan = diffForPush([task('sample-1'), task('sample-2')], snapshot, TEAM, () => null, { deleted: new Set(['t3']) });
+  assert.deepEqual(plan.tombstones.map((r) => r.id), ['t3']);
+  assert.equal(plan.lost.length, 9);
+  assert.ok(!plan.lost.includes('t3'));
+  // No deleted set at all: nothing is tombstoned.
+  assert.deepEqual(diffForPush([], snapshot, TEAM, () => null).tombstones, []);
 });
 
 test('applyPull: remote changes land, local edits survive, tombstones remove', () => {
@@ -164,6 +176,17 @@ test('applyPull: a tombstone for a task changed locally since the base keeps it 
   const plan = diffForPush([{ ...a, title: 'Edited here' }], r.snapshot, TEAM, () => null);
   assert.equal(plan.upserts[0].id, 'a');
   assert.equal(plan.upserts[0].deleted_at, null);
+});
+
+test('CR-01 applyPull: a row re-read by the cursor overlap does not bring back a task deleted here', () => {
+  const a = task('a');
+  const row = { ...toRemoteTask(a, TEAM, null), updated_at: '2026-12-19T10:00:00Z' };
+  const r = applyPull([], { snapshot: { a: fieldsOf(a) }, titles: {} }, [row]);
+  assert.deepEqual(r.upserts, []);
+  assert.ok('a' in r.snapshot, 'base kept, so the push sends the tombstone');
+  // A teammate changed it meanwhile: their edit wins over the local delete, as edits win over tombstones.
+  const edited = applyPull([], { snapshot: { a: fieldsOf(a) }, titles: {} }, [{ ...row, title: 'Renamed' }]);
+  assert.equal(edited.upserts[0]?.title, 'Renamed');
 });
 
 test('decisionsFromNotes: key, text, date and title; never the body', () => {

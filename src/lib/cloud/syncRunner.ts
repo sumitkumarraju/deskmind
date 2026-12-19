@@ -4,7 +4,7 @@
 // realtime in Gen 3, so this polls. The local store stays the source of truth offline.
 // Only merge.ts payloads leave the device (D-1 whitelist): never a note body or task notes.
 import { useSyncExternalStore } from 'react';
-import { applyRemote, getState, subscribeWorkspace } from '../store.ts';
+import { applyRemote, deletedTaskIds, forgetDeletedTasks, getState, subscribeWorkspace, workspaceTrusted } from '../store.ts';
 import type { Task } from '../persist.ts';
 import { getBackend, type BackendClient, type SessionStoreChoice } from './backend.ts';
 import {
@@ -60,6 +60,19 @@ let again = false;
 let localOnly = false;
 let unsubscribeStore: (() => void) | null = null;
 let applying = false;
+// How the runner gets its client; tests swap in an in-memory one (setBackendForTests).
+let connect: (s: SessionStoreChoice) => Promise<BackendClient | null> = getBackend;
+
+let cycles = 0;
+/** Finished cycles so far (tests wait on it). */
+export function syncCycles(): number {
+  return cycles;
+}
+
+/** Test seam: replaces the Data API client (null restores the real one). */
+export function setBackendForTests(f: ((s: SessionStoreChoice) => Promise<BackendClient | null>) | null): void {
+  connect = f ?? getBackend;
+}
 
 // Local edits (not our own applyRemote) bring the next cycle forward.
 function onLocalChange() {
@@ -167,7 +180,13 @@ async function cycle(): Promise<void> {
       emit({ status: 'offline' });
       return;
     }
-    const client = await getBackend(store).catch(() => null);
+    // CR-01: never sync from a workspace that was not loaded from this browser's storage (a failed
+    // migration shows the sample in memory): its missing tasks are not deletions.
+    if (!workspaceTrusted()) {
+      emit({ status: 'paused' });
+      return;
+    }
+    const client = await connect(store).catch(() => null);
     if (!client) {
       emit({ status: offlineNow() ? 'offline' : 'off' });
       return;
@@ -226,7 +245,14 @@ async function cycle(): Promise<void> {
     save(s);
 
     // Push local changes since the snapshot (upserts need select+insert+update policies: 04-01).
-    const plan = diffForPush(getState().tasks, s.snapshot, teamId, sourceTitleFor(s));
+    // Only tasks deleted here become tombstones; anything else missing is pulled again (CR-01).
+    const deleted = deletedTaskIds();
+    const plan = diffForPush(getState().tasks, s.snapshot, teamId, sourceTitleFor(s), { deleted });
+    if (plan.lost.length) {
+      for (const id of plan.lost) delete s.snapshot[id];
+      s.cursor = null; // the next pull is a full one and brings them back
+      save(s);
+    }
     const local = new Map(getState().tasks.map((t) => [t.id, t]));
     const rows = [...plan.upserts, ...plan.tombstones];
     for (let i = 0; i < rows.length; i += PUSH_CHUNK) {
@@ -239,6 +265,9 @@ async function cycle(): Promise<void> {
       }
       save(s);
     }
+    // Tombstones are on the team now; ids that were never synced from here need none.
+    const present = new Set(getState().tasks.map((t) => t.id));
+    forgetDeletedTasks([...deleted].filter((id) => !(id in s.snapshot) || present.has(id)));
     const decisions = diffDecisions(decisionsFromNotes(getState().notes), s.decisionsPushed, teamId);
     for (let i = 0; i < decisions.rows.length; i += PUSH_CHUNK) {
       check('push decisions', await client.from('decisions').upsert(decisions.rows.slice(i, i + PUSH_CHUNK), { onConflict: 'team_id,local_key' }));
@@ -252,6 +281,7 @@ async function cycle(): Promise<void> {
     next = ERROR_BACKOFF_MS;
   } finally {
     running = false;
+    cycles++;
     if (userId === me) {
       if (again) {
         again = false;

@@ -145,16 +145,34 @@ export function mergeTask(base: TaskFields | null, local: TaskFields | null, rem
   return out;
 }
 
-export type PushPlan = { upserts: RemoteTaskRow[]; tombstones: RemoteTaskRow[] };
+export type PushPlan = {
+  upserts: RemoteTaskRow[];
+  tombstones: RemoteTaskRow[];
+  /** Snapshot ids missing locally that the user did not delete here: pull them again, never tombstone. */
+  lost: string[];
+};
 
-/** Tasks new or changed since the snapshot, plus tombstones for snapshot ids no longer present locally. */
+export type PushOptions = {
+  /** Task ids the user deleted on this device (store.deletedTaskIds). Only these become tombstones. */
+  deleted?: ReadonlySet<string>;
+  now?: string;
+};
+
+/**
+ * Tasks new or changed since the snapshot, plus tombstones for snapshot ids the user deleted here.
+ * A snapshot id that is missing locally for any other reason (a store that failed to load, a team
+ * switch mid-cycle, another tab's stale write, another account's workspace) is reported as `lost`
+ * and never deletes anything on the team (04 review CR-01, HI-01, HI-03, MD-07).
+ */
 export function diffForPush(
   localTasks: readonly Task[],
   snapshot: Record<string, TaskFields>,
   teamId: string,
   sourceTitle: (t: Task) => string | null,
-  now = new Date().toISOString(),
+  opts: PushOptions = {},
 ): PushPlan {
+  const now = opts.now ?? new Date().toISOString();
+  const deleted = opts.deleted ?? new Set<string>();
   const upserts: RemoteTaskRow[] = [];
   const ids = new Set<string>();
   for (const t of localTasks) {
@@ -163,11 +181,16 @@ export function diffForPush(
     if (!base || !sameFields(base, t)) upserts.push(toRemoteTask(t, teamId, sourceTitle(t)));
   }
   const tombstones: RemoteTaskRow[] = [];
+  const lost: string[] = [];
   for (const [id, f] of Object.entries(snapshot)) {
     if (ids.has(id)) continue;
+    if (!deleted.has(id)) {
+      lost.push(id);
+      continue;
+    }
     tombstones.push({ ...toRemoteTask({ id, ...f, sourceNoteId: null, notes: '', createdAt: now }, teamId, null), deleted_at: now });
   }
-  return { upserts, tombstones };
+  return { upserts, tombstones, lost };
 }
 
 export type PullResult = {
@@ -210,6 +233,9 @@ export function applyPull(localTasks: readonly Task[], prev: Pick<SyncState, 'sn
     const remoteTask = fromRemoteTask(r, local);
     if (!remoteTask) continue;
     const remoteFields = fieldsOf(remoteTask);
+    // Synced before, gone locally, unchanged on the team (the cursor overlap re-reads it): leave it
+    // out. diffForPush then tombstones it if the user deleted it here, or re-pulls it if not.
+    if (!local && base && sameFields(base, remoteFields)) continue;
     const merged = mergeTask(base, local ? fieldsOf(local) : null, remoteFields);
     const next: Task = { ...(local ?? remoteTask), ...merged, id };
     if (!local || !sameFields(local, next)) upserts.set(id, next);
