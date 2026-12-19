@@ -2,6 +2,7 @@
 // live three-step story on the lid screen. Step tabs sit outside the laptop in a sticky bar, so
 // judges can drive the story by click or keyboard as well as by scrolling.
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { motion, useMotionValue } from 'motion/react';
 import { MacbookScroll as Macbook } from '../components/ui/macbook-scroll.tsx';
 import { StoryScreens, type StoryStep } from './StoryScreens.tsx';
 
@@ -22,6 +23,9 @@ function stepFor(p: number, b: Bounds): StoryStep {
   return p < b[0] ? 0 : p < b[1] ? 1 : 2;
 }
 
+const FADE_START = 0.88;
+const FADE_END = 0.98;
+
 /** Where a tab click scrolls to: the middle of each step's band. */
 function stepAt(i: number, b: Bounds): number {
   return i === 0 ? b[0] / 2 : i === 1 ? (b[0] + b[1]) / 2 : (b[1] + 1) / 2;
@@ -32,8 +36,13 @@ export function MacbookScroll() {
   const [step, setStep] = useState<StoryStep>(0);
   const [bounds] = useState<Bounds>(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? BOUNDS_MOBILE : BOUNDS_DESKTOP));
 
+  // The sticky bar fades out over the end of the track, where the scaled screen rises into its
+  // band, so it never sits over the board or lingers under the nav into the next section.
+  const barOpacity = useMotionValue(1);
+
   // Called per scroll frame; React only re-renders when the step actually changes.
   function onProgress(p: number) {
+    barOpacity.set(Math.min(1, Math.max(0, (FADE_END - p) / (FADE_END - FADE_START))));
     const next = stepFor(p, bounds);
     setStep((s) => (s === next ? s : next));
   }
@@ -69,7 +78,10 @@ export function MacbookScroll() {
       <h2 id="how-title" className="mt-4 mb-6 px-4 text-center text-[28px] font-bold tracking-[-0.03em] text-ink md:text-5xl">
         Talk. Review. Ship.
       </h2>
-      <div className="sticky top-20 z-20 mx-auto flex w-full max-w-xl flex-col-reverse items-center gap-2 px-4">
+      <motion.div
+        style={{ opacity: barOpacity }}
+        className="sticky top-20 z-20 mx-auto flex w-full max-w-xl flex-col-reverse items-center gap-2 px-4 focus-within:!opacity-100"
+      >
         <p className="glass relative rounded-2xl px-4 py-2 text-center text-[14px] leading-snug text-ink">{STEPS[step].caption}</p>
         <div role="tablist" aria-label="How it works steps" className="glass relative grid w-full grid-cols-3 gap-1 rounded-full p-1">
           {STEPS.map((s, i) => (
@@ -89,7 +101,7 @@ export function MacbookScroll() {
             </button>
           ))}
         </div>
-      </div>
+      </motion.div>
       <div ref={ref} id="how-panel" role="tabpanel" aria-labelledby={`how-tab-${step}`}>
         <Macbook onProgress={onProgress} title={null}>
           <StoryScreens step={step} />
