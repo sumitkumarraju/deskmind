@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Local Workspace** - A production-quality workspace (notes, import, recording, review, board, search, decisions) running fully in the browser on the engine (completed 2026-12-18)
 - [x] **Phase 3: Landing Experience** - Awwwards-level landing page with a WebGL gradient hero, GSAP scroll story and a live typing-effect extraction demo (completed 2026-12-18)
 - [x] **Phase 3.1: Signature Intelligence** (INSERTED) - Live gap coach, blocker chains and decision drift, all on-device (completed 2026-12-18)
-- [ ] **Phase 3.2: Workspace Polish** (INSERTED) - Desktop window shell, folders and Up next, on-device Summary, Key moments, Talk time and Ask
+- [x] **Phase 3.2: Workspace Polish** (INSERTED) - Desktop window shell, folders and Up next, on-device Summary, Key moments, Talk time and Ask (completed 2026-12-19)
 - [ ] **Phase 4: Cloud Teams & Deploy** - Cognito auth, teams with join codes, live sync between teammates, guest data migration, and a public Amplify URL
 - [ ] **Phase 5: Submission Package** - README with engine architecture and numbers, demo video, and article ready to submit
 
@@ -103,8 +103,8 @@ Plans:
 **Plans**: 3 plans
 Plans:
 - [x] 03.2-01-PLAN.md — Summary, Ask, insights and Up next logic (node-tested), schema v4 note tags, landing placeholder fix
-- [ ] 03.2-02-PLAN.md — Desktop window shell, sidebar Folders and Up next card
-- [ ] 03.2-03-PLAN.md — Note tab bar, Summary and Ask panels, Key moments and Talk time rail, folder filter
+- [x] 03.2-02-PLAN.md — Desktop window shell, sidebar Folders and Up next card
+- [x] 03.2-03-PLAN.md — Note tab bar, Summary and Ask panels, Key moments and Talk time rail, folder filter
 **UI hint**: yes
 
 ### Phase 4: Cloud Teams & Deploy
