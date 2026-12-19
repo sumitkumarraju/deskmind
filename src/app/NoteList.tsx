@@ -140,7 +140,7 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                         className="press min-w-0 flex-1 rounded-lg p-3 text-ink"
                       >
                         <span className="block truncate text-[14px] font-medium leading-5">{n.title.trim() || 'Untitled meeting'}</span>
-                        <span className="block truncate text-[12px] leading-4 text-muted">{formatUpcoming(n.createdAt)}</span>
+                        <span className="block truncate text-[12px] leading-4 text-muted">{formatUpcoming(n)}</span>
                       </a>
                       <button
                         type="button"

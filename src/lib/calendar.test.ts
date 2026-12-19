@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MAX_EVENTS, cleanAgenda, nameFromEmail, parseCalendar, parseDuration, parseProp, resolveZone, unescapeText, unfold, zonedToUtc } from './calendar.ts';
-import { isUpcoming, noteAttendees, shellBody, toShell, upcomingNotes } from './calendarNotes.ts';
+import { formatUpcoming, isUpcoming, noteAttendees, shellBody, toShell, upcomingNotes } from './calendarNotes.ts';
 
 const NOW = new Date('2026-12-20T12:00:00Z'); // a Sunday
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -160,4 +160,11 @@ test('toShell and upcomingNotes: meeting start becomes createdAt, soonest first'
   assert.deepEqual(shells[0].tags, ['calendar']);
   const up = upcomingNotes(shells, NOW.getTime());
   assert.deepEqual(up.map((s) => s.title), ['Team standup', 'Planning offsite', 'Release review']);
+});
+
+test('formatUpcoming marks all-day shells', () => {
+  const { events } = parseCalendar(fixture('google-calendar.ics'), NOW);
+  const offsite = toShell(events[2], 'en-US');
+  assert.match(formatUpcoming(offsite, 'en-US'), /^Thu, Dec 31 · All day$/);
+  assert.match(formatUpcoming(toShell(events[0], 'en-US'), 'en-US'), /^Tue, Jan 5 · /);
 });

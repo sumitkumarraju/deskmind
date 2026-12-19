@@ -7,6 +7,7 @@ const DAY_MS = 86_400_000;
 const MAX_ATTENDEES = 40;
 
 export const CALENDAR_TAG = 'calendar';
+const ALL_DAY = ' · All day';
 const WITH_PREFIX = 'With ';
 
 function joinNames(names: readonly string[]): string {
@@ -17,7 +18,7 @@ function joinNames(names: readonly string[]): string {
 /** "Mon, Dec 21, 2026 · 10:00 AM to 10:30 AM" in the viewer's locale and zone. */
 export function formatWhen(ev: Pick<CalendarEvent, 'startMs' | 'endMs' | 'allDay'>, locale?: string): string {
   const day = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(ev.startMs);
-  if (ev.allDay) return `${day} · All day`;
+  if (ev.allDay) return `${day}${ALL_DAY}`;
   const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
   const end = ev.endMs !== null && ev.endMs > ev.startMs && ev.endMs - ev.startMs < DAY_MS ? ` to ${time.format(ev.endMs)}` : '';
   return `${day} · ${time.format(ev.startMs)}${end}`;
@@ -58,11 +59,12 @@ export function toShell(ev: CalendarEvent, locale?: string): { title: string; bo
   return { title: ev.title, body: shellBody(ev, locale), createdAt: new Date(ev.startMs).toISOString(), tags: [CALENDAR_TAG] };
 }
 
-/** Short list label for an upcoming meeting: "Tue, Jan 5 · 10:00 AM". */
-export function formatUpcoming(createdAt: string, locale?: string): string {
-  const t = Date.parse(createdAt);
+/** Short list label for an upcoming meeting: "Tue, Jan 5 · 10:00 AM", or "· All day" for all-day shells. */
+export function formatUpcoming(note: { createdAt: string; body: string }, locale?: string): string {
+  const t = Date.parse(note.createdAt);
   if (!Number.isFinite(t)) return '';
   const day = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(t);
+  if (note.body.split('\n', 1)[0].endsWith(ALL_DAY)) return `${day}${ALL_DAY}`;
   const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(t);
   return `${day} · ${time}`;
 }
