@@ -20,7 +20,17 @@
     }
   },
   "env": {
-    "preview": {},
+    // Explicit, so a deployed preview never trusts a page on a visitor's localhost:5180 (LO-02)
+    "preview": {
+      "backend": {
+        "auth": {
+          "appName": "Deskmind",
+          "emailAndPassword": {
+            "enabled": true
+          }
+        }
+      }
+    },
     "production": {
       // Same sign-in settings without the localhost origin
       "backend": {
