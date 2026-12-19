@@ -303,7 +303,7 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
       </div>
 
       {view.length > 0 && (
-        <div className="sticky bottom-0 -mx-4 -mb-4 border-t border-line bg-bg p-4 max-md:pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <div className="sticky -bottom-4 -mx-4 -mb-4 border-t border-line bg-bg p-4 max-md:pb-[calc(16px+env(safe-area-inset-bottom))]">
           {phase === 'success' ? (
             <motion.div
               initial={{ opacity: 0, transform: 'scale(0.97)' }}
