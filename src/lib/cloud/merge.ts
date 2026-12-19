@@ -406,3 +406,30 @@ export function ownerOf(kv: Pick<KV, 'getItem'>, userId: string): 'unclaimed' | 
     return 'unclaimed';
   }
 }
+
+/**
+ * Claims this browser's workspace for userId (HI-03). Returns the task ids that came from the previous
+ * owner's team (its snapshot): they must leave this browser, not upload to the new owner's team. The
+ * previous owner's sync state is removed, and the claimer's own merge base is reset (its team is kept):
+ * a snapshot from before someone else held the workspace says nothing about what was deleted since.
+ */
+export function claimWorkspace(kv: Pick<KV, 'getItem' | 'setItem' | 'removeItem'>, userId: string): { foreignTaskIds: string[] } | null {
+  let prev: string | null;
+  try {
+    prev = kv.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+  const foreignTaskIds = prev && prev !== userId ? Object.keys(loadSyncState(kv, prev).snapshot) : [];
+  if (prev === userId) return { foreignTaskIds };
+  const mine = loadSyncState(kv, userId);
+  const reset: SyncState = { ...freshSyncState(), teamId: mine.teamId, teamName: mine.teamName, members: mine.members };
+  try {
+    kv.setItem(OWNER_KEY, userId);
+    if (prev) kv.removeItem(syncKey(prev));
+  } catch {
+    return null;
+  }
+  saveSyncState(kv, userId, reset);
+  return { foreignTaskIds };
+}

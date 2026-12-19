@@ -18,10 +18,11 @@ function remoteTask(id: string, over: Record<string, unknown> = {}) {
 }
 
 /** Fresh workspace with no tasks, no sync state, and a runner signed in as USER on TEAM. */
-async function start(seed: (fake: ReturnType<typeof fakeBackend>) => void = () => {}) {
+async function start(seed: (fake: ReturnType<typeof fakeBackend>) => void = () => {}, prep: () => void = () => {}) {
   runner.stopSync();
   store.resetWorkspace();
   store.applyRemote({ upserts: [], removeIds: store.getState().tasks.map((t) => t.id), members: [] });
+  prep();
   const fake = fakeBackend(USER);
   fake.addTeam(TEAM);
   seed(fake);
@@ -99,4 +100,51 @@ test("LO-04: a sign-in as someone else mid-cycle never saves A's state under B's
   await waitFor(() => runner.syncCycles() > before + 1);
   await tick(10);
   assert.notEqual(merge.loadSyncState(local, 'user-b').teamId, TEAM);
+});
+
+function localTask(id: string, title = `Local ${id}`): Task {
+  return { id, title, status: 'todo', assignee: null, due: null, priority: 'medium', sourceNoteId: null, position: 1, notes: '', createdAt: '2026-12-19T10:00:00.000Z', blockedBy: [] };
+}
+
+const snapOf = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, merge.fieldsOf(localTask(id, `Remote ${id}`))]));
+
+test("HI-03: Upload to my team leaves the previous account's team tasks out and drops its sync state", async () => {
+  const fake = await start(
+    () => {},
+    () => {
+      // Account X synced team TX here: x1 and x2 came from X's teammates. g1 was never synced.
+      store.applyRemote({ upserts: [localTask('x1', 'Remote x1'), localTask('x2', 'Remote x2'), localTask('g1')], removeIds: [], members: [] });
+      local.setItem('deskmind:owner', 'user-x');
+      merge.saveSyncState(local, 'user-x', { ...merge.freshSyncState(), teamId: 'team-x', snapshot: snapOf(['x1', 'x2']) });
+    },
+  );
+  assert.equal(runner.getSyncView().conflict, true);
+  const before = runner.syncCycles();
+  runner.claimAndUpload();
+  await waitFor(() => runner.syncCycles() > before);
+  await tick(10);
+  const ids = fake.db.tasks.map((t) => t.id).sort();
+  assert.deepEqual(ids, ['g1'], "only this browser's own unsynced task uploads");
+  assert.deepEqual(localIds(), ['g1']);
+  assert.equal(local.getItem('deskmind:sync:user-x'), null);
+});
+
+test('HI-03: the original owner claiming back never tombstones their team from a stale snapshot', async () => {
+  const fake = await start(
+    (f) => f.db.tasks.push(remoteTask('r1'), remoteTask('r2'), remoteTask('r3')),
+    () => {
+      // USER synced r1..r3 here earlier; then account B claimed the browser and its pulls removed them.
+      local.setItem('deskmind:owner', 'user-b');
+      merge.saveSyncState(local, USER, { ...merge.freshSyncState(), teamId: TEAM, teamName: 'Team', claimed: true, cursor: '2026-12-19T09:00:00.000Z', snapshot: snapOf(['r1', 'r2', 'r3']) });
+      merge.saveSyncState(local, 'user-b', { ...merge.freshSyncState(), teamId: 'team-b', snapshot: snapOf(['b1']) });
+      store.applyRemote({ upserts: [localTask('b1', 'Remote b1')], removeIds: [], members: [] });
+    },
+  );
+  const before = runner.syncCycles();
+  runner.claimAndUpload();
+  await waitFor(() => runner.syncCycles() > before);
+  await tick(10);
+  assert.equal(fake.db.tasks.filter((t) => t.deleted_at).length, 0, 'no tombstones');
+  assert.ok(!fake.db.tasks.some((t) => t.id === 'b1'), "B's team task is not copied into USER's team");
+  assert.deepEqual(localIds(), ['r1', 'r2', 'r3']);
 });

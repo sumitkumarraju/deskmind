@@ -8,8 +8,8 @@ import { applyRemote, deletedTaskIds, forgetDeletedTasks, getState, subscribeWor
 import type { Task } from '../persist.ts';
 import { getBackend, type BackendClient, type SessionStoreChoice } from './backend.ts';
 import {
-  OWNER_KEY,
   applyDecisionRows,
+  claimWorkspace,
   applyPull,
   decisionsFromNotes,
   diffDecisions,
@@ -209,12 +209,11 @@ async function cycle(): Promise<void> {
       emit({ status: 'paused', conflict: !localOnly, ...fromState(s) });
       return;
     }
-    if (owner === 'unclaimed') {
-      try {
-        k?.setItem(OWNER_KEY, me);
-      } catch {
-        // blocked storage: claim again next time
-      }
+    if (owner === 'unclaimed' && k) {
+      // Nobody's yet (fresh browser, guest work, after a sign-out cleared it): claim it and start a
+      // fresh merge base. Blocked storage claims again next time.
+      if (!claimWorkspace(k, me)) return;
+      s = load(me) ?? s;
     }
     if (!view.conflict) emit({ status: view.status === 'synced' ? 'synced' : 'syncing' });
 
@@ -377,12 +376,20 @@ export function setActiveTeam(teamId: string | null, teamName: string | null = n
 /** The banner's "Upload to my team": claim this browser's workspace for the account and push it. */
 export function claimAndUpload(): void {
   const k = kv();
-  if (!k || !userId) return;
-  try {
-    k.setItem(OWNER_KEY, userId);
-  } catch {
-    return;
+  const me = userId;
+  if (!k || !me) return;
+  const claim = claimWorkspace(k, me);
+  if (!claim) return;
+  // Tasks the previous account pulled from its team stay with that team (HI-03).
+  if (claim.foreignTaskIds.length) {
+    applying = true;
+    try {
+      applyRemote({ upserts: [], removeIds: claim.foreignTaskIds, members: [] });
+    } finally {
+      applying = false;
+    }
   }
+  epoch++;
   emit({ conflict: false });
   syncNow();
 }
