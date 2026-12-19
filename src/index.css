@@ -27,6 +27,13 @@
   --tag-3: oklch(0.6 0.11 150);
   --tag-4: oklch(0.6 0.11 230);
   --tag-5: oklch(0.58 0.12 300);
+  /* Review feedback: same-hue gradient end for accent fills, a low-alpha glow, and priority fills. */
+  --accent-deep: oklch(0.63 0.19 36);
+  --glow: oklch(0.69 0.18 42 / 0.34);
+  --prio-low: oklch(0.52 0.13 250);
+  --prio-low-ink: oklch(0.99 0 0);
+  --prio-med: oklch(0.82 0.15 80);
+  --prio-med-ink: oklch(0.24 0.05 70);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -54,6 +61,12 @@
     --tag-3: oklch(0.74 0.1 150);
     --tag-4: oklch(0.73 0.1 230);
     --tag-5: oklch(0.72 0.11 300);
+    --accent-deep: oklch(0.68 0.17 40);
+    --glow: oklch(0.74 0.16 46 / 0.3);
+    --prio-low: oklch(0.72 0.11 245);
+    --prio-low-ink: oklch(0.17 0.03 250);
+    --prio-med: oklch(0.82 0.14 80);
+    --prio-med-ink: oklch(0.22 0.05 70);
   }
 }
 
@@ -78,6 +91,11 @@
   --color-tag-3: var(--tag-3);
   --color-tag-4: var(--tag-4);
   --color-tag-5: var(--tag-5);
+  --color-accent-deep: var(--accent-deep);
+  --color-prio-low: var(--prio-low);
+  --color-prio-low-ink: var(--prio-low-ink);
+  --color-prio-med: var(--prio-med);
+  --color-prio-med-ink: var(--prio-med-ink);
   --shadow-card: var(--shadow);
   --shadow-popover: var(--shadow-pop);
   /* Aceternity `shadow-input` token, used by the Signup Form and Input components on /login. */
@@ -227,5 +245,108 @@ body {
     .glass::before {
       display: none;
     }
+  }
+}
+
+/* Review feedback (primary action, selected cards, tick and "sent to board" pulses, count bump).
+   One hue only, glow at low alpha. Reduced motion keeps the end states and drops every animation. */
+.accent-fill {
+  background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+  color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px oklch(0.3 0.06 40 / 0.18);
+  transition: transform 160ms var(--ease-out), box-shadow 200ms var(--ease-out), filter 160ms ease;
+}
+
+.accent-fill:hover,
+.accent-fill:focus-visible {
+  filter: brightness(1.04);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px color-mix(in oklch, var(--accent) 45%, transparent), 0 6px 20px -6px var(--glow);
+}
+
+.review-card {
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, opacity 200ms ease;
+}
+
+.review-card[data-state='on'] {
+  border-color: color-mix(in oklch, var(--accent) 55%, var(--line));
+  background: color-mix(in oklch, var(--accent) 6%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--accent), var(--shadow);
+}
+
+.review-card[data-state='off'] {
+  background: var(--bg);
+  box-shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .review-card[data-state='on'] {
+    background: color-mix(in oklch, var(--accent) 9%, var(--surface));
+  }
+}
+
+@keyframes tick-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tick-ring {
+  0% { box-shadow: 0 0 0 0 var(--glow); opacity: 1; }
+  100% { box-shadow: 0 0 0 9px var(--glow); opacity: 0; }
+}
+
+.tick-pop {
+  animation: tick-pop 220ms var(--ease-out);
+}
+
+.tick-ring {
+  animation: tick-ring 380ms var(--ease-out) forwards;
+}
+
+@keyframes review-sent {
+  0% { box-shadow: 0 0 0 0 var(--glow), var(--shadow); }
+  30% { box-shadow: 0 0 0 3px var(--glow), 0 0 28px -4px var(--glow); }
+  100% { box-shadow: 0 0 0 0 transparent, var(--shadow); }
+}
+
+.review-sent {
+  animation: review-sent 900ms var(--ease-out);
+}
+
+.review-sent[data-onboard] {
+  transition: opacity 360ms ease 420ms;
+}
+
+@keyframes count-bump {
+  0% { transform: scale(1); color: inherit; }
+  35% { transform: scale(1.35); color: var(--accent-text); }
+  100% { transform: scale(1); }
+}
+
+.count-bump {
+  display: inline-block;
+  animation: count-bump 480ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accent-fill,
+  .review-card,
+  .review-sent[data-onboard] {
+    transition: none;
+  }
+
+  .accent-fill:hover,
+  .accent-fill:focus-visible {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px color-mix(in oklch, var(--accent) 45%, transparent);
+  }
+
+  .tick-pop,
+  .review-sent,
+  .count-bump {
+    animation: none;
+  }
+
+  .tick-ring {
+    display: none;
   }
 }
