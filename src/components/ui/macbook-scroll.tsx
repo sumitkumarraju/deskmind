@@ -74,12 +74,18 @@ export const MacbookScroll = ({
   const opened = useMotionValue(1);
   const progress = reduce ? opened : smooth;
 
-  const [isMobile] = useState(
-    () => typeof window !== "undefined" && window.innerWidth < 768,
-  );
+  // Open-lid scale per width band: phones keep 1, tablets (768-1023) stop at 1.3 so the 32rem
+  // screen keeps a margin instead of touching both viewport edges, desktops open to 1.5.
+  const [openScale] = useState(() => {
+    const w = typeof window === "undefined" ? 1440 : window.innerWidth;
+    return w < 768 ? 1 : w < 1024 ? 1.3 : 1.5;
+  });
 
-  const scaleX = useTransform(progress, [0, 0.3], [1.2, isMobile ? 1 : 1.5]);
-  const scaleY = useTransform(progress, [0, 0.3], [0.6, isMobile ? 1 : 1.5]);
+  const scaleX = useTransform(progress, [0, 0.3], [1.2, openScale]);
+  const scaleY = useTransform(progress, [0, 0.3], [0.6, openScale]);
+  // The static back lid would float as a black strip above the scaled-up screen; fade it out as
+  // the screen finishes opening.
+  const backLidOpacity = useTransform(progress, [0.25, 0.3], [1, 0]);
   const rotate = useTransform(progress, [0.1, 0.12, 0.3], [-28, -28, 0]);
   const translate = useMotionValue(0);
   const textTransform = useTransform(progress, [0, 0.3], [0, 100]);
@@ -116,6 +122,7 @@ export const MacbookScroll = ({
               scaleY={scaleY}
               rotate={rotate}
               translate={translate}
+              backOpacity={backLidOpacity}
             >
               {children}
             </Lid>
@@ -155,6 +162,7 @@ export const Lid = ({
   scaleY,
   rotate,
   translate,
+  backOpacity,
   src,
   children,
 }: {
@@ -162,16 +170,18 @@ export const Lid = ({
   scaleY: MotionValue<number>;
   rotate: MotionValue<number>;
   translate: MotionValue<number>;
+  backOpacity?: MotionValue<number>;
   src?: string;
   children?: React.ReactNode;
 }) => {
   return (
     <div className="relative [perspective:800px]">
-      <div
+      <motion.div
         style={{
           transform: "perspective(800px) rotateX(-25deg) translateZ(0px)",
           transformOrigin: "bottom",
           transformStyle: "preserve-3d",
+          opacity: backOpacity,
         }}
         className="relative h-[12rem] w-[32rem] rounded-2xl bg-[#010101] p-2"
       >
@@ -185,7 +195,7 @@ export const Lid = ({
             <Mark size={12} />
           </span>
         </div>
-      </div>
+      </motion.div>
       <motion.div
         style={{
           scaleX: scaleX,
@@ -198,9 +208,10 @@ export const Lid = ({
         }}
         className="absolute inset-0 h-96 w-[32rem] rounded-2xl bg-[#010101] p-2"
       >
-        <div className="absolute inset-0 rounded-lg bg-[#272729]" />
+        <div className="absolute inset-2 rounded-lg bg-[#272729]" />
+        {/* inset-2 leaves the p-2 black bezel visible around the screen. */}
         {children ? (
-          <div className="absolute inset-0 h-full w-full overflow-hidden rounded-lg">{children}</div>
+          <div className="absolute inset-2 overflow-hidden rounded-lg">{children}</div>
         ) : (
           <img
             src={src as string}
