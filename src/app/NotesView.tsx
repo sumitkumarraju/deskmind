@@ -15,7 +15,7 @@ import type { MeetingResult } from '../engine/types.ts';
 import { todayIso } from '../engine/dates.ts';
 import { cn } from '../lib/cn.ts';
 import { resolveSpan } from '../lib/decisions.ts';
-import { checkFile, IMPORT_ACCEPT, importMessage, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
+import { checkFile, IMPORT_ACCEPT, IMPORT_LABEL, importMessage, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
 import { navigate, useRoute } from '../lib/router.ts';
 import type { Route } from '../lib/routes.ts';
@@ -493,14 +493,14 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
     <EmptyState
       icon={Notepad}
       heading="No notes yet"
-      body="Paste a meeting transcript, import a file or record a meeting. Deskmind finds the tasks on this device."
+      body="Paste meeting notes, import a transcript file or record a meeting. Deskmind finds the tasks on this device."
       actions={
         <>
           <Button variant="ink" onClick={newNote}>
             New note
           </Button>
           <Button variant="secondary" onClick={() => fileInput.current?.click()}>
-            Import file
+            {IMPORT_LABEL}
           </Button>
           <Button variant="secondary" onClick={openRecord}>
             Record meeting
@@ -704,7 +704,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         className={cn('md:col-start-1 md:row-span-2 md:row-start-1 md:border-r md:border-line', onHome ? 'max-md:row-span-3' : 'max-md:hidden')}
       />
       {main}
-      <Dropzone active={drop.active} heading="Drop to import" caption=".txt, .md, .vtt or .srt, up to 2 MB" />
+      <Dropzone active={drop.active} heading={IMPORT_LABEL} caption="Zoom, Meet or Teams .vtt or .txt, .srt or .md, up to 2 MB" />
     </div>
   );
 }

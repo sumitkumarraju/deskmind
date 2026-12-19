@@ -1,0 +1,8 @@
+[00:00:02] Nadia Brooks: Morning. This is the weekly design sync.
+[00:00:07] Kenji Mori: Morning. I have the new onboarding screens ready to share.
+[00:00:15] Nadia Brooks: Nice. Kenji, please send the onboarding screens to Lucia by Thursday.
+[00:00:24] Lucia Ferreira: I'll review them and write up feedback before the weekend.
+[00:00:33] Omar Haddad: One thing: the empty state copy still says beta.
+We should drop the beta label everywhere.
+[00:00:45] Nadia Brooks: Agreed. We decided to remove the beta label from the app.
+[00:00:52] Omar Haddad: I'll update the empty state copy today.

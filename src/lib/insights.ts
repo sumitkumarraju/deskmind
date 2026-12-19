@@ -51,24 +51,29 @@ export function talkTime(turns: readonly Turn[]): TalkShare[] {
   if (!turns.some((t) => t.speaker)) return [];
   const timed = turns.every((t) => t.startSec != null);
   const weight = new Map<string, number>();
-  turns.forEach((t, i) => {
-    let w: number;
-    if (timed) {
-      let next: number | null = null;
-      for (let j = i + 1; j < turns.length; j++) {
-        if (turns[j].startSec != null) {
-          next = turns[j].startSec;
-          break;
-        }
+  if (timed) {
+    // Turns that share one stamp (Google Meet stamps a block of lines once) split that block's
+    // duration by word count, so the first speaker in a block does not get all of it.
+    let i = 0;
+    while (i < turns.length) {
+      const start = turns[i].startSec as number;
+      let j = i;
+      while (j + 1 < turns.length && turns[j + 1].startSec === start) j++;
+      const group = turns.slice(i, j + 1);
+      const groupWords = group.reduce((a, t) => a + words(t.text), 0);
+      const next = j + 1 < turns.length ? (turns[j + 1].startSec as number) : null;
+      const span = next != null ? next - start : groupWords / WORDS_PER_SEC;
+      const dur = Math.min(MAX_TURN_SEC * group.length, Math.max(0, span));
+      for (const t of group) {
+        if (!t.speaker) continue;
+        const w = groupWords > 0 ? (dur * words(t.text)) / groupWords : dur / group.length;
+        weight.set(t.speaker, (weight.get(t.speaker) ?? 0) + Math.min(MAX_TURN_SEC, w));
       }
-      const dur = next != null ? next - (t.startSec as number) : words(t.text) / WORDS_PER_SEC;
-      w = Math.min(MAX_TURN_SEC, Math.max(0, dur));
-    } else {
-      w = words(t.text);
+      i = j + 1;
     }
-    if (!t.speaker) return;
-    weight.set(t.speaker, (weight.get(t.speaker) ?? 0) + w);
-  });
+  } else {
+    for (const t of turns) if (t.speaker) weight.set(t.speaker, (weight.get(t.speaker) ?? 0) + words(t.text));
+  }
   const total = [...weight.values()].reduce((a, b) => a + b, 0);
   const rows = [...weight.entries()].map(([speaker, w]) => ({ speaker, share: total > 0 ? w / total : 1 / weight.size }));
   // Largest remainder so integer percentages sum to exactly 100.

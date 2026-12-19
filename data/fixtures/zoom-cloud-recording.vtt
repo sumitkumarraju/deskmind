@@ -1,0 +1,49 @@
+WEBVTT
+
+1
+00:00:01.320 --> 00:00:04.870
+Nadia Brooks: Okay, I think everyone's in. Thanks for joining the release review.
+
+2
+00:00:05.410 --> 00:00:11.020
+Kenji Mori: Hi all. Quick heads up, I have a hard stop at half past,
+so let's keep it tight.
+
+3
+00:00:11.600 --> 00:00:18.250
+Nadia Brooks: Sure. First item is the billing migration. Lucia, where are we?
+
+4
+00:00:18.900 --> 00:00:29.480
+Lucia Ferreira: The dry run went fine on staging. The only thing left is the
+rollback script, and I'll finish the rollback script by Wednesday.
+
+5
+00:00:30.010 --> 00:00:34.300
+Omar Haddad: Do we need sign off from finance before we flip it?
+
+6
+00:00:34.950 --> 00:00:41.700
+Nadia Brooks: Yes. Omar, can you get written sign off from finance by Friday?
+
+7
+00:00:42.200 --> 00:00:44.100
+Omar Haddad: Will do.
+
+8
+00:00:44.800 --> 00:00:56.350
+Kenji Mori: On the mobile side, the push notification bug is still open.
+I'll ship the fix for the push notification bug tomorrow.
+It's a one line change, I just need a review.
+
+9
+00:00:57.000 --> 00:01:03.900
+Nadia Brooks: Great. We decided to move the launch to the fourteenth so finance has time.
+
+10
+00:01:04.500 --> 00:01:10.250
+Lucia Ferreira: Makes sense. I'll update the launch checklist with the new date.
+
+11
+00:01:10.800 --> 00:01:14.000
+Nadia Brooks: Perfect, thanks everyone. Talk soon.

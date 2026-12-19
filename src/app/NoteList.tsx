@@ -2,6 +2,7 @@ import { useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 're
 import { ListChecks, Microphone, Plus, Scales, UploadSimple, X } from '@phosphor-icons/react';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { cn } from '../lib/cn.ts';
+import { IMPORT_LABEL } from '../lib/importFile.ts';
 import { formatListDate, plural, wordCount } from '../lib/format.ts';
 import { navigate } from '../lib/router.ts';
 import { folderCounts } from '../lib/tags.ts';
@@ -59,7 +60,7 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
         <IconButton label="New note" onClick={onNew} className="max-md:size-11">
           <Plus size={16} aria-hidden />
         </IconButton>
-        <IconButton label="Import file" onClick={onImport} className="max-md:size-11">
+        <IconButton label={IMPORT_LABEL} onClick={onImport} className="max-md:size-11">
           <UploadSimple size={16} aria-hidden />
         </IconButton>
         <IconButton label="Record meeting" onClick={onRecord} className="max-md:size-11">

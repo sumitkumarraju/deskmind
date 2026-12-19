@@ -1,0 +1,16 @@
+Sprint planning
+0:0:0.0 --> 0:0:4.120
+Nadia Brooks
+Let's walk through the sprint board.
+
+0:0:4.900 --> 0:0:12.300
+Lucia Ferreira
+I'll take the export to PDF ticket and finish it by next Tuesday.
+
+0:0:13.100 --> 0:0:19.800
+Omar Haddad
+Kenji, can you pair with me on the search indexing bug tomorrow?
+
+0:0:20.400 --> 0:0:23.000
+Kenji Mori
+Sure, I'll block out the morning.

@@ -5,17 +5,22 @@
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export const IMPORT_EXTS = ['.txt', '.md', '.vtt', '.srt'] as const;
 export const MAX_IMPORT_FILES = 5;
+/** Shown wherever transcripts are imported (Zoom cloud .vtt/.txt, Meet .txt, Teams .vtt or copied .docx text). */
+export const IMPORT_LABEL = 'Import a Zoom, Meet or Teams transcript';
 export const IMPORT_ACCEPT = '.txt,.md,.vtt,.srt,text/plain,text/vtt';
 
-export type ImportProblem = 'type' | 'size' | 'empty' | 'read' | 'too-many';
+export type ImportProblem = 'type' | 'docx' | 'size' | 'empty' | 'read' | 'too-many';
 
 function extOf(name: string): string {
   const dot = name.lastIndexOf('.');
   return dot < 0 ? '' : name.toLowerCase().slice(dot);
 }
 
-export function checkFile(name: string, size: number): { ok: true } | { ok: false; problem: 'type' | 'size' } {
-  if (!(IMPORT_EXTS as readonly string[]).includes(extOf(name))) return { ok: false, problem: 'type' };
+export function checkFile(name: string, size: number): { ok: true } | { ok: false; problem: 'type' | 'docx' | 'size' } {
+  const ext = extOf(name);
+  // A Teams .docx is a zip archive; its copied text imports fine as .txt (vtt-like shape in ingest).
+  if (ext === '.docx' || ext === '.doc') return { ok: false, problem: 'docx' };
+  if (!(IMPORT_EXTS as readonly string[]).includes(ext)) return { ok: false, problem: 'type' };
   if (!(size <= MAX_IMPORT_BYTES)) return { ok: false, problem: 'size' };
   return { ok: true };
 }
@@ -44,6 +49,8 @@ export function importMessage(problem: ImportProblem, name: string, size?: numbe
   switch (problem) {
     case 'type':
       return `Can't import “${name}”. Use a .txt, .md, .vtt or .srt file.`;
+    case 'docx':
+      return `“${name}” is a Word file. Open it, copy all the text and paste it into a new note, or save it as .txt.`;
     case 'size':
       return `“${name}” is ${formatBytes(size ?? 0)}. The limit is 2 MB.`;
     case 'empty':

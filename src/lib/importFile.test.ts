@@ -57,3 +57,8 @@ test('formatBytes', () => {
   assert.equal(formatBytes(1_468_006), '1.4 MB');
   assert.equal(formatBytes(500), '500 B');
 });
+
+test('checkFile points Word files at copy and paste', () => {
+  assert.deepEqual(checkFile('Sprint planning.docx', 10), { ok: false, problem: 'docx' });
+  assert.match(importMessage('docx', 'Sprint planning.docx'), /copy all the text/);
+});

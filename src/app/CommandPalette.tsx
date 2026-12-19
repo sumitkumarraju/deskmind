@@ -160,7 +160,7 @@ function PaletteBody() {
           id: 'pa-import',
           group: 'Actions',
           icon: UploadSimple,
-          title: 'Import file',
+          title: 'Import a Zoom, Meet or Teams transcript',
           run: () => {
             requestImport();
             const id = mostRecentNoteId();
