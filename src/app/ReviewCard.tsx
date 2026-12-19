@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarBlank, Check, ClockCounterClockwise, Warning } from '@phosphor-icons/react';
 import { Checkbox } from '../components/ui/Checkbox.tsx';
 import { Combobox } from '../components/ui/Combobox.tsx';
@@ -19,8 +19,13 @@ const PRIORITIES = [
   { value: 'high', label: 'High' },
 ] as const;
 
-// Same box for the typing title and the real input, so the swap is invisible (D-15 "Editable fields").
-const TITLE_BOX = 'h-8 w-full min-w-0 rounded-lg border px-2 text-[14px] font-medium leading-5 max-md:text-[16px]';
+// Same box for the typing title and the real field, so the swap is invisible (D-15 "Editable fields").
+// The field is a one-row textarea that grows with its text, so long titles wrap instead of being cut
+// mid-word in narrow panels (375 px phones, the 1024 three-column layout). 1px border + 5px padding +
+// 20px line keeps the one-line height at 32px, as before.
+const TITLE_BOX = 'block min-h-8 w-full min-w-0 rounded-lg border px-2 py-[5px] text-[14px] font-medium leading-5 max-md:text-[16px]';
+
+const FIELD_SIZING = typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content');
 
 type Props = {
   item: ReviewItem;
@@ -56,7 +61,7 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
   const [, setDoneTick] = useState(0);
   const typing = batch.active && !batch.isDone(index);
   const [titleError, setTitleError] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const lastTitle = useRef(item.title);
   const focusAfterTyping = useRef(false);
@@ -78,6 +83,14 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
     focusAfterTyping.current = false;
     input.current?.focus();
   }, [typing]);
+
+  // Browsers without field-sizing (Firefox) grow the textarea by hand.
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (FIELD_SIZING || !el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [item.title, typing]);
 
   const pct = Math.round(item.confidence * 100);
   const low = item.confidence < LOW_CONFIDENCE;
@@ -121,26 +134,31 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
           <div className="min-w-0 flex-1">
             {typing ? (
               <div
-                className={cn(TITLE_BOX, 'flex cursor-text items-center overflow-hidden border-transparent text-ink')}
+                className={cn(TITLE_BOX, 'cursor-text break-words border-transparent text-ink')}
                 onClick={() => {
                   focusAfterTyping.current = true;
                   batch.finishAll();
                 }}
               >
-                <TypeText batch={batch} index={index} text={item.title} className="truncate" />
+                <TypeText batch={batch} index={index} text={item.title} />
               </div>
             ) : (
-              <input
+              <textarea
                 ref={input}
+                rows={1}
                 aria-label="Task title"
                 aria-invalid={titleError || undefined}
                 value={item.title}
+                onKeyDown={(e) => {
+                  // A title is one line: Enter adds no line break, as in the old input.
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
                 onFocus={() => {
                   if (item.title.trim()) lastTitle.current = item.title;
                 }}
                 onChange={(e) => {
                   setTitleError(false);
-                  onChange({ title: e.target.value });
+                  onChange({ title: e.target.value.replace(/\s*\n\s*/g, ' ') });
                 }}
                 onBlur={() => {
                   if (item.title.trim()) {
@@ -152,7 +170,7 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
                 }}
                 className={cn(
                   TITLE_BOX,
-                  'border-transparent bg-transparent text-ink outline-none transition-colors duration-150 hover:border-line-strong focus:border-line-strong',
+                  'resize-none overflow-hidden border-transparent bg-transparent text-ink outline-none transition-colors duration-150 [field-sizing:content] hover:border-line-strong focus:border-line-strong',
                 )}
               />
             )}
