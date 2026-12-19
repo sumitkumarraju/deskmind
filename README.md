@@ -1,59 +1,261 @@
+<!-- generated-by: gsd-doc-writer -->
 # Deskmind
 
-Deskmind turns meeting notes, transcripts and recordings into assigned tasks with owners, due dates and priorities, and keeps decisions on record. Task extraction runs in your browser on Deskmind's own engine, so meeting content is never sent to an AI provider.
+Turn meeting notes, transcripts and recordings into assigned tasks, without sending the meeting anywhere.
 
-## Workspace (local)
+Deskmind is a team workspace. You paste, import or record a meeting, and a few milliseconds later you get actions with an owner, a due date and a priority, plus the meeting's decisions and open questions. Every AI step runs in your browser on an extraction engine and classifier we wrote and trained ourselves, so meeting content is never sent to an AI provider.
 
-The workspace at `/app` runs entirely in this browser and saves to local storage.
+**Live URL:** TODO: add the Amplify URL after the first deploy.
 
-- **Notes with autosave.** Paste or type a meeting; every edit is saved automatically and the note list shows when it last changed.
-- **Import.** Drop or pick `.txt`, `.md`, `.vtt` or `.srt` files up to 2 MB each. Each file becomes a note; the engine reads subtitle cues and speaker labels when it extracts tasks.
-- **Recording.** Record a meeting in the browser and get a transcript note that is extracted straight away (see Speech-to-text below).
-- **Review.** Extracted tasks arrive in a review step with owner, due date and priority. Any task whose model confidence is below 60% is flagged so you check it before adding it to the board.
-- **Keyboard board.** Every card can be moved without a mouse: focus a card, press Space to pick it up, use the arrow keys to move it, Space to drop it, or Esc to cancel. Pointer and touch drag work too.
-- **Search.** Press Cmd+K (Ctrl+K on Windows and Linux) to search notes, tasks and decisions. Search uses Deskmind's own BM25 index built in the browser; nothing is sent anywhere.
-- **Decisions.** The decisions view lists every decision found across your notes, with a link back to the sentence it came from.
+**Hackathon:** AWS "Amplify Your Ideas", category #workplace-efficiency.
 
-### Speech-to-text
+---
 
-Recording uses the open-weight Whisper tiny.en model (`onnx-community/whisper-tiny.en` at a pinned revision) through transformers.js, running in a Web Worker in your tab.
+## Contents
 
-- The 41 MB model downloads once from huggingface.co on your first recording and is cached by your browser after that.
-- Audio never leaves your device and is not saved. It is held in memory only until the transcript note exists, then released.
-- Chrome's Web Speech API is not used, because it sends audio to Google's servers.
-- Whisper only turns speech into text. Finding tasks, owners, dates and decisions is done by Deskmind's own extraction engine.
+- [Who it is for](#who-it-is-for)
+- [Features](#features)
+- [Privacy model](#privacy-model)
+- [Architecture](#architecture)
+- [Run locally](#run-locally)
+- [Deploy to AWS Amplify Gen 3](#deploy-to-aws-amplify-gen-3)
+- [Engine evaluation](#engine-evaluation)
+- [Cost to run](#cost-to-run)
+- [Built with the AWS Agent Toolkit](#built-with-the-aws-agent-toolkit)
+- [Credits and licenses](#credits-and-licenses)
 
-Licences and sources for Whisper, transformers.js and ONNX Runtime Web are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Who it is for
 
-## Development notes (Vite template)
+The person who runs the weekly standup or planning call for a small team, takes the notes, and then has to turn them into a "who does what by when" list before the next meeting.
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The problem: AI meeting assistants do this well, but they work by sending the recording or transcript to a model provider. Many small teams cannot do that, because their meetings cover customers, pricing and people. Deskmind gives them the same list while the meeting stays on their own machine.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**On-device extraction engine and our own classifier.** A TypeScript pipeline with no ML or NLP libraries. It reads 9 transcript formats (WebVTT, SRT, Zoom, Teams, Meet, Otter, name-colon, plain notes), splits sentences and clauses, resolves "I'll" to the speaker and "you" to the person addressed, matches names against the roster (typos, nicknames, @mentions), and parses relative dates such as "end of month", "in 3 days" or "by the 5th". Each sentence is labelled action, decision, question or info by our own hashed-feature softmax classifier, trained by `npm run train` on 2,243 sentences we wrote, quantized to int8 and temperature-calibrated. The weights file (`src/engine/weights/classifier.v1.json`) is about 86 KB. It runs in a Web Worker; a 2,000-word transcript takes a median of about 6.5 ms.
 
-## React Compiler
+**On-device Whisper recording and live capture.** Record a meeting in the browser and get a transcript note that is extracted straight away. Speech-to-text uses Whisper tiny.en (8-bit, WebAssembly) through transformers.js in its own Web Worker. During recording, tasks and decisions type into the dialog every 8 seconds while people are still talking.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Review with the below-60% flag.** Extracted tasks arrive in a review step where you can edit title, owner, due date and priority before adding them to the board. Any task whose model confidence is below 60% is flagged so you check it first. Tasks already on the board are skipped.
 
-## Expanding the Oxlint configuration
+**Board with keyboard and drag.** Every card moves without a mouse: focus it, Space to pick up, arrow keys to move, Space or Enter to drop, Esc to cancel, with each step announced to screen readers. Mouse drag and touch long-press work too. Filter by assignee and open any card in a task drawer that autosaves.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+**Cmd+K search.** Cmd+K (Ctrl+K on Windows and Linux) searches notes, tasks and decisions with our own BM25 index built in the browser.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+**Decisions and drift.** The Decisions view lists every decision across your notes with a link back to its sentence. When a decision reverses or conflicts with an earlier one, it gets a Drift badge with a Then / Now comparison.
+
+**Commitment memory.** The same owner's similar tasks are linked across meetings and flagged as repeated, slipped or done, in review, on board cards and in the Commitments panel.
+
+**Blocker chains.** Dependencies stated in a meeting ("once the CSV fix ships...") become blocker links. The board shows blocked cards, a "Blocker overdue" warning and a Critical path toggle. Links are editable in the task drawer, and a link that would create a loop is refused.
+
+**Gap coach.** While recording, "Before you hang up" asks the follow-up questions a meeting missed: no owner, no date, vague wording, an unclear decision. Prompts clear when later speech answers them. After extraction the same list appears as copyable Open questions.
+
+**Summary and Ask.** Each note has an extractive on-device Summary (decisions and an action item checklist), a Key moments and Talk time rail, and Ask, which returns the best matching sentences from the note with highlighted terms. Both use BM25 over the note's sentences. There is no LLM and no network call.
+
+**Teams and sync.** Sign up with email and password, create a team, share its join code and see teammates' task and decision changes in about 10 to 12 seconds without reloading. You can use the full workspace as a guest (stored only in your browser), then sign up and keep your tasks and decisions. Google and GitHub buttons read "Coming soon" until those providers are configured on the backend.
+
+## Privacy model
+
+| Data | Where it lives |
+|---|---|
+| Meeting audio | In memory in your tab only, until the transcript exists. Never uploaded, never saved. |
+| Transcripts and note bodies | Your browser's local storage. Never uploaded, even when signed in. |
+| Extraction, classification, search, Summary, Ask | Run in your browser. No network calls. |
+| Teams, members, tasks, decisions | Synced to the Amplify Gen 3 Postgres database when you are signed in and in a team. |
+
+What syncs is limited to structured outcomes: team name and members; task title, status, assignee, due date, priority, board position, blockers and source note title; decision text, date and source note title. The database schema (`migrations/`) has no column for a note body, transcript or audio, and the sync module only sends a whitelisted set of fields (`src/lib/cloud/merge.ts`, covered by tests). Every table has row-level security: you can read and write only your own teams' rows, and deletes are tombstones.
+
+**Zero AI-provider requests.** There is no OpenAI, Anthropic, Bedrock, Gemini or other AI API anywhere in the app. You can check this in the browser network tab while extracting. The only third-party request is the one-time download of the Whisper weights (about 41 MB) from huggingface.co on your first recording, which the browser then caches. The WebAssembly runtime is served from Deskmind's own origin. Chrome's Web Speech API is not used, because it sends audio to Google.
+
+## Architecture
+
+```
+ Browser (everything above the line runs on the device)
+
+  Landing (/)      Login (/login)      Workspace (/app)
+                                          |
+          +-------------------------------+-------------------------+
+          |                               |                         |
+   Engine Web Worker              Whisper Web Worker         Local storage
+   ingest > segment >             (transformers.js,          (notes, tasks,
+   classify > refine >            Whisper tiny.en)           decisions)
+   owner/date/title                                                |
+                                                          sync loop (10 s,
+                                                          tasks + decisions only)
+ ------------------------------------------------------------------|---
+ AWS Amplify Gen 3:  hosting (static SPA)  |  auth (email+password)
+                     Postgres with RLS: teams, team_members, tasks, decisions
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Tech stack
+
+| Layer | Choice |
+|---|---|
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion |
+| UI | Hand-built components plus Aceternity UI components, Phosphor icons, Geist font, three.js (landing only) |
+| Extraction engine | Our own TypeScript NLP pipeline and softmax classifier, in a Web Worker |
+| Speech-to-text | Whisper tiny.en (ONNX, q8) via `@huggingface/transformers` 4.3.2, in a Web Worker |
+| Search, Summary, Ask | Our own BM25 index |
+| Local data | Browser local storage, schema v4 with migrations |
+| Backend | AWS Amplify Gen 3: hosting, email+password auth, managed Postgres with row-level security |
+| Backend client | `@aws-amplifygen3/backend-client-js` (loaded lazily, only in `src/lib/cloud/backend.ts`) |
+| Tests and lint | `node --test`, `tsc -b`, oxlint |
+
+### Repo layout
+
+```
+src/
+  engine/      extraction engine: ingest, segment, features, model, dates, people, extract, worker, weights/
+  speech/      Whisper worker, recorder client, audio resampling
+  lib/         workspace logic: persistence, board, search/, summary, ask, drift, dependencies,
+               commitments, session, cloud/ (backend client, teams, sync)
+  app/         workspace views: notes, review, board, decisions, record dialog, Ask, Summary, teams
+  landing/     landing page and the live extraction demo
+  login/       sign-up and sign-in page
+  components/  shared UI components
+migrations/    Postgres schema: teams and join_team, tasks, decisions, with RLS policies
+scripts/       gen-data, train, eval, bench, and check-teams.mjs (backend policy check)
+data/          labelled training and dev sentences, labelling guide, eval transcripts and REPORT.md
+docs/          article and proof/ (Agent Toolkit log)
+amplify.jsonc  Amplify Gen 3 app: build settings, SPA fallback, auth config
+```
+
+## Run locally
+
+### Prerequisites
+
+- Node.js 22.12 or later, and npm
+- Docker (or Finch), only for the local backend
+- AWS CLI v2, latest version (`aws amplifygen3` is part of it), only for the local backend and deploy
+
+### Install
+
+```bash
+git clone <repo-url>
+cd deskmind
+npm install
+```
+
+### Frontend only
+
+```bash
+npm run dev
+```
+
+Open the URL Vite prints (default http://localhost:5173). Choose "Continue without an account" to use the full workspace as a guest: notes, recording, extraction, review, board, search, decisions and all on-device features work without any backend. Sign-in and teams need the backend.
+
+### Full stack (frontend plus local backend)
+
+```bash
+aws amplifygen3 local run
+```
+
+This starts the local Amplify backend in Docker (auth, Postgres, the Data API and a Mailpit inbox), applies the migrations in `migrations/`, then runs `npm run dev` in the foreground. Use the app at the URL it prints. Run `npm install` first; `local run` does not install dependencies. The backend trusts the dev server `local run` starts. If you start Vite yourself instead, use port 5180 (`npx vite --port 5180`), which is listed in `trustedOrigins` in `amplify.jsonc`.
+
+To check the row-level security rules against the local stack (signs up two throwaway users, see the header of the script):
+
+```bash
+AMPLIFY_BACKEND_URL=$(jq -r .local.endpoint amplify.local.json) \
+AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
+CHECK_LOGIN_PASSWORD="$(openssl rand -base64 18)" node scripts/check-teams.mjs
+```
+
+Delete each printed `test user:` afterwards with `aws amplifygen3 local backend user delete --email <email> --yes`.
+
+### Tests and checks
+
+```bash
+npm test          # all unit tests (node --test)
+npx tsc -b        # type check
+npm run lint      # oxlint
+npm run eval      # engine evaluation; rewrites data/eval/REPORT.md
+```
+
+Other engine scripts: `npm run train` retrains the classifier and writes `src/engine/weights/classifier.v1.json`; `npm run gen-data` regenerates the train/dev split; `npm run bench` runs the speed benchmark; `npm run test:tz` runs the tests in two time zones.
+
+## Deploy to AWS Amplify Gen 3
+
+1. **Credentials.** Configure AWS credentials for the AWS CLI (for example `aws login`), then check them:
+
+   ```bash
+   aws amplifygen3 app list
+   ```
+
+2. **Deploy to preview.** `amplify.jsonc` already names the app (`deskmind`) and holds the build settings (`npm ci`, `npm run build`, output `dist`) and the SPA fallback, so deep links such as `/app/board` work on refresh.
+
+   ```bash
+   aws amplifygen3 deploy
+   ```
+
+   The first deploy creates the app, uploads the source, builds it on the build service, applies the migrations and prints the preview URL. Deploy to production only once preview works: `aws amplifygen3 deploy -e production`. The build gets `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` from the deployment; `vite.config.ts` inlines them for the browser client.
+
+3. **Enable Google or GitHub sign-in (optional).** Add a `socialProviders` block under `backend.auth` in `amplify.jsonc`, in both the root block and `env.production`:
+
+   ```jsonc
+   "socialProviders": {
+     "google": {
+       "clientId": "<your Google OAuth client id>",
+       "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+     }
+   }
+   ```
+
+   GitHub uses the same two keys with `GITHUB_CLIENT_SECRET`. Register the redirect URI `<AMPLIFY_BACKEND_URL>/auth/callback/<provider>` with the provider. Store the secret on the backend only, then deploy again:
+
+   ```bash
+   printf %s "$GOOGLE_CLIENT_SECRET" | aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env preview
+   aws amplifygen3 deploy
+   ```
+
+   For the local stack, put the secret in `.secrets/client_secrets.env`. The login buttons switch from "Coming soon" by themselves once the backend serves the provider.
+
+4. **Trusted origins.** A deployed backend already trusts the domains Amplify hosts for the app. List in `trustedOrigins` only origins Amplify does not host, such as a dev server you start yourself (`http://localhost:5180` here). The `env.production` auth block repeats the settings without the localhost origin. Never use `"*"`. To read back what an environment runs: `aws amplifygen3 env get --env preview`.
+
+## Engine evaluation
+
+From `data/eval/REPORT.md` (generated by `npm run eval`). The full pipeline runs on 8 held-out transcripts we wrote (4,416 words, 7 formats, 2 of them ASR-style lowercase), with 77 gold actions, 23 decisions and 34 questions.
+
+| Metric | Result | Target |
+|---|---|---|
+| End-to-end action F1 | 0.8916 (P 0.8315, R 0.9610) | >= 0.80 |
+| Owner accuracy (matched actions) | 0.9324 | >= 0.85 |
+| Due-date accuracy (matched actions) | 1.0000 | >= 0.85 |
+| End-to-end decision F1 | 0.8085 | |
+| End-to-end question F1 | 0.8889 | |
+| Dev sentence classifier, action F1 | 0.9209 | >= 0.85 |
+| Dev classifier macro-F1 / accuracy / ECE | 0.9154 / 0.9067 / 0.0092 | |
+| 2,000-word transcript, median time | about 6.5 ms | < 200 ms |
+
+Datasets: 2,243 training sentences and 890 dev sentences, written by us and released under MIT (`data/LICENSE.md`, labelling rules in `data/LABELING.md`).
+
+**Read these numbers with care.**
+
+- The eval set is no longer blind. The first end-to-end run scored action F1 0.7035. We then read the error lists and added general post-classifier rules (acknowledgement and heading filters, past, hedge and recap handling, and others). No gold file was edited, nothing from `data/eval` went into training, and no rule matches eval-specific names or phrases, but because the rules were chosen while looking at these errors, 0.8916 is optimistic. A fresh held-out set is the honest next measurement.
+- The dev set drove early stopping and temperature fitting, so it is not fully held out either.
+- The transcripts are cleaner and more task-dense than real recorded meetings, and use our own labelling scheme. Published action-item results on real corpora (ICSI, AMI) are around 0.3 to 0.45 F1 and are not comparable. Treat our numbers as a regression benchmark for our conventions.
+
+Per-transcript results and the full error list are in `data/eval/REPORT.md`.
+
+## Cost to run
+
+Target: $0 per month on the Amplify free Basic plan. The app uses no paid AI API; all extraction and speech-to-text run in the user's browser, so AWS serves only static hosting, sign-in and a small database of structured rows.
+
+TODO: verify the measured monthly cost after the first deploy.
+
+## Built with the AWS Agent Toolkit
+
+The backend and hosting were built with the `aws-amplify` skill from the AWS Agent Toolkit and the Amplify Gen 3 CLI (`aws amplifygen3`). The skill shaped the auth config, the migrations, and the team membership policies: it flagged that a policy on `team_members` reading `team_members` recurses, and pointed to the fix used in `migrations/20261219092110_create_teams.sql` (a security-definer `private.my_team_ids()` function). `scripts/check-teams.mjs` is modelled on the skill's check script.
+
+`docs/proof/agent-toolkit-log.md` records every skill reference read and every `aws amplifygen3` command run, with trimmed output and secrets redacted.
+
+## Credits and licenses
+
+Deskmind is released under the MIT license. The training and eval data are MIT as well (`data/LICENSE.md`).
+
+- **Aceternity UI**: MacBook Scroll, Background Cubes Grid, Cloud Shader, Text Generate Effect, Typewriter Effect and Signup Form components, plus patterns re-authored in `src/components/ui/`. https://ui.aceternity.com
+- **Whisper tiny.en**: `onnx-community/whisper-tiny.en`, Apache-2.0 ONNX export of OpenAI Whisper (original MIT). Used only for speech-to-text; extraction is our own engine.
+- **transformers.js** (`@huggingface/transformers`): Apache-2.0. Runs Whisper in the browser.
+- **ONNX Runtime Web**: MIT. WebAssembly inference backend, served from our own origin.
+- **three.js**: MIT. Landing intro only.
+
+Full list with versions and changes: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
