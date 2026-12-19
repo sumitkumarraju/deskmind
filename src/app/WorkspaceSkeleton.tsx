@@ -67,31 +67,39 @@ function EditorLines() {
 export function WorkspaceSkeleton() {
   const kind = skeletonKind(typeof location === 'undefined' ? '/app' : location.pathname);
   return (
-    <div aria-busy="true" className="flex h-[100dvh] flex-col md:flex-row">
+    <div aria-busy="true" className="flex h-[100dvh] flex-col overflow-hidden lg:bg-sunken lg:p-2 xl:p-3">
       <span className="sr-only">Loading workspace</span>
-      <div className="hidden w-[220px] shrink-0 flex-col gap-3 border-r border-line p-3 lg:flex">
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="mt-4 h-4 w-32" />
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-      </div>
-      <div className="hidden w-16 shrink-0 flex-col items-center gap-3 border-r border-line py-3 md:flex lg:hidden">
-        <Skeleton className="size-8" />
-        <Skeleton className="size-8" />
-        <Skeleton className="size-8" />
-        <Skeleton className="size-8" />
-      </div>
-      <div className="h-14 shrink-0 border-b border-line md:hidden" />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {kind === 'board' ? (
-          <BoardSkeleton />
-        ) : kind === 'decisions' ? (
-          <DecisionsSkeleton />
-        ) : (
-          <NotesSkeletonWithLines />
-        )}
+      {/* Mirrors the desktop window frame in Workspace.tsx so first paint does not jump. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:bg-bg lg:shadow-[0_1px_0_var(--color-line),0_24px_48px_-24px_rgb(0_0_0/0.25)]">
+        <div className="hidden h-10 shrink-0 items-center gap-2 border-b border-line px-2 lg:flex">
+          <Skeleton className="ml-2 size-4 rounded-full" />
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="ml-auto h-7 w-64" />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+          <div className="hidden w-[232px] shrink-0 flex-col gap-2 border-r border-line p-3 lg:flex">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="mt-2 h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="mt-5 h-3 w-14" />
+            <Skeleton className="h-6 w-[85%]" />
+            <Skeleton className="h-6 w-[70%]" />
+            <Skeleton className="h-6 w-[78%]" />
+            <Skeleton className="mt-auto h-36 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+          </div>
+          <div className="hidden w-16 shrink-0 flex-col items-center gap-3 border-r border-line py-3 md:flex lg:hidden">
+            <Skeleton className="size-8" />
+            <Skeleton className="size-8" />
+            <Skeleton className="size-8" />
+            <Skeleton className="size-8" />
+          </div>
+          <div className="h-14 shrink-0 border-b border-line md:hidden" />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {kind === 'board' ? <BoardSkeleton /> : kind === 'decisions' ? <DecisionsSkeleton /> : <NotesSkeletonWithLines />}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ import {
   WarningCircle,
   type Icon,
 } from '@phosphor-icons/react';
-import { Logo, Mark } from '../components/Logo.tsx';
+import { Mark } from '../components/Logo.tsx';
 import { Avatar } from '../components/TaskCard.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
@@ -40,7 +40,9 @@ import { closeRecord, openPalette, togglePalette, useUi } from '../lib/ui.ts';
 import { BoardView } from './BoardView.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
 import { DecisionsView } from './DecisionsView.tsx';
+import { FolderList } from './FolderList.tsx';
 import { NotesView } from './NotesView.tsx';
+import { UpNextCard } from './UpNextCard.tsx';
 
 // Recording (dialog, speech client, Whisper worker) loads on the first Record press only (D-19).
 const RecordDialog = lazy(() => import('./RecordDialog.tsx'));
@@ -255,234 +257,253 @@ export function Workspace() {
           ? `${currentNote.title || 'Untitled note'} · Deskmind`
           : 'Notes · Deskmind';
 
-  const count = (id: NavId) => (id === 'board' ? openTasks : id === 'decisions' ? decisionCount : null);
+  const count = (id: NavId) => (id === 'board' ? openTasks : id === 'decisions' ? decisionCount : notes.length);
   const onDetail = route.view === 'note';
+
+  // Folder picked in the sidebar: stay on the open note if it is in the folder, else open the folder's most recent note.
+  const onFolderPick = (tag: string | null) => {
+    const pool = tag ? notes.filter((n) => n.tags.includes(tag)) : notes;
+    if (currentNote && pool.includes(currentNote)) return;
+    const recent = mostRecent(pool);
+    navigate(recent ? formatRoute({ view: 'note', id: recent.id, decisionStart: null, query: null }) : '/app');
+  };
 
   return (
     <MotionConfig reducedMotion="user" transition={{ ease: [0.23, 1, 0.32, 1], duration: 0.2 }}>
       <title>{docTitle}</title>
-      <div className="flex h-[100dvh] flex-col overflow-hidden md:flex-row">
-        {/* Desktop sidebar (>= 1024px) */}
-        <nav aria-label="Workspace" className="hidden w-[220px] shrink-0 flex-col gap-1 border-r border-line bg-bg p-3 lg:flex">
-          <div className="flex h-9 items-center px-2">
-            <Logo />
-          </div>
-          <div className="mt-4 flex items-center gap-2 px-2 py-2">
-            {profileName ? (
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-[14px] font-medium leading-5">{profileName}</span>
-                <span className="truncate text-[12px] leading-4 text-muted">{teamName}</span>
+      {/* Desktop (>= 1024px): the app sits in a window-like frame on a sunken backdrop (P-01). Below lg nothing changes. */}
+      <div className="flex h-[100dvh] flex-col overflow-hidden lg:bg-sunken lg:p-2 xl:p-3">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:bg-bg lg:shadow-[0_1px_0_var(--color-line),0_24px_48px_-24px_rgb(0_0_0/0.25)]">
+          {/* Frame title bar (>= 1024px) */}
+          <div className="hidden h-10 shrink-0 items-center gap-2 border-b border-line px-2 lg:flex">
+            <a href="/" aria-label="Deskmind home" className="grid size-8 place-items-center rounded-lg">
+              <Mark size={16} className="text-ink" />
+            </a>
+            <span className="min-w-0 truncate text-[13px] leading-4 text-muted">{teamName}</span>
+            <button
+              type="button"
+              onClick={() => openPalette()}
+              className="press ml-auto flex h-7 w-64 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[13px] leading-4 text-muted transition-colors duration-[120ms] hover:text-ink"
+            >
+              <MagnifyingGlass size={14} aria-hidden />
+              Search meetings
+              <span className="ml-auto">
+                <Kbd keys="mod K" />
               </span>
-            ) : (
-              <span className="min-w-0 truncate text-[14px] font-medium leading-5">{teamName}</span>
-            )}
-            <span aria-hidden className="ml-auto flex shrink-0 -space-x-2">
-              {members.slice(0, 4).map((m) => (
-                <span key={m} className="rounded-full ring-2 ring-bg">
-                  <Avatar name={m} />
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+            {/* Desktop sidebar (>= 1024px) */}
+            <nav aria-label="Workspace" className="hidden w-[232px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-bg p-3 lg:flex">
+              <div className="flex items-center gap-2 px-2 py-1.5">
+                {profileName ? (
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-[14px] font-medium leading-5">{profileName}</span>
+                    <span className="truncate text-[12px] leading-4 text-muted">{teamName}</span>
+                  </span>
+                ) : (
+                  <span className="min-w-0 truncate text-[14px] font-medium leading-5">{teamName}</span>
+                )}
+                <span aria-hidden className="ml-auto flex shrink-0 -space-x-2">
+                  {members.slice(0, 4).map((m) => (
+                    <span key={m} className="rounded-full ring-2 ring-bg">
+                      <Avatar name={m} />
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </span>
-            <span className="sr-only">Members: {members.join(', ')}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => openPalette()}
-            className="press mb-2 mt-1 flex h-9 w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[14px] text-muted hover:text-ink"
-          >
-            <MagnifyingGlass size={16} aria-hidden />
-            Search
-            <span className="ml-auto">
-              <Kbd keys="mod K" />
-            </span>
-          </button>
-          <ul className="flex flex-col gap-1">
-            {NAV.map(({ id, label, href, icon: NavIcon }) => {
-              const on = activeNav === id;
-              const c = count(id);
-              return (
-                <li key={id}>
-                  <a
-                    href={href}
-                    onClick={(e) => onNavClick(e, href)}
-                    aria-current={on ? 'page' : undefined}
-                    className={cn(
-                      'press relative flex h-9 items-center gap-2 rounded-lg px-3 text-[14px] leading-5 transition-colors duration-[120ms]',
-                      on ? 'text-ink' : 'text-muted hover:text-ink',
-                    )}
-                  >
-                    {/* Shared-layout pill adapted from https://ui.aceternity.com/components/tabs */}
-                    {on && (
-                      <motion.span
-                        layoutId="nav-pill"
-                        aria-hidden
-                        className="absolute inset-0 rounded-lg bg-sunken"
-                        transition={{ duration: 0.2, ease: [0.77, 0, 0.175, 1] }}
-                      />
-                    )}
-                    <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden className="relative" />
-                    <span className="relative">{label}</span>
-                    {c !== null && <span className="relative ml-auto font-mono text-[12px] tabular-nums leading-4 text-muted">{c}</span>}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="mt-auto flex flex-col gap-2">
-            <PrivacyNote />
-            <button
-              type="button"
-              onClick={() => setResetOpen(true)}
-              className="press flex h-8 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
-            >
-              <ArrowCounterClockwise size={14} aria-hidden /> Reset sample workspace
-            </button>
-            <button
-              type="button"
-              onClick={signOut}
-              className="press flex h-8 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
-            >
-              <SignOut size={14} aria-hidden /> Sign out
-            </button>
-          </div>
-        </nav>
+                <span className="sr-only">Members: {members.join(', ')}</span>
+              </div>
+              <ul className="mt-2 flex flex-col gap-0.5">
+                {NAV.map(({ id, label, href, icon: NavIcon }) => {
+                  const on = activeNav === id;
+                  const c = count(id);
+                  return (
+                    <li key={id}>
+                      <a
+                        href={href}
+                        onClick={(e) => onNavClick(e, href)}
+                        aria-current={on ? 'page' : undefined}
+                        className={cn(
+                          'press relative flex h-8 items-center gap-2 rounded-lg px-3 text-[14px] leading-5 transition-colors duration-[120ms]',
+                          on ? 'text-ink' : 'text-muted hover:text-ink',
+                        )}
+                      >
+                        {/* Shared-layout pill adapted from https://ui.aceternity.com/components/tabs */}
+                        {on && (
+                          <motion.span
+                            layoutId="nav-pill"
+                            aria-hidden
+                            className="absolute inset-0 rounded-lg bg-sunken"
+                            transition={{ duration: 0.2, ease: [0.77, 0, 0.175, 1] }}
+                          />
+                        )}
+                        <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden className="relative" />
+                        <span className="relative">{label}</span>
+                        {c !== null && <span className="relative ml-auto font-mono text-[12px] tabular-nums leading-4 text-muted">{c}</span>}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+              <FolderList notes={notes} onPick={onFolderPick} className="mt-5" />
+              <div className="mt-auto flex flex-col gap-1 pt-5">
+                <UpNextCard tasks={tasks} className="mb-1" />
+                <PrivacyNote />
+                <button
+                  type="button"
+                  onClick={() => setResetOpen(true)}
+                  className="press flex h-7 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
+                >
+                  <ArrowCounterClockwise size={14} aria-hidden /> Reset sample workspace
+                </button>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="press flex h-7 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
+                >
+                  <SignOut size={14} aria-hidden /> Sign out
+                </button>
+              </div>
+            </nav>
 
-        {/* Tablet icon rail (768-1023px) */}
-        <nav aria-label="Workspace" className="hidden w-16 shrink-0 flex-col items-center gap-2 border-r border-line bg-bg py-3 md:flex lg:hidden">
-          <LogoMark />
-          <IconButton label="Search" onClick={() => openPalette()} className="mt-2">
-            <MagnifyingGlass size={16} aria-hidden />
-          </IconButton>
-          {NAV.map(({ id, label, href, icon: NavIcon }) => {
-            const on = activeNav === id;
-            return (
-              <IconButton
-                key={id}
-                label={label}
-                aria-current={on ? 'page' : undefined}
-                onClick={() => navigate(href)}
-                className={cn(on && 'bg-sunken text-ink')}
-              >
-                <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden />
-              </IconButton>
-            );
-          })}
-          <IconButton label="Reset sample workspace" onClick={() => setResetOpen(true)} className="mt-auto">
-            <ArrowCounterClockwise size={16} aria-hidden />
-          </IconButton>
-          <IconButton label="Sign out" onClick={signOut}>
-            <SignOut size={16} aria-hidden />
-          </IconButton>
-        </nav>
-
-        {/* Mobile top bar (< 768px), hidden on note detail (NotesView renders its own) */}
-        {!onDetail && (
-          <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg px-2 pt-[env(safe-area-inset-top)] md:hidden">
-            <div className="flex h-14 min-w-0 flex-1 items-center gap-2">
+            {/* Tablet icon rail (768-1023px) */}
+            <nav aria-label="Workspace" className="hidden w-16 shrink-0 flex-col items-center gap-2 border-r border-line bg-bg py-3 md:flex lg:hidden">
               <LogoMark />
-              <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5">{profileName ?? teamName}</span>
-              <IconButton label="Search" tooltip={false} onClick={() => openPalette()} className="size-11">
+              <IconButton label="Search" onClick={() => openPalette()} className="mt-2">
                 <MagnifyingGlass size={16} aria-hidden />
               </IconButton>
-              <div ref={menuRef} className="relative">
-                <IconButton
-                  label="More"
-                  tooltip={false}
-                  aria-expanded={menuOpen}
-                  aria-controls="mobile-menu"
-                  onClick={() => setMenuOpen((o) => !o)}
-                  className="size-11"
-                >
-                  <DotsThree size={20} aria-hidden />
-                </IconButton>
-                {menuOpen && (
-                  <div
-                    id="mobile-menu"
-                    className="absolute right-0 top-full z-50 mt-1 flex w-[280px] flex-col gap-2 rounded-xl bg-surface p-2 shadow-popover"
-                  >
-                    <PrivacyNote className="border-0 bg-sunken" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setResetOpen(true);
-                      }}
-                      className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
-                    >
-                      <ArrowCounterClockwise size={16} aria-hidden /> Reset sample workspace
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        signOut();
-                      }}
-                      className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
-                    >
-                      <SignOut size={16} aria-hidden /> Sign out
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </header>
-        )}
-
-        <main ref={mainRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
-          <StorageBanner issue={issue} />
-          <motion.div
-            key={viewKey}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.15 }}
-            className="flex min-h-0 min-w-0 flex-1 flex-col"
-          >
-            {viewKey === 'board' ? (
-              <BoardView />
-            ) : viewKey === 'decisions' ? (
-              <DecisionsView />
-            ) : (
-              <NotesView onOpenBoard={() => navigate('/app/board')} />
-            )}
-          </motion.div>
-        </main>
-
-        {/* Mobile bottom tab bar, hidden on note detail */}
-        {!onDetail && (
-          <nav aria-label="Workspace tabs" className="shrink-0 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
-            <ul className="grid h-14 grid-cols-4">
               {NAV.map(({ id, label, href, icon: NavIcon }) => {
                 const on = activeNav === id;
                 return (
-                  <li key={id} className="flex">
-                    <a
-                      href={href}
-                      onClick={(e) => onNavClick(e, href)}
-                      aria-current={on ? 'page' : undefined}
-                      className={cn(
-                        'press flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-4',
-                        on ? 'text-ink' : 'text-muted',
-                      )}
-                    >
-                      <NavIcon size={20} weight={on ? 'fill' : 'regular'} aria-hidden />
-                      {label}
-                    </a>
-                  </li>
+                  <IconButton
+                    key={id}
+                    label={label}
+                    aria-current={on ? 'page' : undefined}
+                    onClick={() => navigate(href)}
+                    className={cn(on && 'bg-sunken text-ink')}
+                  >
+                    <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden />
+                  </IconButton>
                 );
               })}
-              <li className="flex">
-                <button
-                  type="button"
-                  onClick={() => openPalette()}
-                  className="press flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-4 text-muted"
-                >
-                  <MagnifyingGlass size={20} aria-hidden />
-                  Search
-                </button>
-              </li>
-            </ul>
-          </nav>
-        )}
+              <IconButton label="Reset sample workspace" onClick={() => setResetOpen(true)} className="mt-auto">
+                <ArrowCounterClockwise size={16} aria-hidden />
+              </IconButton>
+              <IconButton label="Sign out" onClick={signOut}>
+                <SignOut size={16} aria-hidden />
+              </IconButton>
+            </nav>
+
+            {/* Mobile top bar (< 768px), hidden on note detail (NotesView renders its own) */}
+            {!onDetail && (
+              <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg px-2 pt-[env(safe-area-inset-top)] md:hidden">
+                <div className="flex h-14 min-w-0 flex-1 items-center gap-2">
+                  <LogoMark />
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5">{profileName ?? teamName}</span>
+                  <IconButton label="Search" tooltip={false} onClick={() => openPalette()} className="size-11">
+                    <MagnifyingGlass size={16} aria-hidden />
+                  </IconButton>
+                  <div ref={menuRef} className="relative">
+                    <IconButton
+                      label="More"
+                      tooltip={false}
+                      aria-expanded={menuOpen}
+                      aria-controls="mobile-menu"
+                      onClick={() => setMenuOpen((o) => !o)}
+                      className="size-11"
+                    >
+                      <DotsThree size={20} aria-hidden />
+                    </IconButton>
+                    {menuOpen && (
+                      <div
+                        id="mobile-menu"
+                        className="absolute right-0 top-full z-50 mt-1 flex w-[280px] flex-col gap-2 rounded-xl bg-surface p-2 shadow-popover"
+                      >
+                        <PrivacyNote className="border-0 bg-sunken" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setResetOpen(true);
+                          }}
+                          className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
+                        >
+                          <ArrowCounterClockwise size={16} aria-hidden /> Reset sample workspace
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            signOut();
+                          }}
+                          className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
+                        >
+                          <SignOut size={16} aria-hidden /> Sign out
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </header>
+            )}
+
+            <main ref={mainRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
+              <StorageBanner issue={issue} />
+              <motion.div
+                key={viewKey}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.15 }}
+                className="flex min-h-0 min-w-0 flex-1 flex-col"
+              >
+                {viewKey === 'board' ? (
+                  <BoardView />
+                ) : viewKey === 'decisions' ? (
+                  <DecisionsView />
+                ) : (
+                  <NotesView onOpenBoard={() => navigate('/app/board')} />
+                )}
+              </motion.div>
+            </main>
+
+            {/* Mobile bottom tab bar, hidden on note detail */}
+            {!onDetail && (
+              <nav aria-label="Workspace tabs" className="shrink-0 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
+                <ul className="grid h-14 grid-cols-4">
+                  {NAV.map(({ id, label, href, icon: NavIcon }) => {
+                    const on = activeNav === id;
+                    return (
+                      <li key={id} className="flex">
+                        <a
+                          href={href}
+                          onClick={(e) => onNavClick(e, href)}
+                          aria-current={on ? 'page' : undefined}
+                          className={cn(
+                            'press flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-4',
+                            on ? 'text-ink' : 'text-muted',
+                          )}
+                        >
+                          <NavIcon size={20} weight={on ? 'fill' : 'regular'} aria-hidden />
+                          {label}
+                        </a>
+                      </li>
+                    );
+                  })}
+                  <li className="flex">
+                    <button
+                      type="button"
+                      onClick={() => openPalette()}
+                      className="press flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-4 text-muted"
+                    >
+                      <MagnifyingGlass size={20} aria-hidden />
+                      Search
+                    </button>
+                  </li>
+                </ul>
+              </nav>
+            )}
+          </div>
+        </div>
       </div>
 
       <CommandPalette />
