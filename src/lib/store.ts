@@ -20,7 +20,7 @@ import {
 } from './persist.ts';
 import { SAMPLE_NOTE, sampleState } from './sample.ts';
 
-// Browser-local workspace store shaped like the Amplify schema (amplify/data/resource.ts).
+// Browser-local workspace store; synced outcomes map to migrations/ (Amplify Gen 3 backend).
 // Persistence lives in persist.ts (schema v3, per-note keys); this module is the React facade.
 
 export type { Status, Note, Task, State, Extraction, DecisionRef } from './persist.ts';

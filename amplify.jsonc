@@ -1,0 +1,34 @@
+{
+  "name": "deskmind",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  // Client-side routes (/app/*, /login) serve index.html on a direct visit (core-routes.md)
+  "spa_fallback": "/index.html",
+  "backend": {
+    "auth": {
+      "appName": "Deskmind",
+      "emailAndPassword": {
+        "enabled": true
+      },
+      // The orchestrator's own dev server; local run trusts the one it starts without an entry
+      "trustedOrigins": ["http://localhost:5180"]
+    }
+  },
+  "env": {
+    "preview": {},
+    "production": {
+      // Same sign-in settings without the localhost origin
+      "backend": {
+        "auth": {
+          "appName": "Deskmind",
+          "emailAndPassword": {
+            "enabled": true
+          }
+        }
+      }
+    }
+  }
+}

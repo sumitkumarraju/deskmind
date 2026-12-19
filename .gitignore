@@ -23,10 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 
-# amplify
+# amplify (Gen 3)
 .amplify
-amplify_outputs*
-amplifyconfiguration*
+.secrets/
+/amplify.local.json
 
 # secrets
 .env
