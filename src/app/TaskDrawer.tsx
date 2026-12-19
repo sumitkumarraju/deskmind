@@ -27,6 +27,7 @@ import {
   type Task,
 } from '../lib/store.ts';
 import { toast } from '../lib/toast.ts';
+import { useSyncStatus } from '../lib/cloud/syncRunner.ts';
 
 type Props = { task: Task | null; members: string[]; notes: Note[]; onClose(): void };
 
@@ -68,6 +69,7 @@ export function TaskDrawer({ task, members, notes, onClose }: Props) {
 function TaskForm({ task, members, notes, onClose }: { task: Task; members: string[]; notes: Note[]; onClose(): void }) {
   const uid = useId();
   const { status: storeStatus } = useSaveStatus();
+  const { titles: syncedTitles } = useSyncStatus();
   const [draft, setDraft] = useState<Patch>({});
   const [titleText, setTitleText] = useState(task.title);
   const [titleError, setTitleError] = useState(false);
@@ -145,6 +147,8 @@ function TaskForm({ task, members, notes, onClose }: { task: Task; members: stri
   }
 
   const source = task.sourceNoteId ? notes.find((n) => n.id === task.sourceNoteId) : undefined;
+  // A teammate's task: its note lives in their browser, so only the synced title is shown.
+  const remoteSourceTitle = source ? null : (syncedTitles[task.id] ?? null);
   const titleErrId = `${uid}-title-error`;
 
   return (
@@ -274,6 +278,7 @@ function TaskForm({ task, members, notes, onClose }: { task: Task; members: stri
             <ArrowUpRight size={14} aria-hidden />
           </a>
         )}
+        {remoteSourceTitle && <p className="self-start text-[14px] leading-5 text-muted">From {remoteSourceTitle}</p>}
       </div>
 
       <div className="sticky bottom-0 flex items-center justify-between gap-2 border-t border-line bg-surface px-6 py-3 max-md:px-4">

@@ -342,3 +342,28 @@ References read: `references/backend-sdk-client.md` (`from().insert().select().s
 (query patterns). `src/lib/cloud/teams.ts` takes the client as a parameter, inserts only the
 granted columns (`teams.name`; `team_members.team_id, display_name, role`) and joins through
 `rpc('join_team')`, as the 04-01 policies require.
+
+### Task 3: sync, guest-to-account migration, team decisions
+
+References read: `references/backend-sdk-client.md` (`upsert(rows, { onConflict })`, at most
+1,000 rows per read so pulls page with `order` + `range`, `[]` from a policy is not an error),
+`references/backend-auth-data-api.md` ("Upsert" needs SELECT + INSERT + UPDATE grants and
+policies, which the 04-01 migrations give `tasks` and `decisions`; no DELETE, so deletes are
+tombstones), `references/backend-page-with-login.md` step 6 (check the page in a headless browser
+with throwaway users, delete each one afterwards), `references/backend-auth-users.md` (user delete).
+
+Commands:
+- `aws amplifygen3 local status`
+- `aws amplifygen3 local db query "select ... from public.tasks ..."` (debugging the browser check)
+- `aws amplifygen3 local db query "select email from auth.\"user\" where email like 'check-%@example.com'"`
+- `aws amplifygen3 local backend user delete --email check-{a,b}-<stamp>@example.com --yes` (14 users,
+  7 runs of the two-browser check; all deleted, then `teams`, `team_members`, `tasks`, `decisions`
+  all 0 rows)
+
+Two-browser check (headless Chrome, two separate contexts, :5180 dev server against the local
+stack): 15/15 passed. Guest keeps 2 notes and 8 tasks after sign-up; team auto-created; join code
+copied from the Team panel; invalid and unknown codes rejected inline; B joins; A's former guest tasks
+reach B; A's new task appears in B's Doing column in 10.5 s without a reload and B's move to Done reaches A
+in 11.6 s; B's on-device extraction decision shows on A's Decisions page under "From your team";
+session survives reload; 83 backend requests checked and none carried a note body, task notes or
+an extraction; the password went only to `/auth`.

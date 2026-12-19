@@ -7,6 +7,8 @@ import { Skeleton } from '../components/ui/Skeleton.tsx';
 import { extract } from '../engine/client.ts';
 import { todayIso } from '../engine/dates.ts';
 import { groupDecisions } from '../lib/decisions.ts';
+import { teamDecisions } from '../lib/cloud/merge.ts';
+import { useSyncStatus } from '../lib/cloud/syncRunner.ts';
 import { CommitmentsPanel } from './CommitmentsPanel.tsx';
 import { findDrift, type DriftPair, type DriftSide } from '../lib/drift.ts';
 import { formatDay, formatListDate, plural } from '../lib/format.ts';
@@ -313,7 +315,47 @@ export function DecisionsView() {
         )}
         <CommitmentsPanel />
         {content}
+        <TeamDecisions query={query} noteIds={notes.map((n) => n.id)} />
       </div>
     </div>
+  );
+}
+
+// Decisions teammates extracted from their own notes (synced text, date and note title only, D-1).
+// No link: the note body lives in the teammate's browser.
+function TeamDecisions({ query, noteIds }: { query: string; noteIds: string[] }) {
+  const sync = useSyncStatus();
+  const items = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return teamDecisions(sync.remoteDecisions, new Set(noteIds)).filter((d) => !q || d.text.toLowerCase().includes(q));
+  }, [sync.remoteDecisions, noteIds, query]);
+  if (sync.status === 'off') return null;
+  return (
+    <section aria-labelledby="dg-team">
+      <header className="sticky top-0 z-10 flex items-baseline gap-2 bg-bg/95 px-3 py-2">
+        <h2 id="dg-team" className="text-[14px] font-medium leading-5 text-ink">
+          From your team
+        </h2>
+        {sync.teamName && <span className="min-w-0 truncate text-[12px] leading-4 text-muted">{sync.teamName}</span>}
+      </header>
+      {items.length === 0 ? (
+        <p className="px-3 py-2 text-[14px] leading-5 text-muted">
+          {query.trim() ? 'No team decisions match your search.' : 'No team decisions yet. Decisions your teammates extract show up here.'}
+        </p>
+      ) : (
+        <ul className="flex flex-col">
+          {items.map((d) => (
+            <li key={d.key} className="flex flex-col gap-1 rounded-lg p-3">
+              <span className="text-[14px] leading-5 text-ink">{d.text}</span>
+              <span className="text-[12px] leading-4 text-muted">
+                {[d.noteTitle, d.decidedOn, d.createdBy && sync.members[d.createdBy] ? `decided by ${sync.members[d.createdBy]}` : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -163,7 +163,8 @@ function blockers(raw: unknown, self: string): string[] {
   return out;
 }
 
-function sanitizeTask(raw: unknown, index: number, now: string): Task | null {
+/** Rebuilds one Task from untrusted input (also used for rows pulled from the team, T-04-08). */
+export function sanitizeTask(raw: unknown, index: number, now: string): Task | null {
   if (!isRec(raw)) return null;
   const tid = id(get(raw, 'id'));
   const status = get(raw, 'status');

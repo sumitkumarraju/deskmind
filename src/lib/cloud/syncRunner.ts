@@ -1,0 +1,366 @@
+// Team sync loop (04-02, D-3, WS-07, WS-11). For a signed-in account: every 10 s while the tab is
+// visible, pull the team's tasks and decisions changed since the cursor, merge them into the local
+// store (lib/store applyRemote), then push local changes (upserts; deletes are tombstones). No
+// realtime in Gen 3, so this polls. The local store stays the source of truth offline.
+// Only merge.ts payloads leave the device (D-1 whitelist): never a note body or task notes.
+import { useSyncExternalStore } from 'react';
+import { applyRemote, getState, subscribeWorkspace } from '../store.ts';
+import type { Task } from '../persist.ts';
+import { getBackend, type BackendClient, type SessionStoreChoice } from './backend.ts';
+import {
+  OWNER_KEY,
+  applyDecisionRows,
+  applyPull,
+  decisionsFromNotes,
+  diffDecisions,
+  diffForPush,
+  fieldsOf,
+  loadSyncState,
+  nextCursor,
+  ownerOf,
+  pullSince,
+  saveSyncState,
+  type RemoteDecision,
+  type SyncState,
+} from './merge.ts';
+import { createTeam, listMyTeams } from './teams.ts';
+
+export const SYNC_INTERVAL_MS = 10_000;
+export const ERROR_BACKOFF_MS = 30_000;
+/** A local edit pushes this soon after it settles, instead of waiting for the next 10 s tick. */
+export const LOCAL_EDIT_PUSH_MS = 1_500;
+const PAGE = 1000; // the Data API returns at most 1,000 rows per read
+const PUSH_CHUNK = 200;
+const TASK_COLS = 'id, title, status, assignee, due, priority, position, blocked_by, source_note_title, deleted_at, updated_at';
+const DECISION_COLS = 'local_key, text, decided_on, note_title, created_by, deleted_at, updated_at';
+
+export type SyncStatus = 'off' | 'syncing' | 'synced' | 'offline' | 'error' | 'paused';
+export type SyncView = {
+  status: SyncStatus;
+  at: number | null;
+  teamId: string | null;
+  teamName: string | null;
+  /** This browser holds another account's workspace; waiting for the user's choice. */
+  conflict: boolean;
+  remoteDecisions: Record<string, RemoteDecision>;
+  members: Record<string, string>;
+  titles: Record<string, string>;
+};
+
+const OFF: SyncView = { status: 'off', at: null, teamId: null, teamName: null, conflict: false, remoteDecisions: {}, members: {}, titles: {} };
+
+let view: SyncView = OFF;
+const listeners = new Set<() => void>();
+let userId: string | null = null;
+let store: SessionStoreChoice = 'localStorage';
+let displayName = '';
+let timer: ReturnType<typeof setTimeout> | null = null;
+let running = false;
+let again = false;
+let localOnly = false;
+let unsubscribeStore: (() => void) | null = null;
+let applying = false;
+
+// Local edits (not our own applyRemote) bring the next cycle forward.
+function onLocalChange() {
+  if (applying || !userId) return;
+  if (running) {
+    again = true;
+    return;
+  }
+  if (view.status === 'offline' || view.status === 'error' || view.status === 'paused') return;
+  schedule(LOCAL_EDIT_PUSH_MS);
+}
+
+function kv(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function emit(patch: Partial<SyncView>) {
+  view = { ...view, ...patch };
+  listeners.forEach((l) => l());
+}
+
+function fromState(s: SyncState): Partial<SyncView> {
+  return { teamId: s.teamId, teamName: s.teamName, remoteDecisions: s.remoteDecisions, members: s.members, titles: s.titles };
+}
+
+function load(): SyncState | null {
+  const k = kv();
+  return k && userId ? loadSyncState(k, userId) : null;
+}
+
+function save(s: SyncState) {
+  const k = kv();
+  if (k && userId) saveSyncState(k, userId, s);
+}
+
+function schedule(ms: number) {
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+  if (!userId || document.visibilityState !== 'visible') return;
+  timer = setTimeout(() => void cycle(), ms);
+}
+
+const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+class SyncError extends Error {
+  offline: boolean;
+  constructor(message: string, offline: boolean) {
+    super(message);
+    this.offline = offline;
+  }
+}
+
+function check<T>(label: string, r: { data: T; error: { message?: string } | null; status?: number }): T {
+  if (r.error) throw new SyncError(`${label}: ${r.error.message ?? 'failed'}`, r.status === 0 || offlineNow());
+  return r.data;
+}
+
+async function readAll(client: BackendClient, table: 'tasks' | 'decisions', cols: string, teamId: string, since: string | null): Promise<Record<string, unknown>[]> {
+  const out: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = client.from(table).select(cols).eq('team_id', teamId);
+    if (since) q = q.gt('updated_at', since);
+    const rows = check(`pull ${table}`, await q.order('updated_at').order(table === 'tasks' ? 'id' : 'local_key').range(from, from + PAGE - 1)) as unknown as Record<string, unknown>[] | null;
+    out.push(...(rows ?? []));
+    if (!rows || rows.length < PAGE) return out;
+  }
+}
+
+/** Picks or creates the team on the first cycle for this user (WS-11). */
+async function ensureTeam(client: BackendClient, s: SyncState): Promise<SyncState> {
+  if (s.teamId) return s;
+  const teams = await listMyTeams(client);
+  if (teams.error) throw new SyncError('list teams', teams.error === 'offline');
+  let team = teams.data[0] ?? null;
+  if (!team) {
+    const created = await createTeam(client, getState().teamName || 'My team', displayName);
+    if (created.error) throw new SyncError('create team', created.error === 'offline');
+    team = created.data;
+  }
+  return { ...s, teamId: team.id, teamName: team.name };
+}
+
+function sourceTitleFor(s: SyncState) {
+  const notes = new Map(getState().notes.map((n) => [n.id, n.title]));
+  return (t: Task) => (t.sourceNoteId && notes.get(t.sourceNoteId)) || s.titles[t.id] || null;
+}
+
+async function cycle(): Promise<void> {
+  if (!userId) return;
+  if (running) {
+    again = true;
+    return;
+  }
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+  running = true;
+  const me = userId;
+  let next = SYNC_INTERVAL_MS;
+  try {
+    if (offlineNow()) {
+      emit({ status: 'offline' });
+      return;
+    }
+    const client = await getBackend(store).catch(() => null);
+    if (!client) {
+      emit({ status: offlineNow() ? 'offline' : 'off' });
+      return;
+    }
+    let s = load();
+    if (!s) return;
+
+    // Whose local workspace is this? Unclaimed: claim it, and every local task and decision uploads.
+    const k = kv();
+    const owner = k ? ownerOf(k, me) : 'mine';
+    // Owned by another account (shared browser): never auto-upload, wait for the banner choice (T-04-12).
+    if (owner === 'other') {
+      emit({ status: 'paused', conflict: !localOnly, ...fromState(s) });
+      return;
+    }
+    if (owner === 'unclaimed') {
+      try {
+        k?.setItem(OWNER_KEY, me);
+      } catch {
+        // blocked storage: claim again next time
+      }
+    }
+    if (!view.conflict) emit({ status: view.status === 'synced' ? 'synced' : 'syncing' });
+
+    s = await ensureTeam(client, s);
+    s.claimed = true;
+    const teamId = s.teamId!;
+
+    // Pull first, so a push never overwrites a teammate's newer field with a stale value.
+    const since = pullSince(s.cursor);
+    const [taskRows, decisionRows, memberRows] = await Promise.all([
+      readAll(client, 'tasks', TASK_COLS, teamId, since),
+      readAll(client, 'decisions', DECISION_COLS, teamId, since),
+      client.from('team_members').select('user_id, display_name').eq('team_id', teamId).range(0, 199),
+    ]);
+    if (userId !== me) return; // signed out meanwhile
+    const members = { ...s.members };
+    for (const m of (check('members', memberRows) ?? []) as { user_id: string; display_name: string }[]) {
+      if (typeof m.user_id === 'string' && typeof m.display_name === 'string') members[m.user_id] = m.display_name.slice(0, 80);
+    }
+    const pulled = applyPull(getState().tasks, s, taskRows);
+    applying = true;
+    try {
+      applyRemote({ upserts: pulled.upserts, removeIds: pulled.removeIds, members: Object.values(members).filter(Boolean) });
+    } finally {
+      applying = false;
+    }
+    s = {
+      ...s,
+      snapshot: pulled.snapshot,
+      titles: pulled.titles,
+      members,
+      remoteDecisions: applyDecisionRows(s.remoteDecisions, decisionRows),
+      cursor: nextCursor([...taskRows, ...decisionRows], s.cursor),
+    };
+    save(s);
+
+    // Push local changes since the snapshot (upserts need select+insert+update policies: 04-01).
+    const plan = diffForPush(getState().tasks, s.snapshot, teamId, sourceTitleFor(s));
+    const local = new Map(getState().tasks.map((t) => [t.id, t]));
+    const rows = [...plan.upserts, ...plan.tombstones];
+    for (let i = 0; i < rows.length; i += PUSH_CHUNK) {
+      const chunk = rows.slice(i, i + PUSH_CHUNK);
+      check('push tasks', await client.from('tasks').upsert(chunk, { onConflict: 'team_id,id' }));
+      for (const r of chunk) {
+        const t = local.get(r.id);
+        if (r.deleted_at || !t) delete s.snapshot[r.id];
+        else s.snapshot[r.id] = fieldsOf(t);
+      }
+      save(s);
+    }
+    const decisions = diffDecisions(decisionsFromNotes(getState().notes), s.decisionsPushed, teamId);
+    for (let i = 0; i < decisions.rows.length; i += PUSH_CHUNK) {
+      check('push decisions', await client.from('decisions').upsert(decisions.rows.slice(i, i + PUSH_CHUNK), { onConflict: 'team_id,local_key' }));
+    }
+    s.decisionsPushed = decisions.pushed;
+    save(s);
+    emit({ status: 'synced', at: Date.now(), conflict: false, ...fromState(s) });
+  } catch (e) {
+    const offline = (e instanceof SyncError && e.offline) || offlineNow();
+    emit({ status: offline ? 'offline' : 'error' });
+    next = ERROR_BACKOFF_MS;
+  } finally {
+    running = false;
+    if (userId === me) {
+      if (again) {
+        again = false;
+        schedule(0);
+      } else schedule(next);
+    }
+  }
+}
+
+function onVisibility() {
+  if (document.visibilityState === 'visible') void cycle();
+  else if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+}
+
+function onOnline() {
+  void cycle();
+}
+
+/** Starts syncing for this account (idempotent per user). */
+export function startSync(id: string, sessionStore: SessionStoreChoice, name: string): void {
+  if (userId === id) return;
+  stopSync();
+  userId = id;
+  store = sessionStore;
+  displayName = name;
+  localOnly = false;
+  const s = load();
+  view = { ...OFF, status: 'syncing', ...(s ? fromState(s) : {}) };
+  listeners.forEach((l) => l());
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('online', onOnline);
+  unsubscribeStore = subscribeWorkspace(onLocalChange);
+  void cycle();
+}
+
+export function stopSync(): void {
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+  userId = null;
+  unsubscribeStore?.();
+  unsubscribeStore = null;
+  document.removeEventListener('visibilitychange', onVisibility);
+  window.removeEventListener('online', onOnline);
+  view = OFF;
+  listeners.forEach((l) => l());
+}
+
+export function syncNow(): void {
+  void cycle();
+}
+
+/**
+ * Switches the team this browser syncs with. Tasks the snapshot says came from the old team leave
+ * this browser (they stay in that team); unsynced local tasks push to the new team.
+ */
+export function setActiveTeam(teamId: string | null, teamName: string | null = null): void {
+  const s = load();
+  if (!s || s.teamId === teamId) return;
+  const oldIds = Object.keys(s.snapshot);
+  if (s.teamId && oldIds.length) applyRemote({ upserts: [], removeIds: oldIds, members: [] });
+  const next: SyncState = {
+    ...s,
+    teamId,
+    teamName,
+    cursor: null,
+    snapshot: {},
+    decisionsPushed: {},
+    remoteDecisions: {},
+    titles: {},
+    members: {},
+  };
+  save(next);
+  emit(fromState(next));
+  syncNow();
+}
+
+/** The banner's "Upload to my team": claim this browser's workspace for the account and push it. */
+export function claimAndUpload(): void {
+  const k = kv();
+  if (!k || !userId) return;
+  try {
+    k.setItem(OWNER_KEY, userId);
+  } catch {
+    return;
+  }
+  emit({ conflict: false });
+  syncNow();
+}
+
+/** The banner's "Keep local only": nothing uploads; sync stays paused for this browser session. */
+export function keepLocalOnly(): void {
+  localOnly = true;
+  emit({ conflict: false, status: 'paused' });
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+export function useSyncStatus(): SyncView {
+  return useSyncExternalStore(subscribe, () => view, () => view);
+}
+
+export function getSyncView(): SyncView {
+  return view;
+}

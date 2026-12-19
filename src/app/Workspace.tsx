@@ -26,6 +26,7 @@ import { lastNavigationWasPop, navigate, useRoute } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
 import { clearSession, getSession, loginPath } from '../lib/session.ts';
 import { getBackend, sessionStoreFor } from '../lib/cloud/backend.ts';
+import { claimAndUpload, keepLocalOnly, setActiveTeam, startSync, stopSync, useSyncStatus, type SyncView } from '../lib/cloud/syncRunner.ts';
 import {
   createNote,
   dismissStorageIssue,
@@ -152,12 +153,58 @@ function StorageBanner({ issue }: { issue: StorageIssue }) {
   );
 }
 
+const SYNC_LABEL: Record<SyncView['status'], string> = {
+  off: '',
+  syncing: 'Syncing…',
+  synced: 'Synced',
+  offline: 'Offline, changes saved here',
+  error: 'Sync paused, retrying',
+  paused: 'Sync paused',
+};
+
+function SyncChip({ sync, onOpen }: { sync: SyncView; onOpen: () => void }) {
+  const dot = sync.status === 'synced' ? 'bg-accent' : sync.status === 'syncing' ? 'bg-muted' : 'bg-danger';
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${SYNC_LABEL[sync.status]}${sync.teamName ? `, team ${sync.teamName}` : ''}. Open team`}
+      className="press inline-flex h-7 items-center gap-2 rounded-full border border-line bg-surface px-3 text-[12px] leading-4 text-muted hover:text-ink"
+    >
+      <span aria-hidden className={cn('size-2 rounded-full', dot)} />
+      <span role="status">{SYNC_LABEL[sync.status]}</span>
+    </button>
+  );
+}
+
+function ClaimBanner() {
+  return (
+    <div role="alert" className="m-4 mb-0 flex shrink-0 flex-wrap items-start gap-3 rounded-xl border border-line bg-surface p-3 md:m-6 md:mb-0">
+      <span className="flex h-5 shrink-0 items-center">
+        <WarningCircle size={16} aria-hidden className="text-accent-text" />
+      </span>
+      <p className="min-w-0 flex-1 text-[14px] leading-5 text-ink">
+        This browser holds another account's workspace. Upload its tasks and decisions to your team, or keep them here only.
+      </p>
+      <div className="flex shrink-0 gap-2">
+        <Button size="sm" variant="ink" onClick={() => claimAndUpload()}>
+          Upload to my team
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => keepLocalOnly()}>
+          Keep local only
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function Workspace() {
   const { teamName, members, tasks, notes } = useWorkspace();
   // Display name from the device session (empty for guests); falls back to the team name.
   const [profileName] = useState(() => getSession()?.name || null);
   const signOut = async () => {
     const session = getSession();
+    stopSync();
     if (session?.account) {
       try {
         await (await getBackend(sessionStoreFor(session.remember)))?.auth.signOut();
@@ -180,7 +227,12 @@ export function Workspace() {
         const client = await getBackend(sessionStoreFor(session.remember));
         if (!client || !live) return;
         const { data, error } = await client.auth.getSession();
-        if (!live || error || data.session) return;
+        if (!live) return;
+        if (error || data.session) {
+          // Alive, or unreachable (keep working offline): sync runs and retries on its own.
+          startSync(session.account!.userId, sessionStoreFor(session.remember), session.name);
+          return;
+        }
         clearSession();
         try {
           sessionStorage.setItem(AUTH_NOTICE_KEY, 'Your session ended. Sign in again.');
@@ -195,6 +247,7 @@ export function Workspace() {
     })();
     return () => {
       live = false;
+      stopSync();
     };
   }, []);
   const { issue } = useSaveStatus();
@@ -203,7 +256,8 @@ export function Workspace() {
   const [resetOpen, setResetOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
-  const [activeTeam, setActiveTeam] = useState<{ id: string; name: string } | null>(null);
+  const sync = useSyncStatus();
+  const activeTeam = sync.teamId ? { id: sync.teamId, name: sync.teamName ?? '' } : null;
   const mainRef = useRef<HTMLElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -513,6 +567,12 @@ export function Workspace() {
 
             <main ref={mainRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
               <StorageBanner issue={issue} />
+              {sync.conflict && <ClaimBanner />}
+              {sync.status !== 'off' && (
+                <div className="flex shrink-0 justify-end px-4 pt-2 md:px-6">
+                  <SyncChip sync={sync} onOpen={() => setTeamOpen(true)} />
+                </div>
+              )}
               <motion.div
                 key={viewKey}
                 initial={{ opacity: 0 }}
@@ -584,7 +644,7 @@ export function Workspace() {
             open={teamOpen}
             onClose={() => setTeamOpen(false)}
             activeTeamId={activeTeam?.id ?? null}
-            onActiveTeam={(id, name) => setActiveTeam(id ? { id, name: name ?? '' } : null)}
+            onActiveTeam={(id, name) => setActiveTeam(id, name)}
           />
         </Suspense>
       )}

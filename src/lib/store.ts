@@ -169,6 +169,11 @@ export function useSaveStatus(): { status: SaveStatus; issue: StorageIssue } {
   return useSyncExternalStore(subscribeSave, () => save, () => save);
 }
 
+/** Plain subscription to workspace changes (used by the team sync runner). */
+export function subscribeWorkspace(l: () => void): () => void {
+  return subscribe(l);
+}
+
 export function getState(): State {
   return state;
 }
@@ -393,6 +398,35 @@ export function deleteTask(id: string): Task | null {
   writeMetaNow();
   rememberDeleted({ kind: 'task', task, index });
   return task;
+}
+
+// ---------- team sync ----------
+
+const MAX_ROSTER = 50;
+
+/**
+ * Applies rows pulled from the team (lib/cloud/syncRunner): replaces or inserts tasks by id, removes
+ * removeIds and adds member names to the roster (cap 50, existing order kept). This is not a local
+ * edit for sync purposes: the runner compares the store against its own snapshot, so no flag is
+ * needed. Blockers that point at unknown tasks are dropped, as on load.
+ */
+export function applyRemote({ upserts, removeIds, members }: { upserts: Task[]; removeIds: string[]; members: string[] }): void {
+  if (upserts.length === 0 && removeIds.length === 0 && members.every((m) => state.members.includes(m))) return;
+  const drop = new Set(removeIds);
+  const incoming = new Map(upserts.map((t) => [t.id, t]));
+  let tasks = state.tasks.filter((t) => !drop.has(t.id)).map((t) => incoming.get(t.id) ?? t);
+  const known = new Set(tasks.map((t) => t.id));
+  const added = upserts.filter((t) => !known.has(t.id) && !drop.has(t.id));
+  tasks = [...added, ...tasks];
+  const ids = new Set(tasks.map((t) => t.id));
+  tasks = tasks.map((t) => (t.blockedBy.every((b) => ids.has(b)) ? t : { ...t, blockedBy: t.blockedBy.filter((b) => ids.has(b)) }));
+  const roster = [...state.members];
+  for (const m of members) {
+    const name = m.trim().slice(0, 40);
+    if (name && !roster.includes(name) && roster.length < MAX_ROSTER) roster.push(name);
+  }
+  set({ ...state, tasks, members: roster });
+  writeMetaNow();
 }
 
 // ---------- reset ----------
