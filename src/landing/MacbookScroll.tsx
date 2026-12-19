@@ -56,7 +56,11 @@ export function MacbookScroll() {
   return (
     <section id="how" aria-labelledby="how-title" className="relative overflow-x-clip">
       <p className="pt-24 text-center font-mono text-[12px] uppercase tracking-[0.16em] text-muted md:pt-32">How it works</p>
-      <div className="sticky top-20 z-20 mx-auto mt-6 flex w-full max-w-xl flex-col-reverse items-center gap-2 px-4">
+      {/* Normal-flow title above the sticky bar, so the bar never scrolls over it. */}
+      <h2 id="how-title" className="mt-4 mb-6 px-4 text-center text-[28px] font-bold tracking-[-0.03em] text-ink md:text-5xl">
+        Talk. Review. Ship.
+      </h2>
+      <div className="sticky top-20 z-20 mx-auto flex w-full max-w-xl flex-col-reverse items-center gap-2 px-4">
         <p className="glass relative rounded-2xl px-4 py-2 text-center text-[14px] leading-snug text-ink">{STEPS[step].caption}</p>
         <div role="tablist" aria-label="How it works steps" className="glass relative grid w-full grid-cols-3 gap-1 rounded-full p-1">
           {STEPS.map((s, i) => (
@@ -78,14 +82,7 @@ export function MacbookScroll() {
         </div>
       </div>
       <div ref={ref} id="how-panel" role="tabpanel" aria-labelledby={`how-tab-${step}`}>
-        <Macbook
-          onProgress={onProgress}
-          title={
-            <span id="how-title" className="text-[28px] tracking-[-0.03em] text-ink md:text-5xl">
-              Talk. Review. Ship.
-            </span>
-          }
-        >
+        <Macbook onProgress={onProgress} title={null}>
           <StoryScreens step={step} />
         </Macbook>
       </div>

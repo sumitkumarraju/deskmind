@@ -93,20 +93,23 @@ export const MacbookScroll = ({
 
   return (
     <div className="flex shrink-0 flex-col items-center justify-start">
-      <motion.h2
-        style={
-          reduce
-            ? undefined
-            : { translateY: textTransform, opacity: textOpacity }
-        }
-        className="mb-10 px-4 text-center text-3xl font-bold text-neutral-800 will-change-[transform,opacity] md:mb-0 dark:text-white"
-      >
-        {title || (
-          <span>
-            This Macbook is built with Tailwindcss. <br /> No kidding.
-          </span>
-        )}
-      </motion.h2>
+      {/* title={null} renders no heading (the caller places its own above a sticky bar). */}
+      {title !== null && (
+        <motion.h2
+          style={
+            reduce
+              ? undefined
+              : { translateY: textTransform, opacity: textOpacity }
+          }
+          className="mb-10 px-4 text-center text-3xl font-bold text-neutral-800 will-change-[transform,opacity] md:mb-0 dark:text-white"
+        >
+          {title || (
+            <span>
+              This Macbook is built with Tailwindcss. <br /> No kidding.
+            </span>
+          )}
+        </motion.h2>
+      )}
       {/* Pinned track: the stage stays put (compositor sticky) while the lid opens. */}
       <div
         ref={ref}
