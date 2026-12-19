@@ -260,7 +260,7 @@ body {
 .accent-fill:hover,
 .accent-fill:focus-visible {
   filter: brightness(1.04);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px color-mix(in oklch, var(--accent) 45%, transparent), 0 6px 20px -6px var(--glow);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent), 0 6px 20px -6px var(--glow);
 }
 
 .review-card {
@@ -268,8 +268,8 @@ body {
 }
 
 .review-card[data-state='on'] {
-  border-color: color-mix(in oklch, var(--accent) 55%, var(--line));
-  background: color-mix(in oklch, var(--accent) 6%, var(--surface));
+  border-color: color-mix(in oklab, var(--accent) 55%, var(--line));
+  background: color-mix(in oklab, var(--accent) 6%, var(--surface));
   box-shadow: inset 3px 0 0 var(--accent), var(--shadow);
 }
 
@@ -280,7 +280,7 @@ body {
 
 @media (prefers-color-scheme: dark) {
   .review-card[data-state='on'] {
-    background: color-mix(in oklch, var(--accent) 9%, var(--surface));
+    background: color-mix(in oklab, var(--accent) 9%, var(--surface));
   }
 }
 
@@ -337,7 +337,7 @@ body {
 
   .accent-fill:hover,
   .accent-fill:focus-visible {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px color-mix(in oklch, var(--accent) 45%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
   }
 
   .tick-pop,
