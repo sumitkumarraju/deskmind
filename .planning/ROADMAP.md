@@ -117,7 +117,13 @@ Plans:
   3. A visitor can use the full workspace without signing up (stored only in their browser), then sign up and keep all their notes and tasks
   4. The app is live on the Amplify free tier at a public URL and deep links work on refresh
   5. Proof that the Amplify skill from the AWS Agent Toolkit was installed and used is captured (screenshots or logs)
-**Plans**: TBD
+**Plans:** 4 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Remove Gen 2, create the Gen 3 app, local backend: auth, teams/tasks/decisions migrations with RLS, join_team, policy check, proof log
+- [ ] 04-02-PLAN.md — Client: real email sign-in behind the session API, teams by join code, 10 s sync, guest-to-account migration
+- [ ] 04-03-PLAN.md — Deploy to preview, live headless e2e, README and cost, proof screenshots; production after the user's yes
+- [ ] 04-04-PLAN.md — (lower priority) Whisper weights from our own origin; EventBridge + Lambda + SES digest in infra/digest
 
 ### Phase 5: Submission Package
 **Goal**: Judges can understand, run and evaluate Deskmind from the repo, video and article alone
