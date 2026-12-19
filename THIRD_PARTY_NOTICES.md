@@ -18,13 +18,13 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 - Licence: MIT (https://github.com/microsoft/onnxruntime/blob/main/LICENSE)
 - Use: WebAssembly inference backend. The wasm and its loader are bundled and served from Deskmind's own origin, so no runtime request goes to a third-party CDN for them.
 
-## Whisper tiny.en weights
+## Whisper small weights (multilingual)
 
-- Model: `onnx-community/whisper-tiny.en` at revision `794207fec2761281fe63a23a94b7e9f53a4efbc1`
-- Licence: Apache-2.0 ONNX export of OpenAI Whisper (original weights and code MIT, https://github.com/openai/whisper/blob/main/LICENSE)
-- Source: https://huggingface.co/onnx-community/whisper-tiny.en/tree/794207fec2761281fe63a23a94b7e9f53a4efbc1
-- Redistribution: Deskmind serves an unmodified copy of seven files from that revision (the configs, tokenizer and the q8 encoder and decoder, about 43 MB) from its own origin under `/models/onnx-community/whisper-tiny.en/`, under the Apache-2.0 licence (https://www.apache.org/licenses/LICENSE-2.0). The files are not committed to this repository: `scripts/fetch-whisper.mjs` downloads them at build time from the pinned revision and fails the build unless each one matches the sha256 and size in `scripts/whisper-manifest.json`.
-- Use: speech-to-text only. The browser downloads the weights once from Deskmind's own site on the first recording and caches them. Audio is processed in the browser and is never uploaded or stored.
+- Model: `onnx-community/whisper-small` at revision `36050c46d777d46dc4b5f43f6d90574fc38f8732`
+- Licence: Apache-2.0 ONNX export of OpenAI Whisper small (`openai/whisper-small`, Apache-2.0; original Whisper code and weights MIT, https://github.com/openai/whisper/blob/main/LICENSE)
+- Source: https://huggingface.co/onnx-community/whisper-small/tree/36050c46d777d46dc4b5f43f6d90574fc38f8732
+- Redistribution: Deskmind serves an unmodified copy of seven files from that revision (the configs, tokenizer and the q8 encoder and decoder, about 252 MB) from its own origin under `/models/onnx-community/whisper-small/`, under the Apache-2.0 licence (https://www.apache.org/licenses/LICENSE-2.0). The files are not committed to this repository: `scripts/fetch-whisper.mjs` downloads them at build time from the pinned revision and fails the build unless each one matches the sha256 and size in `scripts/whisper-manifest.json`.
+- Use: speech-to-text, language detection and speech-to-English translation only. The browser downloads the weights once from Deskmind's own site on the first recording and caches them. Audio is processed in the browser and is never uploaded or stored.
 
 ## Aceternity UI
 

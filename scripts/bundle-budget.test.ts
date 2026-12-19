@@ -12,7 +12,7 @@ const DIST = join(ROOT, 'dist');
 const MANIFEST = join(DIST, '.vite', 'manifest.json');
 const BUDGET = 250 * 1024;
 const LAZY_ROUTES = ['src/app/Workspace.tsx'];
-const FORBIDDEN = ['onnxruntime', '@huggingface/transformers', 'whisper-tiny'];
+const FORBIDDEN = ['onnxruntime', '@huggingface/transformers', 'whisper-tiny', 'whisper-small'];
 
 type Chunk = { file: string; src?: string; isEntry?: boolean; imports?: string[] };
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// D-5 / T-04-19: fetch the Whisper tiny.en weights at build time so the browser loads them from
+// D-5 / T-04-19: fetch the multilingual Whisper small weights at build time so the browser loads them from
 // Deskmind's own origin (/models/<model>/...) and never from huggingface.co.
 // Every file comes from the pinned revision in scripts/whisper-manifest.json and must match its
 // sha256 and size; a mismatch or HTTP error exits 1 and fails the build. No dependencies.

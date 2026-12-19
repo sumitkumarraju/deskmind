@@ -6,6 +6,11 @@
 // Live capture (S-01): while recording, every 8 s the new audio is transcribed on device and the
 // uncommitted transcript tail is re-extracted, so tasks appear before Stop. It is best-effort;
 // the full transcript produced on Stop is authoritative and goes through the normal review.
+// Languages: Whisper detects the spoken language (or uses the one picked here). The note keeps
+// the transcript in that language plus an English translation, which the English-only extraction
+// engine reads. Live slices are translated to English so live tasks appear during the meeting.
+// After Stop the whole recording is transcribed, then translated as one piece: reusing the live
+// slices for the note was measured to drop sentences that a slice cut in half.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Microphone, MicrophoneSlash, Prohibit, WarningCircle, WaveformSlash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
@@ -37,11 +42,20 @@ import {
   type Recorder,
   type SpeechEvents,
 } from '../speech/client.ts';
+import {
+  LANGUAGE_CHOICES,
+  composeNoteBody,
+  languageForWorker,
+  languageName,
+  type LanguageChoice,
+} from '../speech/languages.ts';
 import { GapCoach } from './GapCoach.tsx';
 import { LiveCapture } from './LiveCapture.tsx';
 import { initialRecordState, needsDiscardConfirm, recordReducer, stepsFor, type RecordErrorKind } from './recordMachine.ts';
 
 const TITLE_ID = 'record-title';
+const LANGUAGE_ID = 'record-language';
+const LANGUAGE_HINT_ID = 'record-language-hint';
 const CONFIRM_ID = 'record-discard-title';
 const BAR_COUNT = 24;
 const CLOSE_MS = 150;
@@ -163,6 +177,13 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   const [open, setOpen] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [bg, setBg] = useState<Background>({ loaded: 0, total: MODEL_MB * 1e6, ready: false, error: false });
+  const [choice, setChoice] = useState<LanguageChoice>('auto');
+  /** Language of the current recording: picked, or detected by the first live slice / the final pass. */
+  const [heard, setHeard] = useState<{ language: string; detected: boolean } | null>(null);
+  /** After Stop: the English translation pass is running. */
+  const [translating, setTranslating] = useState(false);
+  const choiceRef = useRef<LanguageChoice>('auto');
+  const liveLanguageRef = useRef<string | null>(null);
 
   const mounted = useRef(true);
   const recorderRef = useRef<Recorder | null>(null);
@@ -266,17 +287,34 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       return;
     }
     transcribingRef.current = true;
-    let text: string;
+    let original: string;
+    let english: string;
+    let language: string;
     try {
       // Transfer a copy: the worker detaches what it receives, and the original stays for retries.
-      text = await transcribe(
+      const spoken = await transcribe(
         new Float32Array(pcm),
+        { language: languageForWorker(choiceRef.current), task: 'transcribe' },
         speechEvents({
           onProgress: (done, total) => {
             if (mounted.current) dispatch({ type: 'progress', done, total });
           },
+          onLanguage: (lang, detected) => {
+            if (mounted.current) setHeard({ language: lang, detected });
+          },
         }),
       );
+      original = spoken.text;
+      language = spoken.language;
+      english = language === 'en' ? original : '';
+      if (language !== 'en' && mounted.current) {
+        setTranslating(true);
+        try {
+          english = cleanSlice((await transcribe(new Float32Array(pcm), { language, task: 'translate' }, speechEvents())).text);
+        } finally {
+          if (mounted.current) setTranslating(false);
+        }
+      }
     } catch (e) {
       transcribingRef.current = false;
       if (!mounted.current) return;
@@ -292,13 +330,13 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     }
     transcribingRef.current = false;
     if (!mounted.current) return;
-    if (suspiciousTranscript(text, durationRef.current)) {
+    if (suspiciousTranscript(original, durationRef.current)) {
       dropAudio();
       dispatch({ type: 'fail', kind: 'silent' });
       return;
     }
     dispatch({ type: 'creating' });
-    const note = createNote(recordingNoteTitle(new Date()), text.trim());
+    const note = createNote(recordingNoteTitle(new Date()), composeNoteBody({ original, english, language }));
     requestAutoExtract(note.id);
     navigate(formatRoute({ view: 'note', id: note.id, decisionStart: null, query: null }));
     dropAudio();
@@ -332,6 +370,8 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     stoppingRef.current = false;
     liveRef.current = createLive();
     liveSampleRef.current = 0;
+    liveLanguageRef.current = languageForWorker(choiceRef.current);
+    setHeard(liveLanguageRef.current ? { language: liveLanguageRef.current, detected: false } : null);
     setLive(liveRef.current);
     overridesRef.current = new Map();
     setOverrides(new Map());
@@ -379,8 +419,15 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       try {
         const { pcm, endSample } = await rec.snapshot(liveSampleRef.current);
         if (pcm.length < LIVE_MIN_SAMPLES || !mounted.current || recorderRef.current !== rec) return;
-        const text = cleanSlice(await transcribe(pcm));
-        if (!mounted.current) return;
+        // Live slices are English for the engine. Auto: the first slice detects the language and
+        // later slices reuse it.
+        const slice = await transcribe(pcm, { language: liveLanguageRef.current, task: 'translate' });
+        if (!mounted.current || recorderRef.current !== rec) return;
+        if (!liveLanguageRef.current) {
+          liveLanguageRef.current = slice.language;
+          setHeard({ language: slice.language, detected: true });
+        }
+        const text = cleanSlice(slice.text);
         liveSampleRef.current = endSample;
         if (!text) return;
         const { state: appended, window, windowStart } = appendSlice(joinContinuation(liveRef.current, text), text);
@@ -610,6 +657,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
           </div>
         </div>
         <ModelLine bg={bg} />
+        <LanguageLine heard={heard} />
         <LiveCapture items={live.items} listening={bg.ready} />
         {live.items.length > 0 && <GapCoach gaps={liveGaps} heading="Before you hang up" />}
         <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
@@ -631,6 +679,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         <div className="mt-6">
           <StepList steps={steps} />
         </div>
+        <LanguageLine heard={heard} translating={translating} align="start" />
         <p className="mt-4 text-[12px] leading-4 text-muted">Recordings have no speaker names. Check owners in the review step.</p>
         {transcribingNow && (
           <div className="mt-6 flex justify-end">
@@ -666,6 +715,30 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
                 First use downloads a {MODEL_MB} MB speech model. Your browser keeps it for next time.
               </p>
             )}
+            <div className="mt-4">
+              <label htmlFor={LANGUAGE_ID} className="mb-1 block text-[12px] font-medium leading-4 text-muted">
+                Spoken language
+              </label>
+              <select
+                id={LANGUAGE_ID}
+                value={choice}
+                aria-describedby={LANGUAGE_HINT_ID}
+                onChange={(e) => {
+                  choiceRef.current = e.target.value;
+                  setChoice(e.target.value);
+                }}
+                className="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-[14px] leading-5 text-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 max-md:text-[16px] sm:w-60"
+              >
+                {LANGUAGE_CHOICES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <p id={LANGUAGE_HINT_ID} className="mt-1 text-[12px] leading-4 text-muted">
+                Speak any language. Tasks are written in English; the note keeps what was said.
+              </p>
+            </div>
           </>
         )}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
@@ -705,6 +778,26 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         </div>
       </Dialog>
     </>
+  );
+}
+
+/** The language Whisper is using for this recording, once known. Announced politely. */
+function LanguageLine({
+  heard,
+  translating = false,
+  align = 'center',
+}: {
+  heard: { language: string; detected: boolean } | null;
+  translating?: boolean;
+  align?: 'center' | 'start';
+}) {
+  return (
+    <p
+      role="status"
+      className={cn('mt-2 min-h-4 text-[12px] leading-4 text-muted', align === 'center' ? 'text-center' : 'text-left')}
+    >
+      {heard ? `Language: ${languageName(heard.language)}${heard.detected ? ' (detected)' : ''}${translating ? '. Translating to English' : ''}` : ''}
+    </p>
   );
 }
 

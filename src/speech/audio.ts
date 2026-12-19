@@ -7,8 +7,8 @@ export const MAX_RECORD_SEC = 1800;
 export const WARN_AT_SEC = 1680;
 /** Peak RMS below this means nothing was said (Pitfall 3). */
 export const SILENCE_RMS = 0.01;
-/** One-time speech model download size, for copy. */
-export const MODEL_MB = 41;
+/** One-time speech model download size, for copy (multilingual Whisper small, q8). */
+export const MODEL_MB = 252;
 
 export function rms(buf: Float32Array): number {
   if (buf.length === 0) return 0;
@@ -32,7 +32,8 @@ export function suspiciousTranscript(text: string, durationSec: number): boolean
   const t = text.trim();
   if (t === '') return true;
   const words = t.split(/\s+/).length;
-  return words <= 3 && durationSec > 10;
+  // Chinese, Japanese and Thai have no spaces, so a short word count alone is not enough.
+  return words <= 3 && [...t].length < 12 && durationSec > 10;
 }
 
 /** Exponential smoothing for a level meter: fast attack, slow release. */

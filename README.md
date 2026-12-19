@@ -34,7 +34,9 @@ The problem: AI meeting assistants do this well, but they work by sending the re
 
 **On-device extraction engine and our own classifier.** A TypeScript pipeline with no ML or NLP libraries. It reads 9 transcript formats (WebVTT, SRT, Zoom, Teams, Meet, Otter, name-colon, plain notes), splits sentences and clauses, resolves "I'll" to the speaker and "you" to the person addressed, matches names against the roster (typos, nicknames, @mentions), and parses relative dates such as "end of month", "in 3 days" or "by the 5th". Each sentence is labelled action, decision, question or info by our own hashed-feature softmax classifier, trained by `npm run train` on 2,243 sentences we wrote, quantized to int8 and temperature-calibrated. The weights file (`src/engine/weights/classifier.v1.json`) is about 86 KB. It runs in a Web Worker; a 2,000-word transcript takes a median of about 6.5 ms.
 
-**On-device Whisper recording and live capture.** Record a meeting in the browser and get a transcript note that is extracted straight away. Speech-to-text uses Whisper tiny.en (8-bit, WebAssembly) through transformers.js in its own Web Worker. The weights download once from this site (pinned revision, verified by hash at build), never from a third party. During recording, tasks and decisions type into the dialog every 8 seconds while people are still talking.
+**On-device Whisper recording and live capture, in any language.** Record a meeting in the browser and get a transcript note that is extracted straight away. Speech-to-text uses multilingual Whisper small (8-bit, WebAssembly) through transformers.js in its own Web Worker. The weights download once from this site (pinned revision, verified by hash at build), never from a third party. During recording, tasks and decisions type into the dialog every 8 seconds while people are still talking.
+
+People can speak Hindi, Hinglish, Bengali, Tamil, Telugu, Marathi, Japanese, Chinese, Spanish or any of the 99 languages Whisper knows. The record dialog detects the language (or you pick it: Auto plus 27 common languages) and shows it. The note keeps the transcript in the spoken language, followed by an on-device English translation; the English-only extraction engine reads the translation, so tasks and decisions are written in English. Live slices are translated as the meeting goes so tasks appear live; after Stop the recording is transcribed in the spoken language and then translated whole. This runs on one WebAssembly thread, so non-English recordings take several times their length to finish after Stop (2.4x for a 16 s Hindi clip in our headless Chrome test); English takes about its own length. Verified with synthetic voices in Hindi, Hinglish, Japanese, Chinese, Spanish and English; Tamil, Bengali and Telugu are detected correctly but their translations are weak with Whisper small, so check those tasks in review.
 
 **Review with the below-60% flag.** Extracted tasks arrive in a review step where you can edit title, owner, due date and priority before adding them to the board. Any task whose model confidence is below 60% is flagged so you check it first. Tasks already on the board are skipped.
 
@@ -65,7 +67,7 @@ The problem: AI meeting assistants do this well, but they work by sending the re
 
 What syncs is limited to structured outcomes: team name and members; task title, status, assignee, due date, priority, board position, blockers and source note title; decision text, date and source note title. The database schema (`migrations/`) has no column for a note body, transcript or audio, and the sync module only sends a whitelisted set of fields (`src/lib/cloud/merge.ts`, covered by tests). Every table has row-level security: you can read and write only your own teams' rows, and deletes are tombstones.
 
-**Zero AI-provider requests.** There is no OpenAI, Anthropic, Bedrock, Gemini or other AI API anywhere in the app. You can check this in the browser network tab while extracting. The Whisper weights (about 41 MB) download once from this site on your first recording and the browser caches them; they are fetched at build time from a pinned revision and verified by sha256, so recording makes no request to huggingface.co or any other third party. The WebAssembly runtime is served from Deskmind's own origin. Chrome's Web Speech API is not used, because it sends audio to Google.
+**Zero AI-provider requests.** There is no OpenAI, Anthropic, Bedrock, Gemini or other AI API anywhere in the app. You can check this in the browser network tab while extracting. The Whisper weights (about 252 MB) download once from this site on your first recording and the browser caches them; they are fetched at build time from a pinned revision and verified by sha256, so recording makes no request to huggingface.co or any other third party. The WebAssembly runtime is served from Deskmind's own origin. Chrome's Web Speech API is not used, because it sends audio to Google.
 
 ## Architecture
 
@@ -78,7 +80,7 @@ What syncs is limited to structured outcomes: team name and members; task title,
           |                               |                         |
    Engine Web Worker              Whisper Web Worker         Local storage
    ingest > segment >             (transformers.js,          (notes, tasks,
-   classify > refine >            Whisper tiny.en)           decisions)
+   classify > refine >            Whisper small, 99 langs)   decisions)
    owner/date/title                                                |
                                                           sync loop (10 s,
                                                           tasks + decisions only)
@@ -94,7 +96,7 @@ What syncs is limited to structured outcomes: team name and members; task title,
 | Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion |
 | UI | Hand-built components plus Aceternity UI components, Phosphor icons, Geist font, three.js (landing only) |
 | Extraction engine | Our own TypeScript NLP pipeline and softmax classifier, in a Web Worker |
-| Speech-to-text | Whisper tiny.en (ONNX, q8) via `@huggingface/transformers` 4.3.2, in a Web Worker |
+| Speech-to-text | Whisper small, multilingual (ONNX, q8, about 252 MB) via `@huggingface/transformers` 4.3.2, in a Web Worker; language detection plus Whisper's own English translation |
 | Search, Summary, Ask | Our own BM25 index |
 | Local data | Browser local storage, schema v4 with migrations |
 | Backend | AWS Amplify Gen 3: hosting, email+password auth, managed Postgres with row-level security |
@@ -137,7 +139,7 @@ npm install
 npm run fetch-whisper
 ```
 
-`npm run fetch-whisper` downloads the Whisper weights (about 41 MB) once into `public/models/` from the pinned revision in `scripts/whisper-manifest.json` and checks each file's sha256. The folder is gitignored; the Amplify build runs the same script before `npm run build`. Everything except recording works without it.
+`npm run fetch-whisper` downloads the Whisper weights (about 252 MB) once into `public/models/` from the pinned revision in `scripts/whisper-manifest.json` and checks each file's sha256. The folder is gitignored; the Amplify build runs the same script before `npm run build`. Everything except recording works without it.
 
 ### Frontend only
 
@@ -256,7 +258,7 @@ The backend and hosting were built with the `aws-amplify` skill from the AWS Age
 Deskmind is released under the MIT license. The training and eval data are MIT as well (`data/LICENSE.md`).
 
 - **Aceternity UI**: MacBook Scroll, Background Cubes Grid, Cloud Shader, Text Generate Effect, Typewriter Effect and Signup Form components, plus patterns re-authored in `src/components/ui/`. https://ui.aceternity.com
-- **Whisper tiny.en**: `onnx-community/whisper-tiny.en`, Apache-2.0 ONNX export of OpenAI Whisper (original MIT). Used only for speech-to-text; extraction is our own engine.
+- **Whisper small**: `onnx-community/whisper-small`, Apache-2.0 ONNX export of OpenAI Whisper (original MIT). Used only for speech-to-text and speech translation; extraction is our own engine.
 - **transformers.js** (`@huggingface/transformers`): Apache-2.0. Runs Whisper in the browser.
 - **ONNX Runtime Web**: MIT. WebAssembly inference backend, served from our own origin.
 - **three.js**: MIT. Landing intro only.

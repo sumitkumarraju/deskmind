@@ -4,6 +4,7 @@
 // - Worker client: the Whisper worker is created lazily on first use and receives the PCM by
 //   transfer. Nothing here uploads or stores audio (enforced by src/speech/boundary.test.ts).
 import { MAX_RECORD_SEC, SAMPLE_RATE, rms, smoothLevel } from './audio.ts';
+import type { SpeechTask } from './languages.ts';
 import type { FromWorker, ToWorker } from './protocol.ts';
 
 // ---------------------------------------------------------------------------------------------
@@ -225,10 +226,12 @@ export type SpeechEvents = {
   onLoaded?: () => void;
   onProgress?: (done: number, total: number) => void;
   onPartial?: (text: string) => void;
+  /** The language this job uses: detected from the audio, or the one the user picked. */
+  onLanguage?: (language: string, detected: boolean) => void;
 };
 
 type Waiter<T> = { resolve: (v: T) => void; reject: (e: Error) => void; ev?: SpeechEvents };
-type Job = Waiter<string> & { id: number; timer: ReturnType<typeof setTimeout> };
+type Job = Waiter<Transcript> & { id: number; timer: ReturnType<typeof setTimeout> };
 
 let worker: Worker | null = null;
 let seq = 0;
@@ -295,12 +298,15 @@ function onWorkerMessage(e: MessageEvent): void {
     case 'partial':
       if (job && job.id === msg.id) job.ev?.onPartial?.(msg.text);
       return;
+    case 'language':
+      if (job && job.id === msg.id) job.ev?.onLanguage?.(msg.language, msg.detected);
+      return;
     case 'result':
       if (job && job.id === msg.id) {
         const j = job;
         job = null;
         clearTimeout(j.timer);
-        j.resolve(msg.text);
+        j.resolve({ text: msg.text, language: msg.language, task: msg.task });
       }
       return;
     case 'error': {
@@ -353,13 +359,27 @@ export function preloadModel(ev?: SpeechEvents): Promise<void> {
   });
 }
 
-/** Transcribes 16 kHz mono PCM. The buffer is transferred, so `pcm` is unusable afterwards. */
-export function transcribe(pcm: Float32Array, ev?: SpeechEvents): Promise<string> {
+export type TranscribeOptions = {
+  /** Whisper language code, or null to detect it. */
+  language: string | null;
+  /** 'transcribe': text in the spoken language. 'translate': English text. */
+  task: SpeechTask;
+};
+
+/** One pass of the speech model. `task` is what actually ran ('transcribe' for English speech). */
+export type Transcript = { text: string; language: string; task: SpeechTask };
+
+/**
+ * Turns 16 kHz mono PCM into text in the spoken language, or into English. The buffer is
+ * transferred, so `pcm` is unusable afterwards.
+ */
+export function transcribe(pcm: Float32Array, opts: TranscribeOptions, ev?: SpeechEvents): Promise<Transcript> {
   if (job) return Promise.reject(new Error('busy'));
   const durationSec = pcm.length / SAMPLE_RATE;
-  const timeoutMs = Math.max(120_000, durationSec * 4_000);
+  // A hang guard, not a speed target: one pass of Whisper small on one WASM thread, plus a retry.
+  const timeoutMs = Math.max(180_000, durationSec * 8_000);
   const id = ++seq;
-  return new Promise<string>((resolve, reject) => {
+  return new Promise<Transcript>((resolve, reject) => {
     const timer = setTimeout(() => {
       if (job?.id !== id) return;
       job = null;
@@ -368,7 +388,7 @@ export function transcribe(pcm: Float32Array, ev?: SpeechEvents): Promise<string
     }, timeoutMs);
     job = { id, resolve, reject, ev, timer };
     try {
-      send({ type: 'transcribe', id, audio: pcm }, [pcm.buffer]);
+      send({ type: 'transcribe', id, audio: pcm, language: opts.language, task: opts.task }, [pcm.buffer]);
     } catch (e) {
       clearTimeout(timer);
       job = null;

@@ -15,7 +15,7 @@ const ROOT = join(import.meta.dirname, '..');
 const manifest = JSON.parse(readFileSync(join(import.meta.dirname, 'whisper-manifest.json'), 'utf8')) as Manifest;
 const worker = readFileSync(join(ROOT, 'src/speech/whisper.worker.ts'), 'utf8');
 
-// Exactly what the q8 whisper-tiny.en ASR pipeline in transformers 4.3.2 requests (logged during a load).
+// Exactly what the q8 whisper-small ASR pipeline in transformers 4.3.2 requests (logged during a load).
 const Q8_FILES = [
   'config.json',
   'generation_config.json',

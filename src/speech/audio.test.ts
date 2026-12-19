@@ -27,6 +27,10 @@ test('suspiciousTranscript flags empty or tiny output from long audio', () => {
   assert.equal(suspiciousTranscript('', 2), true);
   assert.equal(suspiciousTranscript('   ', 2), true);
   assert.equal(suspiciousTranscript('We agreed to ship Friday', 12), false);
+  assert.equal(suspiciousTranscript('Thank you.', 12), true);
+  // Chinese and Japanese have no spaces: a full sentence is one "word" but is real speech.
+  assert.equal(suspiciousTranscript('我们决定把演示改到下周二。', 12), false);
+  assert.equal(suspiciousTranscript('デモは来週の火曜日に行います。', 12), false);
 });
 
 test('smoothLevel attacks fast and releases slowly', () => {
@@ -48,7 +52,8 @@ test('recording limits', () => {
 });
 
 test('isToWorker accepts valid requests', () => {
-  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10) }), true);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: null, task: 'transcribe' }), true);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: 'hi', task: 'translate' }), true);
   assert.equal(isToWorker({ type: 'load' }), true);
   assert.equal(isToWorker({ type: 'cached' }), true);
 });
@@ -57,12 +62,16 @@ test('isToWorker rejects malformed requests', () => {
   assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: [0, 0, 0] }), false);
   assert.equal(isToWorker({ type: 'transcribe', id: 1.5, audio: new Float32Array(10) }), false);
   assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: { length: 10 } }), false);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10) }), false);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: 'auto', task: 'transcribe' }), false);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: 'xx', task: 'transcribe' }), false);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: null, task: 'summarize' }), false);
   assert.equal(isToWorker({ type: 'x' }), false);
   assert.equal(isToWorker(null), false);
   assert.equal(isToWorker('load'), false);
 });
 
 test('isToWorker rejects audio longer than 30 minutes', () => {
-  assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES + 1) }), false);
-  assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES) }), true);
+  assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES + 1), language: null, task: 'transcribe' }), false);
+  assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES), language: null, task: 'transcribe' }), true);
 });
