@@ -26,7 +26,8 @@
         "auth": {
           "appName": "Deskmind",
           "emailAndPassword": {
-            "enabled": true
+            "enabled": true,
+            "requireEmailVerification": true
           }
         }
       }
@@ -37,7 +38,8 @@
         "auth": {
           "appName": "Deskmind",
           "emailAndPassword": {
-            "enabled": true
+            "enabled": true,
+            "requireEmailVerification": true
           }
         }
       }
