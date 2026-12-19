@@ -114,7 +114,7 @@ export const MacbookScroll = ({
       <div
         ref={ref}
         data-macbook-track
-        className="relative h-[260vh] w-full md:h-[300vh]"
+        className="relative h-[320vh] w-full md:h-[300vh]"
       >
         <div className="sticky top-0 flex h-svh w-full items-center justify-center overflow-hidden pt-40 md:pt-48">
           <div className="flex shrink-0 origin-center scale-[0.55] flex-col items-center [perspective:800px] sm:scale-75 md:scale-100">

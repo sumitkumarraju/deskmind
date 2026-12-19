@@ -11,21 +11,30 @@ const STEPS = [
   { label: 'Board', caption: 'Approved tasks land on the team board, ready to work.' },
 ] as const;
 
-// Progress through the laptop's pinned track (the lid is fully open at 0.3).
-const BOUNDS = [0.25, 0.55];
-const STEP_AT = [0.15, 0.4, 0.7];
+// Progress through the laptop's pinned track (the lid is fully open at 0.3). Step 2 gets the
+// widest band, and more of it on phones, so one flick (about half a viewport) cannot skip it:
+// at 375x812 that band is about 680px of scroll.
+type Bounds = readonly [number, number];
+const BOUNDS_DESKTOP: Bounds = [0.25, 0.6];
+const BOUNDS_MOBILE: Bounds = [0.22, 0.6];
 
-function stepFor(p: number): StoryStep {
-  return p < BOUNDS[0] ? 0 : p < BOUNDS[1] ? 1 : 2;
+function stepFor(p: number, b: Bounds): StoryStep {
+  return p < b[0] ? 0 : p < b[1] ? 1 : 2;
+}
+
+/** Where a tab click scrolls to: the middle of each step's band. */
+function stepAt(i: number, b: Bounds): number {
+  return i === 0 ? b[0] / 2 : i === 1 ? (b[0] + b[1]) / 2 : (b[1] + 1) / 2;
 }
 
 export function MacbookScroll() {
   const ref = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<StoryStep>(0);
+  const [bounds] = useState<Bounds>(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? BOUNDS_MOBILE : BOUNDS_DESKTOP));
 
   // Called per scroll frame; React only re-renders when the step actually changes.
   function onProgress(p: number) {
-    const next = stepFor(p);
+    const next = stepFor(p, bounds);
     setStep((s) => (s === next ? s : next));
   }
 
@@ -36,7 +45,7 @@ export function MacbookScroll() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const top = el.getBoundingClientRect().top + window.scrollY;
     const range = el.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: top + range * STEP_AT[i], behavior: reduce ? 'auto' : 'smooth' });
+    window.scrollTo({ top: top + range * stepAt(i, bounds), behavior: reduce ? 'auto' : 'smooth' });
   }
 
   function onKey(e: KeyboardEvent<HTMLButtonElement>, i: number) {

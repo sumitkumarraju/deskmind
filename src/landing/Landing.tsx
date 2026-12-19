@@ -143,8 +143,8 @@ export function Landing() {
       <main>
         <Intro />
         <Statement />
-        {/* Matches the MacBook Scroll sticky track (h-[260vh] md:h-[300vh]) so nothing shifts on mount. */}
-        <Deferred id="how" className="min-h-[260vh] md:min-h-[300vh]">
+        {/* Matches the MacBook Scroll sticky track (h-[320vh] md:h-[300vh]) so nothing shifts on mount. */}
+        <Deferred id="how" className="min-h-[320vh] md:min-h-[300vh]">
           <MacbookScroll />
         </Deferred>
         <Deferred minHeight="900px">
