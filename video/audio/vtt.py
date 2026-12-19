@@ -25,6 +25,6 @@ for i, (ids, text) in enumerate(GROUPS, 1):
     a, b = C[ids[0]]['at'] - 0.1, C[ids[-1]]['end'] + 0.5
     if i < len(GROUPS):
         b = min(b, C[GROUPS[i][0][0]]['at'] - 0.15)
-    out += [str(i), f'{ts(a)} --> {ts(b)}', text, '']
+    out += [str(i), f'{ts(a)} --> {ts(b)} line:78%', text, '']
 open('../public/video/deskmind-launch.vtt', 'w').write('\n'.join(out))
 print('\n'.join(out[:12]))
