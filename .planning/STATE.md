@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-12-19T09:26:45.188Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-12-19T11:55:34.740Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 28
-  completed_plans: 25
-  percent: 89
+  completed_plans: 26
+  percent: 93
 ---
 
 # Project State
@@ -26,17 +26,17 @@ See: .planning/PROJECT.md (updated 2026-12-18)
 ## Current Position
 
 Phase: 04 (cloud-teams-deploy)
-Plan: 1 of 4 complete (04-01 done; next 04-02)
-Status: Executing Phase 04; local Gen 3 backend running, cloud blocked on AWS account sign-up
+Plan: 2 of 4 complete (04-01, 04-02 done; next 04-03)
+Status: Executing Phase 04; accounts, teams and sync work on the local stack; cloud deploy blocked until the AWS account can call Amplify
 Last activity: 2026-12-19
 
-Progress: [█████████░] 89%
+Progress: [█████████░] 93%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 24
+- Total plans completed: 26
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -73,6 +73,7 @@ Progress: [█████████░] 89%
 | Phase 03.1 P03 | 30min | 2 tasks | 6 files |
 | Phase 03.2 P01 | 25min | 3 tasks | 19 files |
 | Phase 04 P01 | 35min | 3 tasks | 10 files |
+| Phase 04 P02 | 95min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -115,6 +116,8 @@ Recent decisions affecting current work:
 - [Phase 03.2]: Summary and Ask use a per-note sentence BM25 index (centrality + kind boost + lead bias); no AI API
 - [Phase 04]: Gen 3 scaffolded with local init --type fullstack; cloud create blocked until AWS account sign-up (payment method) is complete
 - [Phase 04]: Team membership checks go through private.my_team_ids() (definer); clients get column grants only; tasks/decisions are tombstone-only
+- [Phase 04]: 04-02: sync cycles pull before push; a local edit brings the next push forward to 1.5 s (teammate sees changes in ~10-12 s)
+- [Phase 04]: 04-02: a browser owned by another account always pauses sync until Upload or Keep local only (T-04-12)
 
 ### Pending Todos
 
@@ -129,8 +132,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-19T09:26:39.979Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-12-19T11:55:34.738Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None
 
 - [2026-12-19] User approved throwaway test users (check-*@example.com) on local stack, preview and production, created and deleted by checks.
