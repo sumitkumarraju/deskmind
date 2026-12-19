@@ -3,7 +3,8 @@ import { motion } from 'motion/react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '../../lib/cn.ts';
 
-type Option<T extends string> = { value: T; label: string; count?: number };
+/** `tone` colours the selected pill (fill class) and its label (text class), e.g. colour-coded priority. */
+type Option<T extends string> = { value: T; label: string; count?: number; tone?: { pill: string; text: string } };
 
 type Props<T extends string> = {
   label: string;
@@ -69,7 +70,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, l
             }}
             className={cn(
               'press relative flex h-full flex-1 items-center justify-center gap-1 rounded-[6px] px-3 text-[14px] font-medium leading-5 transition-colors duration-150',
-              checked ? 'text-ink' : 'text-muted hover:text-ink',
+              checked ? (o.tone?.text ?? 'text-ink') : 'text-muted hover:text-ink',
             )}
           >
             {checked && (
@@ -77,11 +78,11 @@ export function Segmented<T extends string>({ label, value, options, onChange, l
                 layoutId={layoutId}
                 aria-hidden
                 transition={viaKeyboard ? SNAP : POINTER_TRANSITION}
-                className="absolute inset-0 rounded-[6px] bg-surface shadow-card"
+                className={cn('absolute inset-0 rounded-[6px] shadow-card', o.tone?.pill ?? 'bg-surface')}
               />
             )}
             <span className="relative whitespace-nowrap">{o.label}</span>
-            {o.count !== undefined && <span className="relative font-mono text-[12px] tabular-nums text-muted">{o.count}</span>}
+            {o.count !== undefined && <span className={cn('relative font-mono text-[12px] tabular-nums', checked && o.tone ? 'opacity-80' : 'text-muted')}>{o.count}</span>}
           </button>
         );
       })}
