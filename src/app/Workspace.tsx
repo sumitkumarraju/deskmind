@@ -47,6 +47,7 @@ import { closeRecord, openPalette, togglePalette, useUi } from '../lib/ui.ts';
 import { BoardView } from './BoardView.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
 import { DemoLauncher } from './DemoLauncher.tsx';
+import { Walkthrough } from './Walkthrough.tsx';
 import { DecisionsView } from './DecisionsView.tsx';
 import { FolderList } from './FolderList.tsx';
 import { NotesView } from './NotesView.tsx';
@@ -470,6 +471,7 @@ export function Workspace() {
                     <li key={id}>
                       <a
                         href={href}
+                        data-tour={id === 'board' ? 'board' : undefined}
                         onClick={(e) => onNavClick(e, href)}
                         aria-current={on ? 'page' : undefined}
                         className={cn(
@@ -534,6 +536,7 @@ export function Workspace() {
                   <IconButton
                     key={id}
                     label={label}
+                    data-tour={id === 'board' ? 'board' : undefined}
                     aria-current={on ? 'page' : undefined}
                     onClick={() => navigate(href)}
                     className={cn(on && 'bg-sunken text-ink')}
@@ -651,6 +654,7 @@ export function Workspace() {
                       <li key={id} className="flex">
                         <a
                           href={href}
+                          data-tour={id === 'board' ? 'board' : undefined}
                           onClick={(e) => onNavClick(e, href)}
                           aria-current={on ? 'page' : undefined}
                           className={cn(
@@ -683,6 +687,7 @@ export function Workspace() {
 
       <CommandPalette />
       <DemoLauncher />
+      <Walkthrough />
       <Toaster />
       {ui.recordOpen && (
         <Suspense fallback={null}>

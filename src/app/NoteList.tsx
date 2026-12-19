@@ -64,6 +64,7 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
         >
           Notes
         </Heading>
+        <span data-tour="capture" className="flex items-center gap-1 rounded-lg">
         <IconButton label="New note" onClick={onNew} className="max-md:size-11">
           <Plus size={16} aria-hidden />
         </IconButton>
@@ -73,6 +74,7 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
         <IconButton label="Record meeting" onClick={onRecord} className="max-md:size-11">
           <Microphone size={16} aria-hidden />
         </IconButton>
+        </span>
       </div>
       {folders.length > 0 && (
         <div role="group" aria-label="Folders" className="-mt-2 flex gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">

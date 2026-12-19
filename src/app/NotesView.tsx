@@ -43,7 +43,7 @@ function isDesktop(): boolean {
 
 function NoteTools({ className }: { className?: string }) {
   return (
-    <div className={cn('flex shrink-0 items-center gap-1', className)}>
+    <div data-tour="capture" className={cn('flex shrink-0 items-center gap-1', className)}>
       <IconButton label="Record" onClick={openRecord}>
         <Microphone size={16} aria-hidden />
       </IconButton>
@@ -617,7 +617,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
             <NoteTags note={note} />
           </div>
           <div className="flex items-center gap-2 px-4 pb-2 lg:hidden">
-            <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div data-tour="review" className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <Segmented<Tab>
                 label="Show"
                 layoutId="note-tabs"
@@ -654,6 +654,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
         {/* Review panel */}
         <aside
+          data-tour="review"
           aria-label={SIDE_LABEL[side]}
           className={cn(
             '@container min-h-0 overflow-y-auto p-4 md:col-start-2 md:row-start-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-line',
