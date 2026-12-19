@@ -665,7 +665,7 @@ export function Workspace() {
 
             {/* Mobile bottom tab bar, hidden on note detail */}
             {!onDetail && (
-              <nav aria-label="Workspace tabs" className="shrink-0 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
+              <nav aria-label="Workspace tabs" data-toast-avoid className="shrink-0 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
                 <ul className="grid h-14 grid-cols-4">
                   {NAV.map(({ id, label, href, icon: NavIcon }) => {
                     const on = activeNav === id;

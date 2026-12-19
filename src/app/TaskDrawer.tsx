@@ -281,7 +281,7 @@ function TaskForm({ task, members, notes, onClose }: { task: Task; members: stri
         {remoteSourceTitle && <p className="self-start text-[14px] leading-5 text-muted">From {remoteSourceTitle}</p>}
       </div>
 
-      <div className="sticky bottom-0 flex items-center justify-between gap-2 border-t border-line bg-surface px-6 py-3 max-md:px-4">
+      <div data-toast-avoid className="sticky bottom-0 flex items-center justify-between gap-2 border-t border-line bg-surface px-6 py-3 max-md:px-4">
         <Button variant="danger-ghost" size="sm" icon={<Trash size={14} aria-hidden />} onClick={remove}>
           Delete task
         </Button>

@@ -316,7 +316,7 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
       </div>
 
       {view.length > 0 && (
-        <div className="sticky -bottom-4 -mx-4 -mb-4 border-t border-line bg-bg p-4 max-md:pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <div data-toast-avoid className="sticky -bottom-4 -mx-4 -mb-4 border-t border-line bg-bg p-4 max-md:pb-[calc(16px+env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={toggleAll} disabled={addable.length === 0} className="max-md:h-11">
               {allIncluded ? 'Select none' : 'Select all'}

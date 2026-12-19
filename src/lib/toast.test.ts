@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dismissToast, getToasts, subscribeToasts, toast } from './toast.ts';
+import { dismissToast, getToasts, subscribeToasts, toast, toastLift } from './toast.ts';
 
 function clear(): void {
   for (const t of [...getToasts()]) dismissToast(t.id);
@@ -81,4 +81,22 @@ test('error tone is kept', () => {
   clear();
   toast({ text: 'oops', tone: 'error' });
   assert.equal(getToasts()[0].tone, 'error');
+});
+
+test('toastLift is 0 with no obstacle in the lane', () => {
+  const lane = { left: 1056, right: 1416 };
+  assert.equal(toastLift([], lane, 900), 0);
+  // left column bar, toasts on the right
+  assert.equal(toastLift([{ top: 820, bottom: 900, left: 0, right: 500 }], lane, 900), 0);
+  // hidden (zero size) and off-screen obstacles are ignored
+  assert.equal(toastLift([{ top: 0, bottom: 0, left: 0, right: 0 }], lane, 900), 0);
+  assert.equal(toastLift([{ top: 950, bottom: 1000, left: 900, right: 1440 }], lane, 900), 0);
+});
+
+test('toastLift clears the highest overlapping obstacle plus the gap', () => {
+  const lane = { left: 16, right: 359 };
+  const bar = { top: 736, bottom: 812, left: 0, right: 375 };
+  assert.equal(toastLift([bar], lane, 812), 84);
+  const tabs = { top: 756, bottom: 812, left: 0, right: 375 };
+  assert.equal(toastLift([tabs, bar], lane, 812, 12), 88);
 });
