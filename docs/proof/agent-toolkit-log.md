@@ -408,3 +408,11 @@ against the local backend (`http://localhost:3001`, service_role with placeholde
 read `team_members` and `tasks` without error (0 rows, so no SES call).
 
 Not run: `cdk bootstrap`, `cdk deploy`, `aws sesv2 create-email-identity` (account not activated).
+
+## Agent Toolkit for AWS setup (2026-12-19)
+Followed https://raw.githubusercontent.com/aws/agent-toolkit-for-aws/refs/heads/main/setup-instructions/setup.md:
+- Prerequisites: uv present (~/.local/bin/uv); AWS CLI aws-cli/2.44.3.
+- Login: `aws login --region us-east-1` (profile default); `aws sts get-caller-identity` returns account 002118337836.
+- Toolkit: `aws agent-toolkit list-available-skills --region us-east-1 --profile default` returns the skill catalog (incl. aws-amplify); skills installed in ~/.claude/skills.
+- MCP: the aws-mcp server (`uvx mcp-proxy-for-aws-cli@latest https://aws-mcp.us-east-1.api.aws/mcp`) is configured for Claude Code, with env `AWS_MCP_PROXY_PROFILES=default` added as the guide requires.
+- Rules: the AWS agent rules were appended to CLAUDE.md between the BEGIN/END AWS Agent Toolkit markers.
