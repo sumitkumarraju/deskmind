@@ -95,11 +95,11 @@ export function BoardColumn(p: Props) {
       data-col={col}
       className={cn(
         'flex min-h-48 min-w-0 flex-col rounded-2xl border p-3 outline-none transition-colors duration-150 md:min-h-64',
-        p.dropTarget ? 'border-accent bg-accent-soft' : 'border-line bg-sunken',
+        p.dropTarget ? 'border-accent bg-accent-soft' : 'border-transparent bg-sunken',
         p.hiddenOnMobile && 'max-md:hidden',
       )}
     >
-      <header className="mb-3 flex items-baseline justify-between gap-2 px-1">
+      <header className="mb-3 flex items-baseline gap-2 px-1 pt-0.5">
         <h2 id={headingId} className="text-[14px] font-medium leading-5 text-ink">
           {COL_LABEL[col]}
         </h2>
@@ -180,7 +180,7 @@ export function BoardColumn(p: Props) {
         </AnimatePresence>
       </ul>
       {ids.length === 0 && p.placeholderAt === null && (
-        <p className="grid flex-1 place-items-center rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-[14px] leading-5 text-muted">
+        <p className="grid flex-1 place-items-center px-4 py-8 text-center text-[13px] leading-5 text-muted">
           {EMPTY_COPY[col]}
         </p>
       )}

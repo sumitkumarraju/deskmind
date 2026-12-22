@@ -38,7 +38,7 @@ function BoardSkeleton() {
 
 function DecisionsSkeleton() {
   return (
-    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-6">
+    <div className="mx-auto flex w-full max-w-[800px] flex-col gap-8 px-4 py-6 md:px-6">
       <Skeleton className="h-5 w-32" />
       {[0, 1].map((g) => (
         <div key={g} className="flex flex-col gap-2">

@@ -35,7 +35,7 @@ export function AssigneeFilter({ members, tasks, selected, onChange }: Props) {
 
   const all = selected.size === 0;
   return (
-    <div role="group" aria-label="Filter by assignee" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0">
+    <div role="group" aria-label="Filter by assignee" className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0">
       <button type="button" aria-pressed={all} onClick={() => onChange(new Set())} className={cn(CHIP, all ? ON : OFF)}>
         All
         <span className={cn('font-mono text-[12px] leading-4 tabular-nums', all ? 'opacity-80' : 'text-muted')}>{boardCount(tasks)}</span>

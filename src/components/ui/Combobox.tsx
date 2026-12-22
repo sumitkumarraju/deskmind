@@ -123,7 +123,7 @@ export function Combobox({ label, value, options, onChange, id, compact, kind = 
         className={cn(
           'w-full border bg-surface text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 max-md:text-[16px]',
           tooLong ? 'border-danger' : 'border-line-strong',
-          compact ? 'h-8 rounded-lg px-2 text-[12px] leading-4' : 'h-9 rounded-lg px-3 text-[14px] leading-5',
+          compact ? 'h-8 rounded-lg px-2 text-[12px] leading-4 [@media(pointer:coarse)]:h-11' : 'h-9 rounded-lg px-3 text-[14px] leading-5',
         )}
       />
       {tooLong && (

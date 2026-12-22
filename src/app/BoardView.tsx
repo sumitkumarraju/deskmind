@@ -316,8 +316,8 @@ export function BoardView() {
   }
 
   const toolbar = (
-    <div className="flex shrink-0 flex-col gap-3 px-4 pt-4 md:px-6 md:pt-6">
-      <h1 tabIndex={-1} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink outline-none md:sr-only">
+    <div className="flex shrink-0 flex-col gap-4 px-4 pt-4 md:px-6 md:pt-6 lg:px-8 lg:pt-8">
+      <h1 tabIndex={-1} className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-ink outline-none">
         Board
       </h1>
       {tasks.length > 0 && (
@@ -402,7 +402,7 @@ export function BoardView() {
           className="flex w-full"
         />
       </div>
-      <div className="grid flex-1 grid-cols-1 content-start gap-4 p-4 pb-6 md:grid-cols-3 md:px-6 md:pt-4">
+      <div className="grid flex-1 grid-cols-1 content-start gap-4 p-4 pb-6 md:grid-cols-3 md:px-6 md:pt-6 lg:gap-5 lg:px-8 lg:pb-8">
         {COLS.map((col) => (
           <BoardColumn
             key={col}

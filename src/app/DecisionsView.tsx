@@ -237,7 +237,7 @@ export function DecisionsView() {
     );
   } else {
     content = (
-      <div className="flex flex-col gap-8">
+      <div className="-mx-3 flex flex-col gap-8">
         {groups.map((g) => (
           <section key={g.noteId} aria-labelledby={`dg-${g.noteId}`}>
             <header className="sticky top-0 z-10 flex items-baseline gap-2 bg-bg/95 px-3 py-2">
@@ -285,9 +285,9 @@ export function DecisionsView() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 py-6 md:px-6">
+      <div className="mx-auto flex w-full max-w-[800px] flex-col gap-8 px-4 py-6 md:px-6 lg:py-8">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 tabIndex={-1} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink outline-none">
+          <h1 tabIndex={-1} className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-ink outline-none">
             Decisions
           </h1>
           <div className="ml-auto flex min-w-0 items-center gap-3 max-md:w-full">
@@ -299,7 +299,7 @@ export function DecisionsView() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search decisions"
-                className="h-9 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-[14px] text-ink placeholder:text-muted max-md:text-[16px]"
+                className="h-9 w-full rounded-lg border border-transparent bg-sunken pl-9 pr-3 text-[14px] text-ink placeholder:text-muted max-md:text-[16px]"
               />
             </label>
             <span className="shrink-0 font-mono text-[12px] tabular-nums leading-4 text-muted" aria-live="polite">
@@ -331,7 +331,7 @@ function TeamDecisions({ query, noteIds }: { query: string; noteIds: string[] })
   }, [sync.remoteDecisions, noteIds, query]);
   if (sync.status === 'off') return null;
   return (
-    <section aria-labelledby="dg-team">
+    <section aria-labelledby="dg-team" className="-mx-3">
       <header className="sticky top-0 z-10 flex items-baseline gap-2 bg-bg/95 px-3 py-2">
         <h2 id="dg-team" className="text-[14px] font-medium leading-5 text-ink">
           From your team

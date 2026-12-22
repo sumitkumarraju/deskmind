@@ -37,7 +37,7 @@ export function CommitmentsPanel() {
   const anyOpen = people.some((p) => p.open > 0);
 
   return (
-    <section aria-labelledby={HEADING_ID} className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby={HEADING_ID} className="rounded-2xl bg-sunken p-4 md:p-5">
       <h2 id={HEADING_ID} className="text-[14px] font-medium leading-5 text-ink">
         Commitments
       </h2>
@@ -52,7 +52,7 @@ export function CommitmentsPanel() {
         <>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Open promises by person">
             {people.map((p) => (
-              <li key={p.person} className="flex items-center gap-2 rounded-full border border-line bg-bg py-1 pl-1 pr-3 text-[12px] leading-4">
+              <li key={p.person} className="flex items-center gap-2 rounded-full bg-surface py-1 pl-1 pr-3 text-[12px] leading-4">
                 <Avatar name={p.person} />
                 <span className="font-medium text-ink">{p.person}</span>
                 <span className="font-mono tabular-nums text-muted">{p.open} open</span>
@@ -72,7 +72,7 @@ export function CommitmentsPanel() {
                       type="button"
                       disabled={!noteId}
                       onClick={() => noteId && navigate(formatRoute({ view: 'note', id: noteId, decisionStart: null, query: null }))}
-                      className="group flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors duration-[120ms] hover:bg-sunken disabled:cursor-default disabled:hover:bg-transparent"
+                      className="group -mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-lg p-2 text-left transition-colors duration-[120ms] hover:bg-ink/5 disabled:cursor-default disabled:hover:bg-transparent"
                     >
                       <ClockCounterClockwise size={16} aria-hidden className={cn('shrink-0', slipped ? 'text-accent-text' : 'text-muted')} />
                       <span className="min-w-0 flex-1">
