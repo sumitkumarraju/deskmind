@@ -82,7 +82,8 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
   };
 
   // The sidebar sits on the sunken backdrop, so its rows tint with ink instead of the sunken token.
-  const rowOn = sidebar ? 'bg-ink/[0.07]' : 'bg-sunken';
+  const rowRound = sidebar ? 'rounded-2xl' : 'rounded-lg';
+  const rowOn = sidebar ? 'liquid' : 'bg-sunken';
   const rowHover = sidebar ? 'hover:bg-ink/5' : 'hover:bg-sunken';
   const rowPad = sidebar ? 'px-3 py-2' : 'p-3';
 
@@ -176,13 +177,13 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                 {upcoming.map((n) => {
                   const active = n.id === activeId;
                   return (
-                    <li key={n.id} className={cn('flex items-center gap-1 rounded-lg pr-1.5 transition-colors duration-150', active ? rowOn : rowHover)}>
+                    <li key={n.id} className={cn('flex items-center gap-1 pr-1.5 transition-colors duration-150', rowRound, active ? rowOn : rowHover)}>
                       <a
                         href={noteHref(n.id)}
                         data-note-item={n.id}
                         aria-current={active ? 'page' : undefined}
                         onClick={(e) => onClick(e, n.id)}
-                        className={cn('press min-w-0 flex-1 rounded-lg text-ink', rowPad)}
+                        className={cn('press min-w-0 flex-1 text-ink', rowRound, rowPad)}
                       >
                         <span className="block truncate text-[14px] font-medium leading-5">{n.title.trim() || 'Untitled meeting'}</span>
                         <span className="block truncate text-[12px] leading-4 text-muted">{formatUpcoming(n)}</span>
@@ -214,7 +215,8 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                     aria-current={active ? 'page' : undefined}
                     onClick={(e) => onClick(e, n.id)}
                     className={cn(
-                      'press block rounded-lg text-ink transition-colors duration-150',
+                      'press block text-ink transition-colors duration-150',
+                      rowRound,
                       rowPad,
                       active ? rowOn : rowHover,
                     )}

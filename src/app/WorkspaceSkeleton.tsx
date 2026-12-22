@@ -67,7 +67,7 @@ function EditorLines() {
 export function WorkspaceSkeleton() {
   const kind = skeletonKind(typeof location === 'undefined' ? '/app' : location.pathname);
   return (
-    <div aria-busy="true" className="flex h-[100dvh] flex-col overflow-hidden lg:bg-sunken">
+    <div aria-busy="true" className="flex h-[100dvh] flex-col overflow-hidden lg:sidebar-light">
       <span className="sr-only">Loading workspace</span>
       {/* Mirrors the desktop sidebar and content sheet in Workspace.tsx so first paint does not jump. */}
       <div className="flex min-h-0 flex-1 flex-col">

@@ -46,6 +46,7 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 - Smoke Wind Footer by Kedhareswer (https://21st.dev), included as `src/components/ui/smoke-wind-footer.tsx` at the project owner's request. Changes: the word, links, actions and legal row are props, the newsletter form is removed, the lettering uses Geist. The smoke solver is unchanged. Landing footer, loaded lazily.
 - Live Waveform from ElevenLabs UI (https://21st.dev/@ElevenLabs-crawled/components/live-waveform, https://ui.elevenlabs.io), adapted as `src/components/ui/live-waveform.tsx`: reads the level of our own recorder instead of opening a second microphone stream. Recording dialog.
 - Command Palette by vovalopuh13 (https://21st.dev/@vovalopuh13/components/command-palette): the preview pane and lit active row in `src/app/CommandPalette.tsx` are adapted from it. Search, keyboard handling and data are our own.
+- Liquid Glass Button (source supplied by the project owner, 21st.dev format; author not stated in it): the bevelled rim of `.liquid` in `src/index.css` is adapted from it. No component code is included.
 
 ## three.js
 

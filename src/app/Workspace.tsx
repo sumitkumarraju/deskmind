@@ -461,7 +461,7 @@ export function Workspace() {
     <MotionConfig reducedMotion="user" transition={{ ease: [0.23, 1, 0.32, 1], duration: 0.2 }}>
       <title>{docTitle}</title>
       {/* Desktop (>= 1024px): a quiet sidebar on the sunken backdrop, with the content on one raised sheet. */}
-      <div className="flex h-[100dvh] flex-col overflow-hidden lg:bg-sunken">
+      <div className="flex h-[100dvh] flex-col overflow-hidden lg:sidebar-light">
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col md:flex-row">
             {/* Desktop sidebar (>= 1024px): name, search, views, notes, account */}
@@ -475,7 +475,7 @@ export function Workspace() {
               <button
                 type="button"
                 onClick={() => openPalette()}
-                className="press mt-3 flex h-9 shrink-0 items-center gap-2 rounded-lg bg-ink/5 px-3 text-[14px] leading-5 text-muted hover:text-ink"
+                className="press liquid mt-3 flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] leading-5 text-muted hover:text-ink"
               >
                 <MagnifyingGlass size={16} aria-hidden />
                 Search meetings
@@ -494,7 +494,7 @@ export function Workspace() {
                         onClick={(e) => onNavClick(e, href)}
                         aria-current={on ? 'page' : undefined}
                         className={cn(
-                          'press relative flex h-9 items-center gap-2 rounded-lg px-3 text-[14px] leading-5 transition-colors duration-[120ms]',
+                          'press relative flex h-10 items-center gap-2.5 rounded-full px-3.5 text-[14px] leading-5 transition-colors duration-[120ms]',
                           on ? 'font-medium text-ink' : 'text-muted hover:text-ink',
                         )}
                       >
@@ -503,8 +503,8 @@ export function Workspace() {
                           <motion.span
                             layoutId="nav-pill"
                             aria-hidden
-                            className="absolute inset-0 rounded-lg bg-ink/[0.07]"
-                            transition={{ duration: 0.2, ease: [0.77, 0, 0.175, 1] }}
+                            className="liquid absolute inset-0 rounded-full"
+                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                           />
                         )}
                         <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden className="relative" />
@@ -540,7 +540,7 @@ export function Workspace() {
                     {...t}
                     type="button"
                     aria-label={`Account and workspace: ${profileName ?? 'Guest'}`}
-                    className="press flex h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-ink/5"
+                    className="press liquid flex h-11 w-full items-center gap-2.5 rounded-full px-2 text-left"
                   >
                     <Avatar name={profileName ?? 'Guest'} />
                     <span className="min-w-0 flex-1 truncate text-[14px] leading-5 text-ink">{profileName ?? 'Guest'}</span>
@@ -567,7 +567,7 @@ export function Workspace() {
                     data-tour={id === 'board' ? 'board' : undefined}
                     aria-current={on ? 'page' : undefined}
                     onClick={() => navigate(href)}
-                    className={cn(on && 'bg-sunken text-ink')}
+                    className={cn('rounded-full', on && 'liquid text-ink')}
                   >
                     <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden />
                   </IconButton>
