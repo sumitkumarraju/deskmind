@@ -13,12 +13,15 @@ const Landing = lazy(() => import('./landing/Landing.tsx').then((m) => ({ defaul
 const Workspace = lazy(() => import('./app/Workspace.tsx').then((m) => ({ default: m.Workspace })))
 // oxlint-disable-next-line react/only-export-components
 const Login = lazy(() => import('./login/Login.tsx').then((m) => ({ default: m.Login })))
+// oxlint-disable-next-line react/only-export-components
+const ExtensionPage = lazy(() => import('./landing/ExtensionPage.tsx').then((m) => ({ default: m.ExtensionPage })))
 
-type View = 'app' | 'login' | 'landing'
+type View = 'app' | 'login' | 'extension' | 'landing'
 
 function viewOf(pathname: string): View {
   if (pathname === '/app' || pathname.startsWith('/app/')) return 'app'
   if (pathname === '/login' || pathname === '/login/') return 'login'
+  if (pathname === '/extension' || pathname === '/extension/') return 'extension'
   return 'landing'
 }
 
@@ -71,7 +74,7 @@ function Root() {
   }
   return (
     <MotionConfig reducedMotion="user">
-      <Suspense fallback={null}>{view === 'login' ? <Login /> : <Landing />}</Suspense>
+      <Suspense fallback={null}>{view === 'login' ? <Login /> : view === 'extension' ? <ExtensionPage /> : <Landing />}</Suspense>
     </MotionConfig>
   )
 }

@@ -1,6 +1,7 @@
 import { ArrowRight, Play } from '@phosphor-icons/react';
 import SmokeWindFooter from '../components/ui/smoke-wind-footer.tsx';
 import { DemoLink } from './DemoLink.tsx';
+import { ExtensionLink } from './ExtensionLink.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
 
 const REPO = 'https://github.com/sumitkumarraju/deskmind';
@@ -18,12 +19,13 @@ const anchor = (label: string, href: string) => ({
 const COLUMNS = [
   {
     title: 'Product',
-    links: [anchor('How it works', '#how'), anchor('Features', '#features'), anchor('Try it', '#try'), anchor('Launch film', '#film')],
+    links: [anchor('How it works', '/#how'), anchor('Features', '/#features'), anchor('Try it', '/#try'), anchor('Launch film', '/#film')],
   },
   {
     title: 'Workspace',
     links: [
       { key: 'open', node: <WorkspaceLink className="sm-a">Open app</WorkspaceLink> },
+      { key: 'extension', node: <ExtensionLink className="sm-a">Browser extension</ExtensionLink> },
       { key: 'demo', node: <DemoLink className="sm-a">Demo meeting</DemoLink> },
     ],
   },

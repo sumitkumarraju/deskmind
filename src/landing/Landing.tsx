@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { motion } from 'motion/react';
 import { Logo } from '../components/Logo.tsx';
 import { Glass } from './Glass.tsx';
+import { ExtensionLink } from './ExtensionLink.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
 import { Intro } from './Intro.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
@@ -62,6 +63,7 @@ const NAV_LINKS = [
   { href: '#how', label: 'How it works' },
   { href: '#features', label: 'Features' },
   { href: '#try', label: 'Try it' },
+  { href: '/extension', label: 'Add extension' },
 ];
 
 function Nav() {
@@ -79,25 +81,38 @@ function Nav() {
           onBlur={() => setLit(null)}
           className="hidden items-center whitespace-nowrap text-[14px] text-ink md:flex"
         >
-          {NAV_LINKS.map(({ href, label }) => (
-            <a
-              key={href}
-              href={href}
-              onPointerEnter={() => setLit(href)}
-              onFocus={() => setLit(href)}
-              className="relative inline-flex h-10 items-center rounded-full px-3.5"
-            >
-              {lit === href && (
-                <motion.span
-                  layoutId="landing-nav-pill"
-                  aria-hidden
-                  className="liquid absolute inset-0 rounded-full"
-                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                />
-              )}
-              <span className="relative">{label}</span>
-            </a>
-          ))}
+          {NAV_LINKS.map(({ href, label }) => {
+            const props = {
+              onPointerEnter: () => setLit(href),
+              onFocus: () => setLit(href),
+              className: 'relative inline-flex h-10 items-center rounded-full px-3 lg:px-3.5',
+            };
+            const content = (
+              <>
+                {lit === href && (
+                  <motion.span
+                    layoutId="landing-nav-pill"
+                    aria-hidden
+                    className="liquid absolute inset-0 rounded-full"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <span className="relative">{label}</span>
+              </>
+            );
+            if (href === '/extension') {
+              return (
+                <ExtensionLink key={href} {...props}>
+                  {content}
+                </ExtensionLink>
+              );
+            }
+            return (
+              <a key={href} href={href} {...props}>
+                {content}
+              </a>
+            );
+          })}
         </nav>
         <WorkspaceLink className="press accent-glass inline-flex h-11 items-center whitespace-nowrap px-5 text-[14px] font-medium">
           Open workspace
@@ -144,6 +159,10 @@ function Film() {
 }
 
 export function Landing() {
+  // A section link from another page (/#how): the section exists only once this page has rendered.
+  useEffect(() => {
+    if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
   return (
     <div className="overflow-x-clip">
       <Nav />
