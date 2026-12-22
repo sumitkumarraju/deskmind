@@ -145,7 +145,7 @@ export type LanguageScores = Readonly<Record<string, number>>;
  * - 'check': could be either. The Hinglish model writes it, and its words decide (session.ts).
  * - 'other': any other language, through Whisper small.
  */
-export type Route = { to: 'english' | 'hinglish' | 'check' } | { to: 'other'; language: string };
+export type Route = { to: 'english' | 'hinglish' } | { to: 'check'; /** Best guess when the words turn out not to be Hindi. */ otherwise: string } | { to: 'other'; language: string };
 
 /** Languages the detector confuses with Hindi: same or closely related sounds. */
 const HINDI_FAMILY = ['hi', 'ur', 'pa', 'ne', 'mr', 'gu', 'sd', 'sa'];
@@ -156,9 +156,10 @@ const OTHER_INDIC = ['bn', 'ta', 'te', 'kn', 'ml', 'as', 'si'];
  * 0.32 to 0.96, code-mixed Hindi-English 0.00 to 0.91, "WhatsApp install karo" 0.03 to 0.67. English
  * and Hinglish overlap, so p(en) alone cannot separate them and everything in between is checked. Text from the English
  * model is checked for Hindi words as well (session.ts).
+ * `known`: another language already heard for certain in this recording; an unclear piece is likely more of it.
  * `hindi`: the speaker is likely to use Hindi, from their browser languages or their own setting.
  */
-export function routeSpeech(scores: LanguageScores, hindi: boolean): Route {
+export function routeSpeech(scores: LanguageScores, hindi: boolean, known: string | null = null): Route {
   const p = (codes: readonly string[]) => codes.reduce((sum, c) => sum + (scores[c] ?? 0), 0);
   const english = scores.en ?? 0;
   const family = p(HINDI_FAMILY);
@@ -167,9 +168,10 @@ export function routeSpeech(scores: LanguageScores, hindi: boolean): Route {
   for (const [code, v] of Object.entries(scores)) if (v > (scores[top] ?? 0)) top = code;
   if (english >= 0.7 && indic < (hindi && english < 0.95 ? 0.05 : 0.15)) return { to: 'english' };
   if (family >= 0.5) return { to: 'hinglish' };
+  if (known && (scores[known] ?? 0) >= 0.2 && english < 0.5) return { to: 'other', language: known };
   // Short code-mixed lines are guessed as Polish, Czech or Bengali with little confidence.
   if (top !== 'en' && !HINDI_FAMILY.includes(top) && english < 0.3 && (scores[top] ?? 0) >= (hindi ? 0.8 : 0.5)) return { to: 'other', language: top };
-  if (hindi || indic >= 0.15 || english < 0.6) return { to: 'check' };
+  if (hindi || indic >= 0.15 || english < 0.6) return { to: 'check', otherwise: english < 0.3 && !HINDI_FAMILY.includes(top) ? top : 'en' };
   return { to: 'english' };
 }
 

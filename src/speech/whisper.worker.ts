@@ -210,12 +210,17 @@ async function transcribe(
           post({ type: 'progress', id, done, total });
         },
       });
-      const out = await p(audio, {
+      const pass = p(audio, {
         ...(short ? {} : { chunk_length_s: CHUNK_S, stride_length_s: STRIDE_S }),
         ...(timestamps ? { return_timestamps: true } : { return_timestamps: false }),
         ...(english ? {} : { language, task }),
         ...(penalty ? { repetition_penalty: penalty } : {}),
         streamer,
+      });
+      // transformers.js throws when the model writes no words at all: that is an empty piece, not a failure.
+      const out = await pass.catch((e: unknown) => {
+        if (/non-empty array of integers/.test(errMessage(e))) return { text: '' };
+        throw e;
       });
       const first = Array.isArray(out) ? out[0] : out;
       return typeof first?.text === 'string' ? first.text : '';

@@ -12,7 +12,7 @@
 // No DOM and no worker here: the models are passed in, so this is tested in Node.
 import { SAMPLE_RATE, createSegmenter, normalizeLevel, type Segment, type SegmenterOptions } from './audio.ts';
 import { hinglishToEnglish, isHinglish, repairNames } from './hinglish.ts';
-import { HINGLISH, routeSpeech, type LanguageScores, type SpeechResult, type SpeechTask } from './languages.ts';
+import { HINGLISH, routeSpeech, type LanguageScores, type Route, type SpeechResult, type SpeechTask } from './languages.ts';
 import type { TranscribeModel } from './protocol.ts';
 
 export type Models = {
@@ -76,6 +76,8 @@ export function createSession(o: SessionOptions): Session {
   let failure: unknown = null;
   let cancelled = false;
   let stopping = false;
+  /** A language other than English and Hindi that detection was sure of. */
+  let known: string | null = null;
   /** Route of the last pieces, to skip detection for the final one when the language is settled. */
   const recent: string[] = [];
 
@@ -136,9 +138,12 @@ export function createSession(o: SessionOptions): Session {
       return asHinglish(p, (await run(p, 'hinglish', null, 'transcribe')).text);
     }
     const settled = stopping && recent.length >= 2 && recent.at(-1) === recent.at(-2) && (recent.at(-1) === 'english' || recent.at(-1) === 'hinglish');
-    const route = settled ? { to: recent.at(-1) as 'english' | 'hinglish' } : routeSpeech(await o.models.detect(new Float32Array(p.seg.pcm)), o.hindi);
+    const route: Route = settled ? { to: recent.at(-1) as 'english' | 'hinglish' } : routeSpeech(await o.models.detect(new Float32Array(p.seg.pcm)), o.hindi, known);
     recent.push(route.to);
-    if (route.to === 'other') return asOther(p, null);
+    if (route.to === 'other') {
+      known = route.language;
+      return asOther(p, null);
+    }
     let english: string | null = null;
     if (route.to === 'english') {
       english = await setEnglish(p);
@@ -158,6 +163,13 @@ export function createSession(o: SessionOptions): Session {
     }
     const { text } = await run(p, 'hinglish', null, 'transcribe');
     if (route.to === 'hinglish' || isHinglish(text)) return asHinglish(p, text);
+    if (route.to === 'check' && route.otherwise !== 'en') {
+      try {
+        return await asOther(p, null);
+      } catch {
+        // Whisper small is not available: the English model is the best guess left.
+      }
+    }
     p.language = 'en';
     p.original = p.english = english ?? (await setEnglish(p));
   }

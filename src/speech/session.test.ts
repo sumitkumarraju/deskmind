@@ -112,6 +112,13 @@ test('other languages: tasks first, the transcript afterwards', async () => {
   assert.deepEqual(t.calls, ['detect 0', 'load multilingual', 'multilingual translate 0', 'multilingual transcribe 0']);
 });
 
+test('an unclear piece that is neither Hindi nor English goes to the language detection heard', async () => {
+  const t = setup([{ scores: { es: 0.6, en: 0.1 }, hinglish: 'Buenos dias a todos.', translate: 'Good morning everyone.', transcribe: 'Buenos días a todos.', language: 'es' }], { hindi: true });
+  t.session.push(say(0, 2));
+  assert.equal((await t.session.finish()).english, 'Good morning everyone.');
+  assert.ok(!t.calls.includes('english 0'));
+});
+
 test('one meeting may switch languages', async () => {
   const t = setup([
     { scores: { en: 0.98 }, english: 'Good morning.' },

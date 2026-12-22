@@ -123,6 +123,13 @@ test('routeSpeech: other languages go to Whisper small by name', () => {
   assert.deepEqual(routeSpeech({ ta: 0.6, ml: 0.35 }, false), { to: 'other', language: 'ta' });
 });
 
+test('routeSpeech: an unclear piece keeps its best guess, and follows a language already heard', () => {
+  assert.deepEqual(routeSpeech({ es: 0.6, en: 0.1 }, true), { to: 'check', otherwise: 'es' });
+  assert.deepEqual(routeSpeech({ en: 0.5, es: 0.3 }, true), { to: 'check', otherwise: 'en' });
+  assert.deepEqual(routeSpeech({ es: 0.4, en: 0.3 }, true, 'es'), { to: 'other', language: 'es' });
+  assert.equal(routeSpeech({ en: 0.95, es: 0.01 }, true, 'es').to, 'english');
+});
+
 test('likelyHindiSpeaker reads browser languages and time zone', () => {
   assert.equal(likelyHindiSpeaker(['en-US', 'hi']), true);
   assert.equal(likelyHindiSpeaker(['en-IN']), true);
