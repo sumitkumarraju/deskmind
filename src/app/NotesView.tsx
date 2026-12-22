@@ -222,8 +222,12 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
     }
   }
 
-  // A note switch discards any in-flight extraction.
+  // A note switch discards any in-flight extraction. Only a real switch: a development StrictMode
+  // re-run of this effect must not drop the extraction the first run started.
+  const requestFor = useRef<string | null | undefined>(undefined);
   useEffect(() => {
+    if (requestFor.current === activeId) return;
+    requestFor.current = activeId;
     request.current++;
   }, [activeId]);
 
@@ -269,8 +273,9 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
   // New note: focus and select the title once the note has rendered (after the shell's h1 focus).
   useEffect(() => {
-    if (!note || !consumeTitleFocus(note.id)) return undefined;
+    if (!note) return undefined;
     const raf = requestAnimationFrame(() => {
+      if (!consumeTitleFocus(note.id)) return;
       titleInput.current?.focus();
       titleInput.current?.select();
     });
