@@ -339,7 +339,7 @@ function BlockerPicker({ task }: { task: Task }) {
   }
 
   return (
-    <div>
+    <div data-blockers>
       <span className={LABEL}>Blocked by</span>
       {blockers.length > 0 ? (
         <ul className="mb-2 flex flex-wrap gap-2">
@@ -350,7 +350,9 @@ function BlockerPicker({ task }: { task: Task }) {
               {b.status === 'done' && <span className="shrink-0 text-muted">(done)</span>}
               <IconButton
                 label={`Remove blocker ${b.title}`}
-                onClick={() => {
+                onClick={(e) => {
+                  // This button goes away with its row: keep keyboard users in the picker.
+                  e.currentTarget.closest('[data-blockers]')?.querySelector('input')?.focus();
                   removeBlocker(current.id, b.id);
                   setLoop(null);
                 }}
