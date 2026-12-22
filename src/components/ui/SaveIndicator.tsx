@@ -7,8 +7,8 @@ export type SaveStatus = 'saving' | 'saved' | 'error';
 const HOLD_MS = 600;
 
 /**
- * Autosave status (D-01). "Saved" is held at full opacity for at least 600 ms after a
- * saving to saved change, then settles at 0.6. Only "Not saved" is announced.
+ * Autosave status (D-01). "Saved" is held in the ink colour for at least 600 ms after a
+ * saving to saved change, then settles to the muted one, which still has AA contrast. Only "Not saved" is announced.
  */
 export function SaveIndicator({ status }: { status: SaveStatus }) {
   const [fresh, setFresh] = useState(false);
@@ -31,9 +31,8 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
       <span
         aria-hidden
         className={cn(
-          'inline-flex items-center gap-1 transition-opacity duration-150',
-          status === 'error' ? 'text-danger' : 'text-muted',
-          status === 'saved' && !fresh && 'opacity-60',
+          'inline-flex items-center gap-1 transition-colors duration-150',
+          status === 'error' ? 'text-danger' : fresh ? 'text-ink' : 'text-muted',
         )}
       >
         {status === 'saving' && 'Saving…'}
