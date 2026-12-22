@@ -5,7 +5,7 @@ import { Spotlight } from '../components/ui/Spotlight.tsx';
 import { cn } from '../lib/cn.ts';
 import { COL_LABEL, type Col } from '../lib/board.ts';
 import { buildThreads } from '../lib/commitments.ts';
-import { historyLabel, isOverdue, type TaskHistory } from '../lib/format.ts';
+import { formatDue, historyLabel, isOverdue, type TaskHistory } from '../lib/format.ts';
 import { useWorkspace, type Task } from '../lib/store.ts';
 
 const EMPTY_COPY: Record<Col, string> = {
@@ -136,6 +136,9 @@ export function BoardColumn(p: Props) {
             const critical = p.criticalIds?.has(id) ?? false;
             const label = [
               task.title,
+              task.assignee ?? 'Unassigned',
+              task.due && `${isOverdue(task.due, p.today, task.status === 'done') ? 'Overdue' : 'Due'} ${formatDue(task.due, p.today)}`,
+              task.priority === 'high' && 'High priority',
               hist && historyLabel(hist),
               blockers.length > 0 && `Blocked by ${blockers.map((b) => b.title).join(', ')}`,
               blockers.some((b) => b.overdue) && 'Blocker overdue',
