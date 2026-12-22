@@ -13,7 +13,8 @@ const PRIORITY_LABEL: Record<Priority, string> = { high: 'High priority', medium
 
 /** Theme-aware initial avatar (UI-SPEC Color > Avatars): hue from the name, chroma at or below 0.08. */
 export function Avatar({ name }: { name: string }) {
-  const hue = [...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
+  // Warm to green only (15 to 155), so avatars sit with the orange accent.
+  const hue = 15 + ([...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 141);
   return (
     <span
       aria-hidden

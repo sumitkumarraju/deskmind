@@ -848,9 +848,11 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     <>
       <Dialog open={open} onClose={requestClose} labelledBy={TITLE_ID} initialFocusRef={state.phase === 'ready' ? startRef : undefined}>
         <div className="relative">
-          <IconButton label="Close" tooltip={false} onClick={requestClose} className="absolute -right-2 -top-2 z-10">
-            <X size={16} aria-hidden />
-          </IconButton>
+          <div className="absolute -right-2 -top-2 z-10">
+            <IconButton label="Close" tooltip={false} onClick={requestClose}>
+              <X size={16} aria-hidden />
+            </IconButton>
+          </div>
           {body}
         </div>
       </Dialog>
