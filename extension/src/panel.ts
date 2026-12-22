@@ -73,6 +73,7 @@ function connect(): ChromePort {
       if (m.type === 'gone') gone = true;
       else workspace = m.info;
       if (view === 'idle') buildIdle();
+      if (m.type === 'gone') main.scrollTop = 0;
       showCorner();
     }
   });
@@ -224,14 +225,14 @@ function buildIdle(): void {
   const all = h('button', { type: 'button', class: 'link' }, 'Open workspace');
   all.addEventListener('click', () => send({ type: 'openWorkspace' }));
   main.replaceChildren(
+    ...(gone ? [h('p', { class: 'notice', role: 'alert' }, 'That meeting is no longer in your workspace, so it was taken off this list.')] : []),
     h(
       'div',
-      notes.length > 0 ? {} : { class: 'center' },
+      notes.length > 0 || gone ? {} : { class: 'center' },
       h('h1', {}, 'Record this call'),
       h('p', { class: 'lede' }, 'Deskmind listens to this tab and your microphone, and lists tasks here while people talk.'),
       h('p', { class: 'consent' }, 'Tell everyone on the call that you are recording.'),
     ),
-    ...(gone ? [h('p', { class: 'notice', role: 'alert' }, 'That meeting is no longer in your workspace, so it was taken off this list.')] : []),
     ...(notes.length > 0
       ? [h('section', {}, h('div', { class: 'between' }, h('h2', {}, 'Your meetings'), all), h('ul', { class: 'history' }, ...notes.slice(0, HISTORY_SHOWN).map(historyRow)))]
       : []),

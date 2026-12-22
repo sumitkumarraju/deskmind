@@ -46,6 +46,12 @@ const panel = async (b) => (await b.waitForTarget((t) => t.url().includes(`${ID}
 const sw = async (b) => (await b.waitForTarget((t) => t.type() === 'service_worker' && t.url().includes(ID))).worker();
 const desk = (b) => b.waitForTarget((t) => t.type() === 'page' && t.url().startsWith(DESK), { timeout: 10000 });
 const text = (p) => p.evaluate(() => document.body.innerText);
+/** The "no longer in your workspace" line, only when it is really on screen above the button. */
+const noticeSeen = (p) =>
+  p.evaluate(() => {
+    const n = document.querySelector('.notice');
+    return !!n && /no longer in your workspace/.test(n.textContent) && n.getBoundingClientRect().top >= 0 && n.getBoundingClientRect().bottom < document.querySelector('footer').getBoundingClientRect().top;
+  });
 async function until(f, ms, step = 300) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(step)) {
     const v = await f().catch(() => null);
@@ -99,12 +105,12 @@ await T('stale',async(b,m,p)=>{const w=await openAs(b,null);await mkNote(w,'Aliv
  // no Deskmind tab: the copy may show, a dead entry says so
  await w.evaluate(()=>localStorage.clear());await w.close();await sleep(500);ok('stored copy shows with no Deskmind tab',(await rows(p)).length===2,J(await rows(p)));
  await p.evaluate(()=>document.querySelector('.history button').click());const d=await(await desk(b)).page();await sleep(2500);console.log('  site says:',J(await d.evaluate(()=>[location.pathname,[...document.querySelectorAll('h1,h2')].map(x=>x.innerText).slice(0,4)])));
- await m.bringToFront();await sleep(400);const t=await text(p);ok('panel says so and drops the list',/no longer in your workspace/.test(t)&&(await rows(p)).length===0,J(t.slice(-190)));});
+ await m.bringToFront();await sleep(400);const t=await text(p);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});ok('panel says so and drops the list',(await noticeSeen(p))&&(await rows(p)).length===0,J(t.slice(-190)));});
 await T('gone',async(b,m,p)=>{const w=await openAs(b,null);await mkNote(w,'Alive');const k=await sw(b);await m.bringToFront();await sleep(300);const n=pages(b).length;
  // the list is a moment behind: the note goes between drawing and click
  await p.evaluate(()=>{});await k.evaluate(async()=>{const o=await chrome.storage.local.get('workspace');o.workspace.notes.unshift({...o.workspace.notes[0],id:'ghost-1',title:'Ghost'});await chrome.storage.local.set(o)});
  await p.evaluate(()=>{const c=chrome.runtime.connect({name:'deskmind-panel'});c.postMessage({type:'openNote',id:'ghost-1'})});await sleep(900);const t=await text(p);
- ok('open workspace: says so, no new tab, entry dropped',/no longer in your workspace/.test(t)&&J(await rows(p))==='["Alive"]'&&pages(b).length===n&&!J(await store(b)).includes('Ghost'),J(await rows(p)))});
+ ok('open workspace: says so, no new tab, entry dropped',(await noticeSeen(p))&&J(await rows(p))==='["Alive"]'&&pages(b).length===n&&!J(await store(b)).includes('Ghost'),J(await rows(p)))});
 await T('ephemeral',async(b,m,p)=>{const w=await openAs(b,'Ana',false);await mkNote(w,'Ana on a shared computer');const k=await sw(b);ok('kept only for this browser session',!J(await k.evaluate(()=>chrome.storage.local.get(null))).includes('Ana')&&J(await k.evaluate(()=>chrome.storage.session.get(null))).includes('Ana'));
  await w.close();await sleep(800);const seen=[];const poll=(async()=>{for(let i=0;i<40;i++){seen.push(J([await rows(p),await corner(p)]));await sleep(60)}})();const g=await openAs(b,null);await poll;await sleep(500);ok('a guest after her sees nothing',!J([await rows(p),await store(b)]).includes('Ana'),J(await rows(p)))});
 console.log(fails?`${fails} FAILED`:'ALL PASS');server.close();process.exit(fails?1:0);
