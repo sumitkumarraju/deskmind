@@ -36,3 +36,9 @@ test('ask returns [] for empty or unmatched questions', () => {
 test('ask caps very long questions without throwing', () => {
   assert.doesNotThrow(() => ask(sents, 'csv '.repeat(5000)));
 });
+
+test('ask does not answer with a sentence that only shares small words', () => {
+  const s = noteSentences('Marco will book the venue for the offsite.\nPriya likes the pricing deck.');
+  assert.deepEqual(ask(s, 'Who owns the budget?'), []);
+  assert.deepEqual(ask(s, 'Who sends the pricing deck?').map((h) => h.text), ['Priya likes the pricing deck.']);
+});
