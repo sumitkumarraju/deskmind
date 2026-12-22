@@ -37,3 +37,6 @@ public/models/
 
 # digest CDK app (infra/digest has its own package.json)
 infra/digest/cdk.out
+
+# Extension download, built from extension/ by scripts/build-extension.ts
+public/extension/

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Deskmind</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <header>
+      <span class="brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15 4.5H8.5A4.5 4.5 0 0 0 4 9v5a4.5 4.5 0 0 0 4.5 4.5H9v2.75l3.75-2.75H15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          <rect x="16" y="8.75" width="5.5" height="5.5" rx="1.6" fill="var(--accent)" />
+        </svg>
+        Deskmind
+      </span>
+      <span id="status" class="liquid status" role="status"></span>
+    </header>
+    <main id="main"></main>
+    <footer id="actions"></footer>
+    <script src="panel.js"></script>
+  </body>
+</html>

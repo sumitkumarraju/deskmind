@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && npm run build:extension && vite build",
+    "build:extension": "node scripts/build-extension.ts",
     "lint": "oxlint",
     "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "test:tz": "TZ=America/Los_Angeles node --test \"src/**/*.test.ts\" && TZ=Asia/Kolkata node --test \"src/**/*.test.ts\"",
