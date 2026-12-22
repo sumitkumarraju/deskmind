@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 
 type HighlightSource = { actions: { start: number; end: number }[]; decisions: { start: number; end: number }[] };
@@ -86,6 +86,21 @@ export function HighlightEditor({
   }
   parts.push(value.slice(cursor) + '\n');
 
+  // Text can arrive while someone types (a recording's transcript is added to the end of its note).
+  // The browser then moves the caret to the end, so it is put back.
+  const caret = useRef({ text: value, start: 0, end: 0 });
+  const keepCaret = (ta: HTMLTextAreaElement) => {
+    caret.current = { text: ta.value, start: ta.selectionStart, end: ta.selectionEnd };
+  };
+  useLayoutEffect(() => {
+    const ta = area.current;
+    const was = caret.current;
+    if (ta && ta === document.activeElement && value !== was.text && value.startsWith(was.text.trimEnd())) {
+      ta.setSelectionRange(was.start, was.end);
+    }
+    if (ta) keepCaret(ta);
+  }, [value]);
+
   const flash = selectSpan && selectSpan.end <= value.length && selectSpan.start < selectSpan.end ? selectSpan : null;
   const flashNonce = flash?.nonce ?? null;
 
@@ -142,7 +157,11 @@ export function HighlightEditor({
         value={value}
         placeholder={placeholder}
         spellCheck={false}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          keepCaret(e.target);
+          onChange(e.target.value);
+        }}
+        onSelect={(e) => keepCaret(e.currentTarget)}
         onScroll={(e) => syncScroll(e.currentTarget.scrollTop)}
         onKeyDown={(e) => {
           if (onSubmit && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
