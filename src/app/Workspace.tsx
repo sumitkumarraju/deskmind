@@ -28,7 +28,7 @@ import { decisionTotal } from '../lib/decisions.ts';
 import { lastNavigationWasPop, navigate, useRoute } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
 import { clearSession, getSession, loginPath } from '../lib/session.ts';
-import { clearSdkSession, getBackend, sessionStoreFor } from '../lib/cloud/backend.ts';
+import { clearSdkSession, getBackend, hasBackend, sessionStoreFor } from '../lib/cloud/backend.ts';
 import { sessionVerdict } from '../lib/cloud/sessionCheck.ts';
 import { claimAndUpload, keepLocalOnly, setActiveTeam, startSync, stopSync, useSyncStatus, type SyncView } from '../lib/cloud/syncRunner.ts';
 import { accountLockName, heldLockNames, holdLock, keepOnDevice, markSessionScope, orphanedEphemeralOwner } from '../lib/accountData.ts';
@@ -142,6 +142,8 @@ const PRIVACY = 'AI runs on this device. Notes are never sent to an AI provider.
 
 /** Everything about the workspace itself: who is in it, the privacy promise, team, reset, sign out. */
 function AccountMenuItems({ members, onTeam, onReset, onSignOut }: { members: readonly string[]; onTeam(): void; onReset(): void; onSignOut(): void }) {
+  // Without an account backend there is no team to open and nothing to sign out of.
+  const accounts = hasBackend();
   return (
     <>
       <div role="presentation" className="flex flex-col gap-2 px-2.5 pb-2.5 pt-2">
@@ -164,15 +166,19 @@ function AccountMenuItems({ members, onTeam, onReset, onSignOut }: { members: re
         </span>
       </div>
       <div role="separator" className="mx-2.5 mb-1 border-t border-line" />
-      <MenuItem icon={<UsersThree size={16} aria-hidden />} onSelect={onTeam}>
-        Team
-      </MenuItem>
+      {accounts && (
+        <MenuItem icon={<UsersThree size={16} aria-hidden />} onSelect={onTeam}>
+          Team
+        </MenuItem>
+      )}
       <MenuItem icon={<ArrowCounterClockwise size={16} aria-hidden />} onSelect={onReset}>
         Reset sample workspace
       </MenuItem>
-      <MenuItem icon={<SignOut size={16} aria-hidden />} onSelect={onSignOut}>
-        Sign out
-      </MenuItem>
+      {accounts && (
+        <MenuItem icon={<SignOut size={16} aria-hidden />} onSelect={onSignOut}>
+          Sign out
+        </MenuItem>
+      )}
     </>
   );
 }

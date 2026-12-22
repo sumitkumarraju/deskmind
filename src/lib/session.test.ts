@@ -8,6 +8,7 @@ import {
   getSession,
   guardRedirect,
   isSignedIn,
+  openAsGuest,
   parseSession,
   safeNext,
   saveSession,
@@ -119,4 +120,28 @@ test('a malformed account reads as no account but keeps a valid device session',
     assert.deepEqual(parseSession(JSON.stringify({ ...base, account })), base, JSON.stringify(account));
   }
   assert.equal(parseSession(JSON.stringify({ name: 1, createdAt: 1, remember: true, account: { userId: 'u', email: 'e' } })), null);
+});
+
+test('openAsGuest starts a remembered guest on the workspace and sign-in pages only', () => {
+  for (const path of ['/', '/extension', '/apple', '/login-help']) {
+    const a = stores();
+    openAsGuest(path, a.s);
+    assert.equal(isSignedIn(a.s), false, path);
+  }
+  for (const path of ['/app', '/app/board', '/login', '/login/']) {
+    const a = stores();
+    openAsGuest(path, a.s);
+    assert.equal(isSignedIn(a.s), true, path);
+    assert.equal(getAccount(a.s), null, path);
+    assert.ok(a.local.map.has(SESSION_KEY), path);
+  }
+  assert.equal(guardRedirect('/login', '?next=%2Fapp%2Fboard', true, true), '/app/board');
+});
+
+test('openAsGuest keeps an existing session', () => {
+  const a = stores();
+  saveSession({ name: 'Priya', remember: false }, a.s, 5);
+  openAsGuest('/app', a.s);
+  assert.equal(parseSession(a.session.map.get(SESSION_KEY)!)?.name, 'Priya');
+  assert.equal(a.local.map.has(SESSION_KEY), false);
 });

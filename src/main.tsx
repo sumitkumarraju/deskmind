@@ -4,7 +4,15 @@ import { MotionConfig } from 'motion/react'
 import './index.css'
 import { WorkspaceSkeleton } from './app/WorkspaceSkeleton.tsx'
 import { navigate, useLocationKey } from './lib/router.ts'
-import { getAccount, guardRedirect, isSignedIn, saveSession } from './lib/session.ts'
+import { getAccount, guardRedirect, isSignedIn, openAsGuest, saveSession } from './lib/session.ts'
+
+// A site built without the account backend (the free static host) has nothing to sign in to.
+const ACCOUNTS = import.meta.env.AMPLIFY_BACKEND_URL !== ''
+
+function guard(pathname: string, search: string): string | null {
+  if (!ACCOUNTS) openAsGuest(pathname)
+  return guardRedirect(pathname, search, isSignedIn(), ACCOUNTS ? getAccount() !== null : true)
+}
 
 // Entry module: lazy route components are intentionally local, not exported.
 // oxlint-disable-next-line react/only-export-components
@@ -51,7 +59,7 @@ if (viewOf(location.pathname) === 'app' && new URLSearchParams(location.search).
 
 // Route guard before the first render, so a redirect never flashes the wrong page.
 {
-  const to = guardRedirect(location.pathname, location.search, isSignedIn(), getAccount() !== null)
+  const to = guard(location.pathname, location.search)
   if (to) history.replaceState(null, '', to)
 }
 
@@ -63,7 +71,7 @@ function Root() {
   const q = key.indexOf('?')
   const pathname = q < 0 ? key : key.slice(0, q)
   const search = q < 0 ? '' : key.slice(q)
-  const redirect = guardRedirect(pathname, search, isSignedIn(), getAccount() !== null)
+  const redirect = guard(pathname, search)
   const view = viewOf(pathname)
   const lastView = useRef(view)
 

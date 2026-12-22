@@ -215,7 +215,7 @@ function historyRow(n: HistoryNote): HTMLLIElement {
 function showCorner(): void {
   account.hidden = current !== null;
   status.hidden = current === null;
-  account.textContent = workspace?.account ?? 'Sign in';
+  account.textContent = workspace?.account ?? (DESKMIND_ACCOUNTS ? 'Sign in' : 'Workspace');
   account.title = workspace?.account ? 'Open your workspace' : 'Optional: share tasks with your team';
 }
 
@@ -335,6 +335,6 @@ function render(s: CallSnapshot | null): void {
   }
 }
 
-account.addEventListener('click', () => send({ type: workspace?.account ? 'openWorkspace' : 'signIn' }));
+account.addEventListener('click', () => send({ type: workspace?.account || !DESKMIND_ACCOUNTS ? 'openWorkspace' : 'signIn' }));
 render(null);
 connect();

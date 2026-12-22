@@ -32,7 +32,11 @@ await build({
   bundle: true,
   format: 'iife',
   target: 'chrome116',
-  define: { DESKMIND_ORIGIN: JSON.stringify(origin) },
+  define: {
+    DESKMIND_ORIGIN: JSON.stringify(origin),
+    // A site without the account backend offers no sign-in. The development build always does.
+    DESKMIND_ACCOUNTS: JSON.stringify(!process.env.DESKMIND_ORIGIN || Boolean(process.env.AMPLIFY_BACKEND_URL)),
+  },
   // Readable on purpose: anyone who loads the folder can check what it does.
   minify: false,
 });

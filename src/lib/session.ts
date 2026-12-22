@@ -132,3 +132,11 @@ export function guardRedirect(pathname: string, search: string, signedIn: boolea
   if (inLogin && signedIn && hasAccount) return safeNext(new URLSearchParams(search).get('next'));
   return null;
 }
+
+/**
+ * For a site without accounts: opening the workspace or the sign-in page starts a remembered guest
+ * session, so guardRedirect then sends /login on to the workspace. An existing session is kept.
+ */
+export function openAsGuest(pathname: string, stores: Stores = browserStores()): void {
+  if (/^\/(app|login)(\/|$)/.test(pathname) && !isSignedIn(stores)) saveSession({ name: '', remember: true }, stores);
+}

@@ -47,3 +47,4 @@ declare const chrome: {
 
 /** The one Deskmind site this build talks to, set by scripts/build-extension.ts. */
 declare const DESKMIND_ORIGIN: string;
+declare const DESKMIND_ACCOUNTS: boolean;
