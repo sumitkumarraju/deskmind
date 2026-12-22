@@ -52,7 +52,7 @@ Downloads happen once and are cached: about 100 MB for English and language dete
 | Spanish (FLEURS) | 5.2% | 5.2% | Yes |
 | Japanese (FLEURS) | 13.4% | 13.8% | Yes, check the translated wording |
 | Chinese (FLEURS) | 21.8% | 19.9% | Usable, check the translated wording |
-| Tamil (FLEURS) | 69.9% | 69.9% | No |
+| Tamil (FLEURS) | 69.9% | 70.4% | No |
 | Bengali (FLEURS) | over 100% | over 100% | No |
 | Telugu (FLEURS) | over 100% | over 100% | No |
 
