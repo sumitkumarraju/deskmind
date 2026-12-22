@@ -145,6 +145,23 @@ test('segmenter hears quiet speech and ignores silence and clicks', () => {
   assert.equal(cutUp(joinAll(hush(0.3), tone(0.6), hush(0.2))).rest.length, 1, 'one short word is kept');
 });
 
+test('steady hiss after digital silence is not speech, and speech after it is still heard', () => {
+  const sr = SAMPLE_RATE;
+  // Deterministic noise at the level a microphone's automatic gain gives a quiet room.
+  let seed = 7;
+  const hiss = (sec: number, level: number) => Float32Array.from({ length: sec * sr }, () => (((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1) * level * 1.73);
+  const run = (parts: Float32Array[]) => {
+    const s = createSegmenter();
+    const out = parts.flatMap((p) => s.push(p));
+    return { heard: [...out, ...s.flush()], s };
+  };
+  assert.equal(run([new Float32Array(sr), hiss(15, 0.009)]).heard.length, 0);
+  const voice = Float32Array.from({ length: 2 * sr }, (_, i) => 0.1 * Math.sin(i / 8));
+  const { heard } = run([new Float32Array(sr), hiss(3, 0.004), voice, new Float32Array(sr), hiss(6, 0.004)]);
+  assert.equal(heard.length, 1);
+  assert.ok(heard[0].start <= 4 * sr && heard[0].end >= 6 * sr && heard[0].end < 7.5 * sr);
+});
+
 test('normalizeLevel raises quiet speech and leaves normal speech untouched', () => {
   const quiet = normalizeLevel(new Float32Array([0.01, -0.02]));
   assert.ok(Math.abs(quiet[1] + 0.6) < 1e-6);

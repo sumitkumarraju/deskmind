@@ -100,6 +100,8 @@ export function createDownsampler(fromRate: number): (block: Float32Array) => Fl
 // Pieces are never cut at fixed times: Whisper drops words when a window starts mid-sentence.
 
 const FRAME = 320; // 20 ms
+/** Below one step of 16-bit audio. */
+const DIGITAL_SILENCE = 1 / 32768;
 
 export type Segment = {
   pcm: Float32Array;
@@ -185,7 +187,10 @@ export function createSegmenter(opts: SegmenterOptions = {}): Segmenter {
       while ((scanned + 1) * FRAME <= len) {
         const r = rms(buf.subarray(scanned * FRAME, (scanned + 1) * FRAME));
         // The room's own level: drops at once, rises slowly so steady noise stops counting as speech.
-        floor = r < floor ? Math.max(r, 1e-5) : Math.min(floor * 1.004, 0.02);
+        // Digital silence (a muted microphone, a quiet call tab, the first moments of a stream) says
+        // nothing about the room. Counting it would make the hiss that follows look like speech, and
+        // Whisper writes made-up sentences over hiss.
+        if (r >= DIGITAL_SILENCE) floor = r < floor ? r : Math.min(floor * 1.004, 0.02);
         levels.push(r);
         // Words start loud and trail off: just after speech, a softer sound still belongs to it.
         const trailing = last >= 0 && scanned - last <= 15;
