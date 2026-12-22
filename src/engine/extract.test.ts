@@ -350,3 +350,18 @@ test('"recap" as a noun does not suppress actions; a give/get request is a task'
   const r = extractMeeting('Priya: Marco will send the recap tomorrow.\nTomas: Amara, can you give Northwind a heads-up by email today?', opts);
   assert.deepEqual(r.actions.map((a) => a.owner), ['Marco', 'Amara']);
 });
+
+test('tasks that differ only in a number stay apart; a restatement still merges', () => {
+  const r = extractMeeting('Priya will send invoice number 41 to finance by Friday.\nPriya will send invoice number 42 to finance by Friday.', opts);
+  assert.deepEqual(r.actions.map((a) => a.title), ['Send invoice number 41 to finance', 'Send invoice number 42 to finance']);
+  assert.equal(extractMeeting('Priya will send invoice 41 to finance.\nPriya will send the invoice to finance by Friday.', opts).actions.length, 1);
+});
+
+test('a refusal is not a task', () => {
+  assert.equal(extractMeeting('Priya: I will not send the report.', opts).actions.length, 0);
+  assert.equal(extractMeeting("Priya: I won't forget to send the report.", opts).actions.length, 1);
+});
+
+test('an open Markdown checkbox is not part of the title', () => {
+  assert.deepEqual(extractMeeting('- [ ] Call the bank by Friday\n- [ ] Update the docs', opts).actions.map((a) => a.title), ['Call the bank', 'Update the docs']);
+});

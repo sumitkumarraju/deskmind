@@ -9,7 +9,8 @@ export type Span = { text: string; start: number; end: number };
 const TERMINALS = '.!?…';
 const CLOSERS = `"'”’)]»`;
 const OPENERS = `"'“‘([-•*@`;
-const BULLET_RE = /^[ \t]*(?:[-*•‣–]|\d{1,3}[.)])[ \t]+/;
+/** A list marker, with the empty box of an open Markdown task ("- [ ] call the bank"). */
+const BULLET_RE = /^[ \t]*(?:[-*•‣–]|\d{1,3}[.)])[ \t]+(?:\[ ?\][ \t]+)?/;
 
 function isSpace(c: string | undefined): boolean {
   return c === ' ' || c === '\t' || c === '\r' || c === '\u00A0' || c === '\f' || c === '\v';

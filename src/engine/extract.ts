@@ -76,7 +76,7 @@ function hasOwnAgent(clause: string): boolean {
 // ---------------------------------------------------------------------------
 // Titles (D-08)
 
-const BULLET_RE = /^\s*(?:[-*•‣–]|\d{1,3}[.)])\s+/;
+const BULLET_RE = /^\s*(?:[-*•‣–]|\d{1,3}[.)])\s+(?:\[ ?\]\s+)?/;
 const LABEL_PREFIX_RE = /^(?:action(?:\s+items?)?|todo|to\s?do|ai|next\s+steps?|follow[\s-]?ups?)\s*[:\-–]\s*/i;
 const MENTION_RE = /^@[\p{L}\p{N}_.-]+[:,]?\s+/u;
 const NAME_LABEL_RE = /^\p{Lu}[\p{L}'’.-]*(?:\s\p{Lu}[\p{L}'’.-]*){0,2}\s*:\s*/u;
@@ -195,6 +195,12 @@ function jaccard(a: Set<string>, b: Set<string>): number {
   return inter / (a.size + b.size - inter);
 }
 
+/** False when each title names a number the other does not have. */
+function sameNumbers(a: Set<string>, b: Set<string>): boolean {
+  const missing = (from: Set<string>, other: Set<string>) => [...from].some((t) => /\d/.test(t) && !other.has(t));
+  return !(missing(a, b) && missing(b, a));
+}
+
 const PRIORITY_RANK: Record<Priority, number> = { low: 0, medium: 1, high: 2 };
 
 export function dedupeActions(actions: Action[]): Action[] {
@@ -202,8 +208,9 @@ export function dedupeActions(actions: Action[]): Action[] {
   for (const b of actions) {
     const tb = tokenSet(b.title);
     // Generic titles ("Review it") carry too little to prove a restatement, so they never merge.
+    // Different numbers mean different things: "invoice 41" is not "invoice 42".
     const hit = tb.size < 2 ? undefined : kept.find(
-      (k) => k.toks.size >= 2 && jaccard(k.toks, tb) >= 0.6 && (k.a.owner === b.owner || k.a.owner === null || b.owner === null),
+      (k) => k.toks.size >= 2 && sameNumbers(k.toks, tb) && jaccard(k.toks, tb) >= 0.6 && (k.a.owner === b.owner || k.a.owner === null || b.owner === null),
     );
     if (!hit) {
       kept.push({ a: { ...b }, toks: tb });
@@ -525,6 +532,9 @@ function letsTask(text: string): boolean {
   return v !== undefined && (ACTION_VERB_SET.has(v) || v === 'get') && !NOT_IMPERATIVE.has(v);
 }
 
+/** "I will not send the report" promises nothing to do. "I won't forget to ..." does. */
+const REFUSAL_RE = /^(?:[\p{L}'’]+:\s*)?[\p{L}'’]+\s+(?:(?:will|can)\s*not|won['’]?t|can['’]?t|(?:am|is|are)\s+not\s+going\s+to)\s+(?!forget\b)/iu;
+
 /** Final sentence kind used for extraction (the Sentence record keeps the raw classifier output). */
 export function refineKind(text: string, kind: SentenceKind, roster: readonly string[], names: readonly string[] = []): SentenceKind {
   const t = text.trim();
@@ -543,6 +553,7 @@ export function refineKind(text: string, kind: SentenceKind, roster: readonly st
       if (!questionShaped(t)) return strong ? 'action' : 'info';
       return 'question';
     case 'action':
+      if (!isQ && REFUSAL_RE.test(t) && !/\b(?:but|so|instead)\b|[,;]/.test(t)) return 'info';
       if (isQ && !isTaskRequest(t) && !hasAgentModalVerb(t, roster)) return 'question';
       if (hedged || isAcknowledgement(t) || isPast(t) || !hasActionSignal(t) || isHeading(t)) return questionShaped(t) ? 'question' : 'info';
       return 'action';
