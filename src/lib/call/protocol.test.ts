@@ -10,7 +10,9 @@ import {
   parsePageMessage,
   parsePanelMessage,
   parsePanelUpdate,
+  parseSiteMessage,
   parseSnapshot,
+  parseWorkspaceInfo,
 } from './protocol.ts';
 
 const ORIGIN = 'https://deskmind.example';
@@ -95,4 +97,20 @@ test('sizes and numbers are bounded', () => {
 test('active phases are the ones that would lose audio', () => {
   assert.deepEqual((['opening', 'microphone', 'recording', 'transcribing', 'done', 'error'] as const).filter(isActive), ['opening', 'microphone', 'recording', 'transcribing']);
   assert.equal(isActive(undefined), false);
+});
+
+test('a site message only reports: installed check, and history without any meeting text', () => {
+  assert.deepEqual(parseSiteMessage({ type: 'ping' }), { type: 'ping' });
+  for (const type of ['start', 'capture', 'openNote', 'signIn']) assert.equal(parseSiteMessage({ type, id: 'a' }), null, type);
+  const note = { id: 'a-1', title: 'Call', createdAt: '2026-12-22T10:00:00.000Z', tasks: 3 };
+  const info = { account: null, notes: [note], keep: true };
+  assert.deepEqual(parseSiteMessage({ type: 'workspace', info: { ...info, token: 'x', notes: [{ ...note, body: 'secret' }] } }), { type: 'workspace', info });
+  assert.equal(parseWorkspaceInfo({ ...info, notes: Array.from({ length: 90 }, () => note) })?.notes.length, 20);
+  for (const bad of [{ id: '../login' }, { id: '' }, { createdAt: 'soon' }, { tasks: '3' }]) assert.equal(parseWorkspaceInfo({ ...info, notes: [{ ...note, ...bad }] }), null);
+  assert.equal(parseWorkspaceInfo({ account: null, notes: [] }), null);
+});
+
+test('the panel can open a note by a plain id only', () => {
+  assert.deepEqual(parsePanelMessage({ type: 'openNote', id: 'e8d6de87-2e5f' }), { type: 'openNote', id: 'e8d6de87-2e5f' });
+  for (const id of ['../../login', 'a/b', 'https://evil.example', '', 5]) assert.equal(parsePanelMessage({ type: 'openNote', id }), null);
 });

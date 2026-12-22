@@ -1,15 +1,17 @@
 // Side panel beside the meeting: shows the call's state and sends the user's three commands. It
 // never touches audio, so closing it does not stop the recording.
-import { PANEL_PORT, isActive, parsePanelUpdate, type CallErrorCode, type CallItem, type CallSnapshot, type PanelMessage } from '../../src/lib/call/protocol.ts';
-import { formatDue, formatDuration, plural } from '../../src/lib/format.ts';
+import { PANEL_PORT, isActive, parsePanelUpdate, type CallErrorCode, type CallItem, type CallSnapshot, type HistoryNote, type PanelMessage, type WorkspaceInfo } from '../../src/lib/call/protocol.ts';
+import { formatDue, formatDuration, formatListDate, plural } from '../../src/lib/format.ts';
 
 const WARN_SEC = 120;
 const LEVEL_MS = 200;
 const GAPS_SHOWN = 2;
+const HISTORY_SHOWN = 6;
 
 const main = document.getElementById('main') as HTMLElement;
 const actions = document.getElementById('actions') as HTMLElement;
 const status = document.getElementById('status') as HTMLElement;
+const account = document.getElementById('account') as HTMLButtonElement;
 
 const ERRORS: Record<CallErrorCode, { title: string; body: string; open?: boolean }> = {
   'no-access': {
@@ -57,13 +59,19 @@ function button(label: string, kind: 'accent-glass' | 'liquid', onClick: () => v
 
 let port: ChromePort | null = null;
 let current: CallSnapshot | null = null;
+let workspace: WorkspaceInfo | null = null;
 
 function connect(): ChromePort {
   if (port) return port;
   const p = chrome.runtime.connect({ name: PANEL_PORT });
   p.onMessage.addListener((raw) => {
     const m = parsePanelUpdate(raw);
-    if (m) render(m.snapshot);
+    if (m?.type === 'state') render(m.snapshot);
+    else if (m) {
+      workspace = m.info;
+      if (view === 'idle') buildIdle();
+      showCorner();
+    }
   });
   p.onDisconnect.addListener(() => {
     port = null;
@@ -73,8 +81,8 @@ function connect(): ChromePort {
   return p;
 }
 
-function send(type: PanelMessage['type']): void {
-  connect().postMessage({ type } satisfies PanelMessage);
+function send(m: PanelMessage): void {
+  connect().postMessage(m);
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -170,7 +178,7 @@ function recordingActions(): void {
         { class: 'row' },
         button('Discard', 'liquid', () => {
           confirming = false;
-          send('discard');
+          send({ type: 'discard' });
         }),
         button('Keep recording', 'accent-glass', () => {
           confirming = false;
@@ -181,7 +189,7 @@ function recordingActions(): void {
     return;
   }
   actions.replaceChildren(
-    button('Stop and get the note', 'accent-glass', () => send('stop')),
+    button('Stop and get the note', 'accent-glass', () => send({ type: 'stop' })),
     button('Discard', 'liquid', () => {
       confirming = true;
       recordingActions();
@@ -190,17 +198,39 @@ function recordingActions(): void {
   );
 }
 
+function historyRow(n: HistoryNote): HTMLLIElement {
+  const b = h('button', { type: 'button', class: 'note' }, n.title, h('span', { class: 'small meta' }, `${formatListDate(n.createdAt)}, ${plural(n.tasks, 'task', 'tasks')}`));
+  b.addEventListener('click', () => send({ type: 'openNote', id: n.id }));
+  return h('li', {}, b);
+}
+
+/** Top right: the call's state, or who is signed in when there is no call. */
+function showCorner(): void {
+  account.hidden = current !== null;
+  status.hidden = current === null;
+  account.textContent = workspace?.account ?? 'Sign in';
+  account.title = workspace?.account ? 'Open your workspace' : 'Optional: share tasks with your team';
+}
+
 function buildIdle(): void {
+  const notes = workspace?.notes ?? [];
+  const focused = document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('accent-glass');
+  const all = h('button', { type: 'button', class: 'link' }, 'Open workspace');
+  all.addEventListener('click', () => send({ type: 'openWorkspace' }));
   main.replaceChildren(
     h(
       'div',
-      { class: 'center' },
+      notes.length > 0 ? {} : { class: 'center' },
       h('h1', {}, 'Record this call'),
       h('p', { class: 'lede' }, 'Deskmind listens to this tab and your microphone, and lists tasks here while people talk.'),
       h('p', { class: 'consent' }, 'Tell everyone on the call that you are recording.'),
     ),
+    ...(notes.length > 0
+      ? [h('section', {}, h('div', { class: 'between' }, h('h2', {}, 'Your meetings'), all), h('ul', { class: 'history' }, ...notes.slice(0, HISTORY_SHOWN).map(historyRow)))]
+      : []),
   );
-  actions.replaceChildren(button('Start recording', 'accent-glass', () => send('start')), h('p', { class: 'small' }, 'Audio stays on this computer.'));
+  actions.replaceChildren(button('Start recording', 'accent-glass', () => send({ type: 'start' })), h('p', { class: 'small' }, workspace?.account ? 'Audio stays on this computer.' : 'No account needed. Audio stays on this computer.'));
+  if (focused) actions.querySelector('button')?.focus();
 }
 
 function buildRecording(): void {
@@ -243,8 +273,8 @@ function buildDone(s: CallSnapshot): void {
     list,
   );
   actions.replaceChildren(
-    button('Review in Deskmind', 'accent-glass', () => send('open')),
-    button('Record again', 'liquid', () => send('reset')),
+    button('Review in Deskmind', 'accent-glass', () => send({ type: 'open' })),
+    button('Record again', 'liquid', () => send({ type: 'reset' })),
   );
 }
 
@@ -253,10 +283,10 @@ function buildError(s: CallSnapshot): void {
   main.replaceChildren(h('div', { class: 'center' }, h('h1', {}, e.title), h('p', { class: 'lede' }, e.body)));
   if (e.open) {
     actions.replaceChildren(
-      button('Open Deskmind', 'accent-glass', () => send('open')),
-      button('Start again', 'liquid', () => send('reset')),
+      button('Open Deskmind', 'accent-glass', () => send({ type: 'open' })),
+      button('Start again', 'liquid', () => send({ type: 'reset' })),
     );
-  } else actions.replaceChildren(button('Start again', 'accent-glass', () => send('reset')));
+  } else actions.replaceChildren(button('Start again', 'accent-glass', () => send({ type: 'reset' })));
 }
 
 function render(s: CallSnapshot | null): void {
@@ -266,7 +296,8 @@ function render(s: CallSnapshot | null): void {
   if (next !== view) {
     view = next;
     main.scrollTop = 0;
-    status.textContent = s ? STATUS[s.phase] : 'Ready';
+    status.textContent = s ? STATUS[s.phase] : '';
+    showCorner();
     status.toggleAttribute('data-on', recording);
     if (!recording) live = null;
     if (!s) buildIdle();
@@ -295,5 +326,6 @@ function render(s: CallSnapshot | null): void {
   }
 }
 
+account.addEventListener('click', () => send({ type: workspace?.account ? 'openWorkspace' : 'signIn' }));
 render(null);
 connect();

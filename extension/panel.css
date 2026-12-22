@@ -96,6 +96,29 @@ header {
   line-height: 16px;
 }
 
+button {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button.status {
+  display: block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .status[data-on]::before {
   content: '';
   width: 7px;
@@ -198,10 +221,6 @@ section {
   margin-top: 28px;
 }
 
-section[hidden] {
-  display: none;
-}
-
 ul {
   margin-top: 8px;
   padding: 0;
@@ -228,6 +247,45 @@ li[data-new] {
 li .meta {
   display: block;
   margin-top: 2px;
+}
+
+.between {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+button.link {
+  height: auto;
+  padding: 4px 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent);
+  text-underline-offset: 3px;
+}
+
+.history li {
+  padding: 0;
+}
+
+button.note {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 10px 0;
+  border-radius: 4px;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+button.note:hover {
+  color: var(--accent-text);
 }
 
 .empty {
@@ -258,18 +316,6 @@ footer p {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-}
-
-button {
-  height: 44px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 500;
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
 }
 
 button.liquid {

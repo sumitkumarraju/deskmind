@@ -49,6 +49,7 @@ import { closeRecord, openPalette, openRecord, requestImport, togglePalette, use
 import { BoardView } from './BoardView.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
 import { DemoLauncher } from './DemoLauncher.tsx';
+import { ExtensionSync } from './ExtensionSync.tsx';
 import { Walkthrough } from './Walkthrough.tsx';
 import { DecisionsView } from './DecisionsView.tsx';
 import { NoteList } from './NoteList.tsx';
@@ -676,6 +677,7 @@ export function Workspace() {
 
       <CommandPalette />
       <DemoLauncher />
+      <ExtensionSync />
       <Walkthrough />
       <Toaster />
       {ui.recordOpen && (

@@ -87,6 +87,8 @@ test('guard and CTA targets', () => {
   assert.equal(guardRedirect('/login', '?next=%2Fapp%2Fboard', true), '/app/board');
   assert.equal(guardRedirect('/login', '?next=https%3A%2F%2Fevil.test', true), '/app');
   assert.equal(guardRedirect('/login', '', false), null);
+  assert.equal(guardRedirect('/login', '?next=%2Fapp', true, false), null, 'a guest can sign up');
+  assert.equal(guardRedirect('/app', '', true, false), null);
   assert.equal(guardRedirect('/', '', false), null);
 });
 

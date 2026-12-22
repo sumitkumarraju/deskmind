@@ -123,12 +123,12 @@ export function workspaceTarget(signedIn: boolean): string {
 
 /**
  * Route guard. Given the current path and query, returns the path to replace the URL with, or
- * null when the location can stay as it is.
+ * null when the location can stay as it is. A guest may open the sign-in page to create an account.
  */
-export function guardRedirect(pathname: string, search: string, signedIn: boolean): string | null {
+export function guardRedirect(pathname: string, search: string, signedIn: boolean, hasAccount: boolean = signedIn): string | null {
   const inApp = pathname === '/app' || pathname.startsWith('/app/');
   const inLogin = pathname === '/login' || pathname === '/login/';
   if (inApp && !signedIn) return loginPath(pathname + search);
-  if (inLogin && signedIn) return safeNext(new URLSearchParams(search).get('next'));
+  if (inLogin && signedIn && hasAccount) return safeNext(new URLSearchParams(search).get('next'));
   return null;
 }

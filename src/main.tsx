@@ -4,7 +4,7 @@ import { MotionConfig } from 'motion/react'
 import './index.css'
 import { WorkspaceSkeleton } from './app/WorkspaceSkeleton.tsx'
 import { navigate, useLocationKey } from './lib/router.ts'
-import { guardRedirect, isSignedIn, saveSession } from './lib/session.ts'
+import { getAccount, guardRedirect, isSignedIn, saveSession } from './lib/session.ts'
 
 // Entry module: lazy route components are intentionally local, not exported.
 // oxlint-disable-next-line react/only-export-components
@@ -37,9 +37,21 @@ if (viewOf(location.pathname) === 'app' && new URLSearchParams(location.search).
   saveSession({ name: '', remember: false })
 }
 
+// The browser extension needs no sign-in: whatever it opens (a call, a note, the workspace) lands in
+// the guest workspace of this browser, which is remembered so its history is there next time.
+{
+  const params = new URLSearchParams(location.search)
+  if (viewOf(location.pathname) === 'app' && (params.has('call') || params.get('from') === 'extension')) {
+    if (!isSignedIn()) saveSession({ name: '', remember: true })
+    params.delete('from')
+    const q = params.toString()
+    history.replaceState(null, '', location.pathname + (q ? `?${q}` : ''))
+  }
+}
+
 // Route guard before the first render, so a redirect never flashes the wrong page.
 {
-  const to = guardRedirect(location.pathname, location.search, isSignedIn())
+  const to = guardRedirect(location.pathname, location.search, isSignedIn(), getAccount() !== null)
   if (to) history.replaceState(null, '', to)
 }
 
@@ -51,7 +63,7 @@ function Root() {
   const q = key.indexOf('?')
   const pathname = q < 0 ? key : key.slice(0, q)
   const search = q < 0 ? '' : key.slice(q)
-  const redirect = guardRedirect(pathname, search, isSignedIn())
+  const redirect = guardRedirect(pathname, search, isSignedIn(), getAccount() !== null)
   const view = viewOf(pathname)
   const lastView = useRef(view)
 

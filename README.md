@@ -191,15 +191,39 @@ This writes `extension/dist` (load it unpacked in development) and `public/exten
 
 **One setting: `DESKMIND_ORIGIN`**, the address of the Deskmind site the extension opens and trusts. It defaults to `http://localhost:5180`. For a release, set it in the build environment to the live address, for example `DESKMIND_ORIGIN=https://deskmind.example npm run build`. Only the origin, no path. If it does not match the address the site is served from, `/extension` hides the download instead of offering one that opens the wrong site.
 
+### What it does
+
+Click the Deskmind icon on a tab with a call. The panel opens beside it; **Start recording** opens Deskmind in a background tab, which hears the call and your microphone, and tasks, decisions and open questions appear in the panel. **Stop** turns the call into a note.
+
+No account is needed. A new user gets a guest workspace in that browser, and the panel lists its latest meetings. The panel, the site and any other Deskmind tab show the same workspace. Signing in is optional and happens only on the site ("Sign in" in the panel opens it); the panel then shows who is signed in, and meetings recorded before stay where they are.
+
+### Install it
+
+It is not in the Chrome Web Store, so it is loaded by hand:
+
+1. Download the zip from `/extension` on the site and unzip it, or run `npm run build:extension` and use `extension/dist`.
+2. Open `chrome://extensions` (`edge://extensions`, `brave://extensions`).
+3. Turn on Developer mode.
+4. Choose Load unpacked and pick the folder. Pin Deskmind from the puzzle icon.
+
+### Permissions
+
 | Permission | Why |
 |---|---|
 | `activeTab` | Access to the one tab you click the icon on, until it goes to another site |
 | `tabCapture` | The sound of that tab |
 | `sidePanel` | The panel beside the call |
+| `storage` | Titles, dates and task counts of the last 20 meetings and the signed-in name, for the panel's list. No transcript, password or token |
 
 There are no host permissions, content scripts, remote code or analytics. Only pages on `DESKMIND_ORIGIN` can talk to the extension, no page can ask it to start a capture, and a page can report on a call only with the one-time code the extension gave it (`src/lib/call/protocol.ts`). The extension's id is fixed by the public `key` in `extension/manifest.json`; a Chrome Web Store upload would get a new id, which goes in `EXTENSION_ID` in the same file.
 
-It needs Chrome 116 or later, or an Edge or Brave of the same age. It is not in the Chrome Web Store.
+### Limits
+
+- Chrome 116 or later, or an Edge or Brave of the same age, on a computer. Safari, Firefox and phones cannot hand over a tab's sound.
+- Calls in a browser tab only. The Zoom and Teams desktop apps are out of reach.
+- The Deskmind tab has to stay open during the call; it can stay in the background. A call can be up to 2 hours long.
+- When two people talk at the same moment, their words can run together, and there are no speaker names.
+- It does not update by itself: download it again and replace the folder.
 
 ## Deploy to AWS Amplify Gen 3
 

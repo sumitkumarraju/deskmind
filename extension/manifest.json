@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvRMoidQuxuKi3TSrTJtHgVFTvQFo5bBgdZofRLiNevedxOTZWH6r0vDTxMjOB1TFLE9D2hXYeXyWl6L6KsS89qws3ZIjGMkcoFiwPxpo+sRx9vVnr20GpOeEWXxshWk/+rfuD2Sjyyen5h3DnMUlHsgdnOlVdMJZrrgTsPb387H7N+8EzlQZ3PJDfopy9q6HuzF8I5gJx5KSQFax6KYl1RWASSrVPAs7M06J+Hy4hxery8IMjh2d55vMylWXOAWT8JLClBNBmMmNGpnslraUbokaNxNR/nRTl47j15dfMr6IMz5fT16w0FLUioUuBeQfbizAwEM3/s+HPN3DAKnkNwIDAQAB",
-  "permissions": ["activeTab", "tabCapture", "sidePanel"],
+  "permissions": ["activeTab", "tabCapture", "sidePanel", "storage"],
   "background": { "service_worker": "background.js" },
   "action": {
     "default_title": "Record this call with Deskmind",

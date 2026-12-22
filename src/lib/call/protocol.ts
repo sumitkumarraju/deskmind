@@ -17,6 +17,7 @@ export const CALL_PARAM = 'call';
 
 const MAX_ITEMS = 200;
 const MAX_GAPS = 60;
+export const MAX_HISTORY = 20;
 const MAX_TEXT = 300;
 const MAX_ID = 80;
 /** Upper bound on any time we accept (12 hours), so a bad value cannot break the layout. */
@@ -63,9 +64,25 @@ export type CallSnapshot = {
 
 export type PageMessage = { type: 'hello'; code: string } | { type: 'resume'; meetingTabId: number } | { type: 'state'; snapshot: CallSnapshot } | { type: 'ended' };
 export type ExtensionMessage = { type: 'start'; streamId: string; meetingTabId: number } | { type: 'stop' } | { type: 'discard' };
-export type PanelMessage = { type: 'start' } | { type: 'stop' } | { type: 'discard' } | { type: 'open' } | { type: 'reset' };
+
+/** A meeting in the workspace, as the panel's history shows it. Never the transcript. */
+export type HistoryNote = { id: string; title: string; createdAt: string; tasks: number };
+export type WorkspaceInfo = {
+  /** Display name of the signed-in account, null for a guest. */
+  account: string | null;
+  /** Newest first. */
+  notes: HistoryNote[];
+  /** False for a sign-in that ends with the browser: the extension must forget it then too. */
+  keep: boolean;
+};
+/** One-off messages any Deskmind page may send. They say something about the page and ask for nothing. */
+export type SiteMessage = { type: 'ping' } | { type: 'workspace'; info: WorkspaceInfo };
+
+export type PanelMessage =
+  | { type: 'start' | 'stop' | 'discard' | 'open' | 'reset' | 'openWorkspace' | 'signIn' }
+  | { type: 'openNote'; id: string };
 /** `snapshot` null: nothing is being recorded. */
-export type PanelUpdate = { type: 'state'; snapshot: CallSnapshot | null };
+export type PanelUpdate = { type: 'state'; snapshot: CallSnapshot | null } | { type: 'workspace'; info: WorkspaceInfo };
 
 const PHASES: readonly CallPhase[] = ['opening', 'microphone', 'recording', 'transcribing', 'done', 'error'];
 const ERRORS: readonly CallErrorCode[] = ['no-access', 'cannot-capture', 'page-closed', 'page-timeout', 'no-tab-audio', 'silent', 'download', 'failed'];
@@ -86,6 +103,8 @@ function between(x: unknown, min: number, max: number): number | null {
 
 const isTabId = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0;
 const isDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+
+const isNoteId = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{1,100}$/.test(x);
 
 /** One-time code for the tab the extension opens: 32 hex characters. */
 export function isCallCode(x: unknown): x is string {
@@ -156,11 +175,37 @@ export function parseExtensionMessage(x: unknown): ExtensionMessage | null {
 export function parsePanelMessage(x: unknown): PanelMessage | null {
   const r = record(x);
   const t = r?.type;
-  return t === 'start' || t === 'stop' || t === 'discard' || t === 'open' || t === 'reset' ? { type: t } : null;
+  if (r && t === 'openNote') return isNoteId(r.id) ? { type: 'openNote', id: r.id } : null;
+  return t === 'start' || t === 'stop' || t === 'discard' || t === 'open' || t === 'reset' || t === 'openWorkspace' || t === 'signIn' ? { type: t } : null;
+}
+
+export function parseWorkspaceInfo(x: unknown): WorkspaceInfo | null {
+  const r = record(x);
+  if (!r || !Array.isArray(r.notes) || typeof r.keep !== 'boolean') return null;
+  const notes: HistoryNote[] = [];
+  for (const raw of r.notes.slice(0, MAX_HISTORY)) {
+    const n = record(raw);
+    const tasks = n && between(n.tasks, 0, 9999);
+    if (!n || !isNoteId(n.id) || tasks === null || typeof n.createdAt !== 'string' || Number.isNaN(Date.parse(n.createdAt))) return null;
+    notes.push({ id: n.id, title: text(n.title) ?? 'Untitled note', createdAt: n.createdAt.slice(0, 40), tasks: Math.floor(tasks as number) });
+  }
+  return { account: text(r.account, 80), notes, keep: r.keep };
+}
+
+export function parseSiteMessage(x: unknown): SiteMessage | null {
+  const r = record(x);
+  if (r?.type === 'ping') return { type: 'ping' };
+  if (r?.type !== 'workspace') return null;
+  const info = parseWorkspaceInfo(r.info);
+  return info ? { type: 'workspace', info } : null;
 }
 
 export function parsePanelUpdate(x: unknown): PanelUpdate | null {
   const r = record(x);
+  if (r?.type === 'workspace') {
+    const info = parseWorkspaceInfo(r.info);
+    return info ? { type: 'workspace', info } : null;
+  }
   if (!r || r.type !== 'state') return null;
   if (r.snapshot === null) return { type: 'state', snapshot: null };
   const snapshot = parseSnapshot(r.snapshot);

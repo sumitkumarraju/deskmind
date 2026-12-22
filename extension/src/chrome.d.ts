@@ -9,6 +9,11 @@ type ChromePort = {
   onMessage: ChromeEvent<[unknown]>;
   onDisconnect: ChromeEvent<[]>;
 };
+type ChromeStorageArea = {
+  get(key: string): Promise<Record<string, unknown>>;
+  set(items: Record<string, unknown>): Promise<void>;
+  remove(key: string): Promise<void>;
+};
 type ChromeTab = { id?: number; windowId: number };
 
 declare const chrome: {
@@ -17,6 +22,8 @@ declare const chrome: {
     connect(info: { name: string }): ChromePort;
     onConnect: ChromeEvent<[ChromePort]>;
     onConnectExternal: ChromeEvent<[ChromePort]>;
+    onMessageExternal: ChromeEvent<[unknown, ChromeSender, (reply: unknown) => void]>;
+    getManifest(): { version: string };
   };
   action: {
     onClicked: ChromeEvent<[ChromeTab]>;
@@ -28,6 +35,7 @@ declare const chrome: {
     setOptions(o: { tabId?: number; path?: string; enabled?: boolean }): Promise<void>;
     open(o: { tabId: number }): Promise<void>;
   };
+  storage: { local: ChromeStorageArea; session: ChromeStorageArea };
   tabCapture: { getMediaStreamId(o: { targetTabId: number; consumerTabId: number }): Promise<string> };
   tabs: {
     create(o: { url: string; active: boolean }): Promise<ChromeTab>;

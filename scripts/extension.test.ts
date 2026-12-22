@@ -17,8 +17,8 @@ test('the id the site connects to is the id the manifest key produces', () => {
   assert.equal([...hex].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join(''), EXTENSION_ID);
 });
 
-test('only the three permissions a call needs, and one site that may talk to it', () => {
-  assert.deepEqual(manifest.permissions, ['activeTab', 'tabCapture', 'sidePanel']);
+test('only the permissions a call and its history need, and one site that may talk to it', () => {
+  assert.deepEqual(manifest.permissions, ['activeTab', 'tabCapture', 'sidePanel', 'storage']);
   for (const key of ['host_permissions', 'optional_permissions', 'optional_host_permissions', 'content_scripts', 'web_accessible_resources']) {
     assert.equal(manifest[key], undefined, key);
   }

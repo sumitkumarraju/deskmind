@@ -10,10 +10,13 @@ import {
   isPanelSender,
   parsePageMessage,
   parsePanelMessage,
+  parseSiteMessage,
+  parseWorkspaceInfo,
   type CallErrorCode,
   type CallSnapshot,
   type ExtensionMessage,
   type PanelUpdate,
+  type WorkspaceInfo,
 } from '../../src/lib/call/protocol.ts';
 
 type Call = {
@@ -29,6 +32,47 @@ const OPEN_TIMEOUT_MS = 20_000;
 
 let call: Call | null = null;
 const panels = new Map<ChromePort, number>();
+
+// ---------------------------------------------------------------------------------------------
+// The workspace's own history and sign-in, as its pages last reported them. No text of a meeting and
+// no token. A sign-in that ends with the browser is kept in session storage, which does too.
+
+const WORKSPACE_KEY = 'workspace';
+
+async function saveWorkspace(info: WorkspaceInfo): Promise<void> {
+  const { local, session } = chrome.storage;
+  await (info.keep ? local : session).set({ [WORKSPACE_KEY]: info });
+  await (info.keep ? session : local).remove(WORKSPACE_KEY);
+}
+
+async function loadWorkspace(): Promise<WorkspaceInfo> {
+  for (const area of [chrome.storage.session, chrome.storage.local]) {
+    const info = parseWorkspaceInfo((await area.get(WORKSPACE_KEY))[WORKSPACE_KEY]);
+    if (info) return info;
+  }
+  return { account: null, notes: [], keep: true };
+}
+
+chrome.runtime.onMessageExternal.addListener((raw, sender, reply) => {
+  const m = isDeskmindSender(sender, DESKMIND_ORIGIN) ? parseSiteMessage(raw) : null;
+  if (!m) return;
+  if (m.type === 'ping') {
+    reply({ type: 'installed', version: chrome.runtime.getManifest().version });
+    return;
+  }
+  void saveWorkspace(m.info);
+  const update: PanelUpdate = { type: 'workspace', info: m.info };
+  for (const port of panels.keys()) port.postMessage(update);
+  reply(null);
+});
+
+/** Opens a Deskmind page. The mark tells the site to use the guest workspace instead of asking for a sign-in. */
+function openSite(path: string): void {
+  void chrome.tabs.create({ url: DESKMIND_ORIGIN + path, active: true });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Calls
 
 /** A finished call belongs to its own tab's panel; a live one shows in every open panel. */
 function visibleTo(tabId: number): CallSnapshot | null {
@@ -144,13 +188,21 @@ chrome.runtime.onConnect.addListener((port) => {
     const m = parsePanelMessage(raw);
     if (!m) return;
     if (m.type === 'start') void startCall(tabId);
-    else if (m.type === 'open') void focusTab(call?.deskTabId ?? null);
+    else if (m.type === 'open') {
+      if (call?.deskTabId != null) void focusTab(call.deskTabId);
+      else openSite('/app?from=extension');
+    } else if (m.type === 'openWorkspace') openSite('/app?from=extension');
+    else if (m.type === 'openNote') openSite(`/app/notes/${encodeURIComponent(m.id)}?from=extension`);
+    else if (m.type === 'signIn') openSite('/login?next=%2Fapp');
     else if (m.type === 'reset') {
       if (call && !isActive(call.snapshot.phase)) call = null;
       broadcast();
-    } else call?.page?.postMessage(m satisfies ExtensionMessage);
+    } else if (m.type === 'stop' || m.type === 'discard') call?.page?.postMessage({ type: m.type } satisfies ExtensionMessage);
   });
   update(port, tabId);
+  void loadWorkspace().then((info) => {
+    if (panels.has(port)) port.postMessage({ type: 'workspace', info } satisfies PanelUpdate);
+  });
 });
 
 chrome.runtime.onConnectExternal.addListener((port) => {
