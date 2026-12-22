@@ -152,7 +152,8 @@ export function isHinglish(text: string): boolean {
 /** App and product names that Whisper hears as ordinary words when a Hinglish line opens with them. */
 export function repairNames(text: string): string {
   return text
-    .replace(/\b(?:what(?:['’]s|s| is)? ?up|(?:v|w)h?aa?ts? ?(?:s|z)?h?aa?pp?|(?:v|w)haa?ts? app|vaa?ts app|vatsab|vatsap)\b(?=,? *(?:install|uninstall|update|open|download|delete|pe\b|par\b|karo|kar\b|group|message|msg|call|status|ko\b|ka\b|ki\b|mein\b))/gi, 'WhatsApp')
+    .replace(/\b(?:what(?:['’]s|s| is)? ?up|(?:v|w)h?aa?ts? ?(?:s|z)?h?aa?pp?|(?:v|w)haa?ts? app|va(?:h a|a)?r?[td]s app|vatsab|vatsap)\b(?=,? *(?:install|uninstall|update|open|download|delete|pe\b|par\b|karo|kar\b|group|message|msg|call|status|ko\b|ka\b|ki\b|mein\b))/gi, 'WhatsApp')
+    .replace(/\bfl(?:y|igh)(?: it)?(?= k[aie] ticket)/gi, 'flight')
     .replace(/\bmeting\b/gi, (m) => (m[0] === 'M' ? 'Meeting' : 'meeting'))
     // "karod" (ten million) after anything but a number is a misheard "karo".
     .replace(/(?<!\d |ek |do |teen |das |sau )\bkarod\b/gi, 'karo')
@@ -373,7 +374,8 @@ function buildClause(pre: string[], group: string[], question: boolean, inherit:
   for (const t of args.time) parts.push(timePhrase(t.t, moving && t.ko, t.by));
   if (pastCop && !main) parts.push('');
   // Descriptions ("mountains bahut hain") are not worth guessing at: the engine only needs requests, plans, results and decisions.
-  const described = become && form === 'stem' && !STATES.has(parts[parts.length - 1]?.toLowerCase() ?? '') && args.time.length === 0;
+  const state = parts[3]?.toLowerCase() ?? '';
+  const described = become && form === 'stem' && (state ? !STATES.has(state) || /\ba lot of\b/.test(parts[0]) : args.time.length === 0);
   const ok = !group.length || (!!main && form !== 'hab' && !described && (become || verb !== 'do' || bare.length > 0));
   return { text: parts.filter(Boolean).join(' '), subject, ok };
 }
@@ -511,7 +513,9 @@ export function hinglishToEnglish(input: string): Conversion {
   for (const raw of repairNames(input).split(/(?<=[.?!।])\s+/)) {
     const s = raw.trim();
     if (!s) continue;
-    if (!isHinglish(s) && hindiShare(s) < 0.2 && !tokens(s).some((w) => looksHindi(w))) {
+    // A line cut off in the middle ends on a Hindi connecting word: "Budget approve ho".
+    const cutOff = /\s(?:ho|ko|ka|ki|ke|ne|se|mein|aur|kar|tak)[.\s]*$/i.test(s);
+    if (!cutOff && !isHinglish(s) && hindiShare(s) < 0.2 && !tokens(s).some((w) => looksHindi(w))) {
       out.push(s);
       continue;
     }

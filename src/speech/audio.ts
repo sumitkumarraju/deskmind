@@ -5,8 +5,8 @@ export const SAMPLE_RATE = 16000;
 export const MAX_RECORD_SEC = 1800;
 /** Show the countdown from minute 28. */
 export const WARN_AT_SEC = 1680;
-/** A 20 ms frame quieter than this is never speech, however quiet the room (Pitfall 3). */
-export const SPEECH_FLOOR = 0.0012;
+/** A 20 ms frame quieter than this is never speech, however quiet the room. Very quiet microphones record speech at about 0.001. */
+export const SPEECH_FLOOR = 0.00025;
 /** One-time download for English and language detection (Whisper tiny.en + tiny), for copy. */
 export const MODEL_MB = 100;
 /** Extra one-time download for Hindi and Hinglish, only when they are heard or likely. */
@@ -129,12 +129,13 @@ export function createSegmenter(opts: SegmenterOptions = {}): Segmenter {
   const min = (opts.minSec ?? 4) * SAMPLE_RATE;
   const soft = (opts.softSec ?? 14) * SAMPLE_RATE;
   const max = (opts.maxSec ?? 27) * SAMPLE_RATE;
-  const pad = 0.3 * SAMPLE_RATE;
+  const pad = 0.4 * SAMPLE_RATE;
   let buf = new Float32Array(SAMPLE_RATE * 30);
   let len = 0;
   let base = 0; // recording position of buf[0]
   let scanned = 0;
   let levels: number[] = [];
+  let speech: boolean[] = [];
   let floor = 0.01;
   let first = -1; // first speech frame in buf
   let last = -1; // last speech frame in buf
@@ -149,15 +150,15 @@ export function createSegmenter(opts: SegmenterOptions = {}): Segmenter {
     base += n;
     const f = n / FRAME;
     levels = levels.slice(f);
+    speech = speech.slice(f);
     scanned -= f;
     first = -1;
     last = -1;
     voiced = 0;
     for (let i = 0; i < levels.length; i++) mark(i);
   };
-  const isSpeech = (r: number) => r > Math.max(SPEECH_FLOOR, floor * 2.5);
   const mark = (i: number) => {
-    if (!isSpeech(levels[i])) return;
+    if (!speech[i]) return;
     if (first < 0) first = i;
     last = i;
     voiced++;
@@ -186,6 +187,9 @@ export function createSegmenter(opts: SegmenterOptions = {}): Segmenter {
         // The room's own level: drops at once, rises slowly so steady noise stops counting as speech.
         floor = r < floor ? Math.max(r, 1e-5) : Math.min(floor * 1.004, 0.02);
         levels.push(r);
+        // Words start loud and trail off: just after speech, a softer sound still belongs to it.
+        const trailing = last >= 0 && scanned - last <= 15;
+        speech.push(r > Math.max(SPEECH_FLOOR, floor * (trailing ? 1.7 : 2.5)));
         mark(scanned);
         scanned++;
         const at = scanned * FRAME;

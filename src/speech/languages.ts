@@ -154,7 +154,8 @@ const OTHER_INDIC = ['bn', 'ta', 'te', 'kn', 'ml', 'as', 'si'];
 /**
  * Measured with Whisper tiny on human recordings. p(en): native English 0.70 to 0.99, Indian English
  * 0.32 to 0.96, code-mixed Hindi-English 0.00 to 0.91, "WhatsApp install karo" 0.03 to 0.67. English
- * and Hinglish overlap, so p(en) alone cannot separate them and everything in between is checked.
+ * and Hinglish overlap, so p(en) alone cannot separate them and everything in between is checked. Text from the English
+ * model is checked for Hindi words as well (session.ts).
  * `hindi`: the speaker is likely to use Hindi, from their browser languages or their own setting.
  */
 export function routeSpeech(scores: LanguageScores, hindi: boolean): Route {
@@ -164,7 +165,7 @@ export function routeSpeech(scores: LanguageScores, hindi: boolean): Route {
   const indic = family + p(OTHER_INDIC);
   let top = 'en';
   for (const [code, v] of Object.entries(scores)) if (v > (scores[top] ?? 0)) top = code;
-  if (english >= (hindi ? 0.95 : 0.7) && indic < 0.15) return { to: 'english' };
+  if (english >= 0.7 && indic < (hindi && english < 0.95 ? 0.05 : 0.15)) return { to: 'english' };
   if (family >= 0.5) return { to: 'hinglish' };
   // Short code-mixed lines are guessed as Polish, Czech or Bengali with little confidence.
   if (top !== 'en' && !HINDI_FAMILY.includes(top) && english < 0.3 && (scores[top] ?? 0) >= (hindi ? 0.8 : 0.5)) return { to: 'other', language: top };

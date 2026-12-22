@@ -138,6 +138,10 @@ test('segmenter hears quiet speech and ignores silence and clicks', () => {
   const quiet = cutUp(joinAll(hush(1), tone(1.5, 0.005), hush(1)));
   assert.equal(quiet.heard, true);
   assert.equal(quiet.rest.length, 1);
+  // A very quiet microphone: speech at -60 dBFS over a nearly silent line.
+  const faint = cutUp(joinAll(hush(1, 0.0001), tone(3, 0.001), hush(1, 0.0001)));
+  assert.equal(faint.rest.length, 1);
+  assert.ok(faint.rest[0].pcm.length >= 3 * SAMPLE_RATE);
   assert.equal(cutUp(joinAll(hush(0.3), tone(0.6), hush(0.2))).rest.length, 1, 'one short word is kept');
 });
 

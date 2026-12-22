@@ -106,8 +106,10 @@ test('routeSpeech: the reported bug, "WhatsApp install karo", never goes straigh
 test('routeSpeech: clear English stays on the English model and needs no other download', () => {
   for (const en of [0.7, 0.82, 0.95, 0.99]) assert.equal(routeSpeech({ en, de: 0.01 }, false).to, 'english');
   assert.equal(routeSpeech({ en: 0.97, hi: 0.01 }, true).to, 'english');
-  // Code-mixed speech was measured as high as 0.91, so a Hindi speaker's line at 0.9 is checked.
-  assert.equal(routeSpeech({ en: 0.9, hi: 0.02 }, true).to, 'check');
+  // Faint native English scored this; the Hinglish model invented Hindi words for it.
+  assert.equal(routeSpeech({ en: 0.8, hi: 0.01 }, true).to, 'english');
+  // Code-mixed speech was measured as high as 0.91: any trace of an Indian language is checked.
+  assert.equal(routeSpeech({ en: 0.9, hi: 0.06 }, true).to, 'check');
 });
 
 test('routeSpeech: Hindi and its close relatives go to the Hinglish model', () => {

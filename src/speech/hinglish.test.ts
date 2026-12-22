@@ -24,6 +24,7 @@ const LINES: [string, string][] = [
   ['Budget approve ho gaya hai ab vendor ko bata do.', 'The budget is approved. Please tell the vendor.'],
   ['Design ki file share karod team ke saath.', 'Please share the design file with the team.'],
   ['Invoice check karo aur accounts ko forward karo.', 'Please check the invoice. Please forward it to accounts.'],
+  ['Fly it ki ticket book kar lena.', 'Please book the flight ticket.'],
   ['Server restart kar do please.', 'Please restart the server.'],
   ['Amit ko bolo ki naya poster banaen.', 'Please tell Amit to make the new poster.'],
   ['Rohan ko invoice bhej do kal tak.', 'Please send the invoice to Rohan by tomorrow.'],
@@ -50,6 +51,9 @@ test('English passes through untouched, also between Hinglish sentences', () => 
 
 test('talk it cannot read is left out rather than mistranslated; an unread request is reported', () => {
   assert.deepEqual(hinglishToEnglish('So, mera favorite festival hai divaali.'), { text: '', unsure: false });
+  assert.equal(en('Mausam aaj bahut achchha hai.'), '');
+  assert.equal(en('Budget approve ho'), '');
+  assert.equal(en('Meeting kal hai.'), 'The meeting is tomorrow.');
   assert.deepEqual(hinglishToEnglish('Milte hain agli kahaani mein.').text, '');
   const odd = hinglishToEnglish('Gupha ke andar jhaadu lagaana hai.');
   assert.equal(odd.text, '');
@@ -71,6 +75,7 @@ test('isHinglish: words decide, and English is never mistaken for Hindi', () => 
 test('repairNames fixes WhatsApp only where the app is meant', () => {
   assert.equal(repairNames("What's up install karo."), 'WhatsApp install karo.');
   assert.equal(repairNames('Vaats app install karo.'), 'WhatsApp install karo.');
+  assert.equal(repairNames('Vah arts app install karo.'), 'WhatsApp install karo.');
   assert.equal(repairNames('Vatsap group mein message daalo.'), 'WhatsApp group mein message daalo.');
   assert.equal(repairNames("What's up with the budget?"), "What's up with the budget?");
 });
