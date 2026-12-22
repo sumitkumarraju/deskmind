@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Microphone, MicrophoneSlash, Prohibit, WarningCircle, WaveformSlash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
+import { LiveWaveform } from '../components/ui/live-waveform.tsx';
 import { ErrorState } from '../components/ui/ErrorState.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { StepList } from '../components/ui/StepList.tsx';
@@ -61,7 +62,6 @@ const TITLE_ID = 'record-title';
 const LANGUAGE_ID = 'record-language';
 const LANGUAGE_HINT_ID = 'record-language-hint';
 const CONFIRM_ID = 'record-discard-title';
-const BAR_COUNT = 24;
 const CLOSE_MS = 150;
 /** Live capture cadence and the minimum new audio worth transcribing (3 s at 16 kHz). */
 const LIVE_EVERY_MS = 8000;
@@ -121,7 +121,6 @@ function liveCut(window: string): number {
 }
 
 /** Fixed per-bar shape so the meter reads as a waveform rather than a block. */
-const BAR_SHAPE = Array.from({ length: BAR_COUNT }, (_, i) => 0.55 + 0.45 * Math.abs(Math.sin(i * 1.7 + 0.4)));
 
 type Background = { loaded: number; total: number; ready: boolean; error: boolean };
 /** The on-demand Whisper small download, for non-English speech. */
@@ -225,7 +224,8 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   const timerRef = useRef<HTMLSpanElement>(null);
   const warnRef = useRef<HTMLParagraphElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
-  const barsRef = useRef<HTMLDivElement>(null);
+  const stillRef = useRef<HTMLSpanElement>(null);
+  const readLevel = useCallback(() => Math.min(1, (recorderRef.current?.level() ?? 0) * 1.4), []);
 
   const reduced = prefersReducedMotion();
 
@@ -660,7 +660,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     if (!recording) return undefined;
     let raf = 0;
     let warned = false;
-    const loop = (now: number) => {
+    const loop = () => {
       const rec = recorderRef.current;
       if (!rec) return;
       const elapsed = rec.elapsedSec();
@@ -671,19 +671,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         timerRef.current?.classList.add('text-danger');
         if (warnRef.current) warnRef.current.hidden = false;
       }
-      const bars = barsRef.current?.children;
-      if (bars) {
-        if (reduced) {
-          const el = bars[0] as HTMLElement | undefined;
-          if (el) el.style.opacity = String(0.25 + 0.75 * level);
-        } else {
-          for (let i = 0; i < bars.length; i++) {
-            const wobble = 0.85 + 0.15 * Math.sin(now / 180 + i * 0.9);
-            const v = Math.max(0.06, Math.min(1, level * BAR_SHAPE[i] * wobble * 1.4));
-            (bars[i] as HTMLElement).style.transform = `scaleY(${v.toFixed(3)})`;
-          }
-        }
-      }
+      if (stillRef.current) stillRef.current.style.opacity = String(0.25 + 0.75 * level);
       if (glowRef.current && !reduced) glowRef.current.style.transform = `scale(${(0.9 + 0.25 * level).toFixed(3)})`;
       raf = requestAnimationFrame(loop);
     };
@@ -753,15 +741,11 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
               style={{ background: 'radial-gradient(circle, var(--accent-soft) 0%, transparent 70%)', transform: 'scale(0.9)' }}
             />
           )}
-          <div ref={barsRef} aria-hidden className="relative flex h-10 items-center gap-[4px]">
-            {(reduced ? [0] : BAR_SHAPE).map((_, i) => (
-              <span
-                key={i}
-                className={cn('block h-10 rounded-[2px] bg-accent', reduced ? 'w-[24px] opacity-25' : 'w-[3px]')}
-                style={reduced ? undefined : { transform: 'scaleY(0.06)' }}
-              />
-            ))}
-          </div>
+          {reduced ? (
+            <span ref={stillRef} aria-hidden className="block h-10 w-6 rounded-[2px] bg-accent opacity-25" />
+          ) : (
+            <LiveWaveform level={readLevel} className="relative h-24" />
+          )}
         </div>
         <ModelLine bg={bg} />
         <LanguageLine heard={heard} small={small} />
