@@ -351,14 +351,17 @@ body {
 }
 
 .review-card[data-state='on'] {
-  border-color: color-mix(in oklab, var(--accent) 55%, var(--line));
+  border-color: color-mix(in oklab, var(--accent) 40%, var(--line));
   background: color-mix(in oklab, var(--accent) 6%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--accent), var(--shadow);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .review-card[data-state='off'] {
   background: var(--bg);
-  box-shadow: none;
+}
+
+.review-card:not([data-state='on']):hover {
+  background: var(--sunken);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -387,17 +390,13 @@ body {
 }
 
 @keyframes review-sent {
-  0% { box-shadow: 0 0 0 0 var(--glow), var(--shadow); }
+  0% { box-shadow: 0 0 0 0 var(--glow); }
   30% { box-shadow: 0 0 0 3px var(--glow), 0 0 28px -4px var(--glow); }
-  100% { box-shadow: 0 0 0 0 transparent, var(--shadow); }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 .review-sent {
   animation: review-sent 900ms var(--ease-out);
-}
-
-.review-sent[data-onboard] {
-  transition: opacity 360ms ease 420ms;
 }
 
 @keyframes count-bump {
@@ -413,8 +412,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .accent-glass,
-  .review-card,
-  .review-sent[data-onboard] {
+  .review-card {
     transition: none;
   }
 

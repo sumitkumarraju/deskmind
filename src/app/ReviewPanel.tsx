@@ -60,12 +60,15 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
   const [items, setItems] = useState<ReviewItem[]>(() => buildReviewItems(result.actions, note.id, tasks));
   const [seenResult, setSeenResult] = useState(result);
   const [phase, setPhase] = useState<AddPhase>('idle');
+  // One card is open for editing at a time.
+  const [openKey, setOpenKey] = useState<string | null>(null);
   // Keys of the cards just sent to the board, for their one-shot glow.
   const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
   if (seenResult !== result) {
     setSeenResult(result);
     setItems(buildReviewItems(result.actions, note.id, tasks));
     setPhase('idle');
+    setOpenKey(null);
   }
 
   // Dedupe against the live board: an item whose task is already there shows "On board".
@@ -223,6 +226,7 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
     const linked = linkDependencies(found.map((l) => ({ blocked: idOf.get(l.blocked) ?? l.blocked, blocker: idOf.get(l.blocker) ?? l.blocker })));
     clearTimeout(slow);
     setPhase('added');
+    setOpenKey(null);
     setSent(new Set(chosen.map((c) => c.key)));
     timers.current.push(setTimeout(() => setPhase('idle'), ADDED_HOLD_MS));
     timers.current.push(setTimeout(() => setSent(new Set()), SENT_MS));
@@ -291,6 +295,8 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
                   today={today}
                   prior={prior[i]}
                   sent={sent.has(item.key)}
+                  open={openKey === item.key}
+                  onToggle={() => setOpenKey((k) => (k === item.key ? null : item.key))}
                   onChange={(p) => patch(i, p)}
                 />
               </motion.li>
