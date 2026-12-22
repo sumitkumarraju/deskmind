@@ -49,7 +49,7 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 - Cloud Shader (https://ui.aceternity.com/components/cloud-shader), included as `src/components/ui/cloud-shader.tsx`. Only the `cn` import path changed. Full-screen sky behind the /login form, in its own lazy chunk.
 - Text Generate Effect (https://ui.aceternity.com/components/text-generate-effect), included as `src/components/ui/text-generate-effect.tsx`. Only the `cn` import path changed. Landing intro subtitle.
 - Typewriter Effect (https://ui.aceternity.com/components/typewriter-effect), included as `src/components/ui/typewriter-effect.tsx`. Only the `cn` import path changed. The smooth variant is the /login heading.
-- Signup Form (https://ui.aceternity.com/components/signup-form) with its Input and Label, included as `src/components/ui/input.tsx` and `src/components/ui/label.tsx` (only the `cn` import path changed). The form itself is adapted in `src/login/Login.tsx`: Deskmind copy, the third-party password field and one social button removed, GitHub and Google disabled until accounts exist, a remember-me checkbox added.
+- Signup Form (https://ui.aceternity.com/components/signup-form) with its Input and Label, included as `src/components/ui/input.tsx` and `src/components/ui/label.tsx` (the `cn` import path changed, and the input's hover glow uses our accent colour). The form itself is adapted in `src/login/Login.tsx`: Deskmind copy, the third-party password field and one social button removed, GitHub and Google disabled until accounts exist, a remember-me checkbox added.
 
 ## 21st.dev
 
