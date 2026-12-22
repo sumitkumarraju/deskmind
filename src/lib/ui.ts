@@ -6,6 +6,8 @@ import { useSyncExternalStore } from 'react';
 export type UiState = {
   paletteOpen: boolean;
   recordOpen: boolean;
+  /** One-time code from the browser extension: the dialog records the call it was opened for. */
+  recordCall: string | null;
   importPending: boolean;
   autoExtract: string | null;
   /** Sidebar folder filter (a note tag), null shows all notes. */
@@ -14,7 +16,7 @@ export type UiState = {
   demoPending: boolean;
 };
 
-let ui: UiState = { paletteOpen: false, recordOpen: false, importPending: false, autoExtract: null, folder: null, demoPending: false };
+let ui: UiState = { paletteOpen: false, recordOpen: false, recordCall: null, importPending: false, autoExtract: null, folder: null, demoPending: false };
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<UiState>) {
@@ -22,6 +24,7 @@ function update(patch: Partial<UiState>) {
   if (
     next.paletteOpen === ui.paletteOpen &&
     next.recordOpen === ui.recordOpen &&
+    next.recordCall === ui.recordCall &&
     next.importPending === ui.importPending &&
     next.autoExtract === ui.autoExtract &&
     next.folder === ui.folder &&
@@ -64,8 +67,12 @@ export function openRecord(): void {
   update({ recordOpen: true });
 }
 
+export function openRecordForCall(code: string): void {
+  update({ recordOpen: true, recordCall: code });
+}
+
 export function closeRecord(): void {
-  update({ recordOpen: false });
+  update({ recordOpen: false, recordCall: null });
 }
 
 /** Consume-once request: survives navigation until NotesView mounts and consumes it. */

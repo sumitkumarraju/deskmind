@@ -10,13 +10,17 @@
 // languages) and otherwise when it is first needed; Whisper small only when another language is
 // heard. The picker is an optional override; English-only users download neither.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Microphone, MicrophoneSlash, Prohibit, WarningCircle, WaveformSlash, X } from '@phosphor-icons/react';
+import { Microphone, MicrophoneSlash, Prohibit, SpeakerSlash, WarningCircle, WaveformSlash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
 import { LiveWaveform } from '../components/ui/live-waveform.tsx';
 import { ErrorState } from '../components/ui/ErrorState.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { StepList } from '../components/ui/StepList.tsx';
+import { Segmented } from '../components/ui/Segmented.tsx';
+import { CallError, MAX_CALL_SEC, callSupported, startCall, type CallRecorder, type CallSource } from '../lib/call/capture.ts';
+import { blankSnapshot, type CallErrorCode, type CallSnapshot } from '../lib/call/protocol.ts';
+import { startTicker } from '../lib/call/ticker.ts';
 import { cn } from '../lib/cn.ts';
 import { formatDuration } from '../lib/format.ts';
 import { prefersReducedMotion } from '../lib/platform.ts';
@@ -46,6 +50,7 @@ import { LANGUAGE_CHOICES, composeNoteBody, languageForWorker, languageName, lik
 import { createSession, type Models, type Session } from '../speech/session.ts';
 import { GapCoach } from './GapCoach.tsx';
 import { LiveCapture } from './LiveCapture.tsx';
+import { useCallLink } from './useCallLink.ts';
 import { initialRecordState, needsDiscardConfirm, recordReducer, stepsFor, type RecordErrorKind } from './recordMachine.ts';
 
 const TITLE_ID = 'record-title';
@@ -163,6 +168,24 @@ const ERRORS: Record<RecordErrorKind, { heading: string; body: string; action: s
     action: 'Try again',
     icon: WarningCircle,
   },
+  'no-tab-audio': {
+    heading: 'That was shared without sound',
+    body: 'Share the call again: choose its tab and switch on "Also share tab audio" in the same window.',
+    action: 'Share again',
+    icon: SpeakerSlash,
+  },
+  'call-unsupported': {
+    heading: 'This browser cannot share the sound of a tab',
+    body: 'Record calls in Chrome, Edge or Brave on a computer. The microphone still works here.',
+    action: 'Use the microphone',
+    icon: Prohibit,
+  },
+  'call-failed': {
+    heading: 'The call could not be recorded',
+    body: 'The browser did not hand over the sound of that tab. Reload the call and try again.',
+    action: 'Try again',
+    icon: WarningCircle,
+  },
   silent: {
     heading: 'No speech detected',
     body: 'The recording was silent or too quiet. Move closer to the microphone and record again.',
@@ -172,6 +195,10 @@ const ERRORS: Record<RecordErrorKind, { heading: string; body: string; action: s
 };
 
 function errorKindFor(e: unknown): RecordErrorKind {
+  if (e instanceof CallError) {
+    if (e.code === 'no-tab-audio') return 'no-tab-audio';
+    return e.code === 'unsupported' ? 'call-unsupported' : 'call-failed';
+  }
   if (e instanceof RecordError) {
     if (e.code === 'denied') return 'denied';
     if (e.code === 'unsupported') return 'unsupported';
@@ -183,10 +210,27 @@ function errorKindFor(e: unknown): RecordErrorKind {
 
 const mb = (bytes: number) => Math.round(bytes / 1e6);
 
-export default function RecordDialog({ onClose }: { onClose(): void }) {
+/** In the room: the microphone. On a call: a browser tab's sound mixed with the microphone. */
+type Mode = 'mic' | 'call';
+const MODES = [
+  { value: 'mic', label: 'In the room' },
+  { value: 'call', label: 'On a call' },
+] as const;
+
+const PANEL_ERROR: Partial<Record<RecordErrorKind, CallErrorCode>> = { silent: 'silent', download: 'download', 'no-tab-audio': 'no-tab-audio' };
+
+/** `callCode`: opened by the browser extension, which hands over the call and shows the live state. */
+export default function RecordDialog({ onClose, callCode = null }: { onClose(): void; callCode?: string | null }) {
   const [state, dispatch] = useReducer(recordReducer, initialRecordState);
   const [open, setOpen] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [mode, setMode] = useState<Mode>(callCode ? 'call' : 'mic');
+  const modeRef = useRef<Mode>(mode);
+  const [callMic, setCallMic] = useState<'asking' | 'on' | 'off'>('on');
+  const [canCall] = useState(callSupported);
+  const limitSec = mode === 'call' ? MAX_CALL_SEC : MAX_RECORD_SEC;
+  const stopRef = useRef<() => Promise<void>>(async () => {});
+  const callDoneRef = useRef<() => void>(() => {});
   const [bg, setBg] = useState<Background>({ loaded: 0, total: MODEL_MB * 1e6, ready: false, error: false });
   const [choice, setChoice] = useState<LanguageChoice>('auto');
   /** Language of the current recording: picked, or detected by the first live slice / the final pass. */
@@ -201,7 +245,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   const extraLoadRef = useRef<Partial<Record<ExtraModel, Promise<void>>>>({});
 
   const mounted = useRef(true);
-  const recorderRef = useRef<Recorder | null>(null);
+  const recorderRef = useRef<Recorder | CallRecorder | null>(null);
   const sessionRef = useRef<Session | null>(null);
   /** Samples already handed to the session. */
   const fedRef = useRef(0);
@@ -374,12 +418,13 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         return;
       }
       dispatch({ type: 'creating' });
-      const note = createNote(recordingNoteTitle(new Date()), composeNoteBody(result));
+      const note = createNote(modeRef.current === 'call' ? recordingNoteTitle(new Date()).replace('Recording', 'Call') : recordingNoteTitle(new Date()), composeNoteBody(result));
       requestAutoExtract(note.id);
       navigate(formatRoute({ view: 'note', id: note.id, decisionStart: null, query: null }));
       // The session lives on only to write the rest of the transcript, then its audio is gone.
       sessionRef.current = null;
       dispatch({ type: 'finished', noteId: note.id });
+      callDoneRef.current();
       if (result.original === null) {
         void finishTranscript(session, note.id);
         toast({ text: 'Tasks ready. Finishing the transcript in the background.' });
@@ -426,18 +471,27 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     liveChainRef.current = liveChainRef.current.then(step).catch(() => {});
   }, []);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (source: CallSource = { via: 'share' }) => {
     dispatch({ type: 'start' });
     // Download (or load from cache) the models while the user talks.
     if (!bgRef.current.ready) void loadDefaults().catch(() => {});
     const picked = languageForWorker(choiceRef.current);
     if (picked === 'hi' || (!picked && hindiRef.current)) void ensureExtra('hinglish').catch(() => {});
     else if (picked && picked !== 'en') void ensureExtra('multilingual').catch(() => {});
-    let rec: Recorder;
+    let rec: Recorder | CallRecorder;
     try {
-      rec = await startRecording();
+      if (modeRef.current === 'call') {
+        setCallMic('on');
+        rec = await startCall(source, {
+          onMic: (s) => mounted.current && setCallMic(s),
+          // The tab was closed or sharing was stopped: the call is over, so keep what was heard.
+          onEnded: () => void stopRef.current(),
+        });
+      } else rec = await startRecording();
     } catch (e) {
-      if (mounted.current) dispatch({ type: 'fail', kind: errorKindFor(e) });
+      if (e instanceof CallError && e.code === 'cancelled') {
+        if (mounted.current) dispatch({ type: 'cancel' });
+      } else if (mounted.current) dispatch({ type: 'fail', kind: errorKindFor(e) });
       return;
     }
     if (!mounted.current) {
@@ -481,7 +535,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     if (!rec || stoppingRef.current) return;
     stoppingRef.current = true;
     recorderRef.current = null;
-    dispatch({ type: 'stop', durationSec: Math.min(rec.elapsedSec(), MAX_RECORD_SEC) });
+    dispatch({ type: 'stop', durationSec: rec.elapsedSec() });
     const b = bgRef.current;
     if (b.ready) dispatch({ type: 'modelReady' });
     else if (b.loaded > 0) dispatch({ type: 'download', loaded: b.loaded, total: b.total });
@@ -512,7 +566,6 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     }
   }, []);
 
-  const stopRef = useRef(stop);
   useEffect(() => {
     stopRef.current = stop;
   }, [stop]);
@@ -552,6 +605,11 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   const onErrorAction = useCallback(() => {
     if (state.phase !== 'error') return;
     switch (state.kind) {
+      case 'call-unsupported':
+        modeRef.current = 'mic';
+        setMode('mic');
+        dispatch({ type: 'reset' });
+        return;
       case 'unsupported':
         requestImport();
         closeRecord();
@@ -585,7 +643,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       const elapsed = rec.elapsedSec();
       const level = rec.level();
       if (timerRef.current) timerRef.current.textContent = formatDuration(elapsed);
-      if (!warned && elapsed >= WARN_AT_SEC) {
+      if (!warned && elapsed >= limitSec - (MAX_RECORD_SEC - WARN_AT_SEC)) {
         warned = true;
         timerRef.current?.classList.add('text-danger');
         if (warnRef.current) warnRef.current.hidden = false;
@@ -595,23 +653,50 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    // rAF pauses in background tabs; the 30:00 cap must still hold there.
-    const cap = window.setInterval(() => {
-      const rec = recorderRef.current;
-      if (rec && rec.elapsedSec() >= MAX_RECORD_SEC) void stopRef.current();
-    }, 1000);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearInterval(cap);
-    };
-  }, [recording, reduced]);
+    return () => cancelAnimationFrame(raf);
+  }, [recording, reduced, limitSec]);
 
-  // Feed loop; cleared on stop, discard and unmount (the phase leaves 'recording').
+  // Feed loop and time limit; cleared on stop, discard and unmount (the phase leaves 'recording').
   useEffect(() => {
     if (!recording) return undefined;
-    const id = window.setInterval(() => void feed(), FEED_EVERY_MS);
-    return () => window.clearInterval(id);
-  }, [recording, feed]);
+    let last = 0;
+    // A worker's clock: page timers slow down, and rAF stops, in the background tab a call records in.
+    return startTicker(() => {
+      const rec = recorderRef.current;
+      if (rec && rec.elapsedSec() >= limitSec) void stopRef.current();
+      const now = performance.now();
+      if (now - last < FEED_EVERY_MS) return;
+      last = now;
+      void feed();
+    });
+  }, [recording, feed, limitSec]);
+
+  const callSnapshot = (): CallSnapshot => {
+    const phase =
+      state.phase === 'ready' || state.phase === 'permission' ? 'opening' : state.phase === 'recording' && callMic === 'asking' ? 'microphone' : state.phase;
+    return blankSnapshot(phase, {
+      elapsedSec: recorderRef.current?.elapsedSec() ?? durationRef.current,
+      limitSec,
+      level: recorderRef.current?.level() ?? 0,
+      mic: callMic !== 'off',
+      modelProgress: bg.ready ? null : bg.total > 0 ? Math.min(1, bg.loaded / bg.total) : 0,
+      progress: state.phase === 'transcribing' && state.total > 0 ? state.done / state.total : null,
+      items: live.items.map((i) => {
+        const g = gapInput(i, overrides);
+        return { id: i.id, kind: i.kind, title: i.title, owner: g.owner, due: g.due };
+      }),
+      gaps: liveGaps.map((g) => ({ id: g.id, prompt: g.prompt })),
+      error: state.phase === 'error' ? (PANEL_ERROR[state.kind] ?? 'failed') : null,
+    });
+  };
+  const { connecting, done: callDone } = useCallLink(callCode, callSnapshot, {
+    start: (streamId) => void start({ via: 'extension', streamId }),
+    stop: () => void stop(),
+    discard,
+  });
+  useEffect(() => {
+    callDoneRef.current = callDone;
+  }, [callDone]);
 
   const steps = stepsFor(state, { totalMb: MODEL_MB });
   const transcribingNow = state.phase === 'transcribing';
@@ -649,7 +734,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
           00:00
         </span>
         <p ref={warnRef} hidden className="mt-1 text-[12px] leading-4 text-danger">
-          Recording stops at 30:00
+          Recording stops at {formatDuration(limitSec)}
         </p>
         <div className="relative mt-6 grid h-[160px] w-full place-items-center">
           {!reduced && (
@@ -666,6 +751,11 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
             <LiveWaveform level={readLevel} className="relative h-24" />
           )}
         </div>
+        {mode === 'call' && callMic !== 'on' && (
+          <p role="status" className="mt-4 text-[12px] leading-4 text-muted">
+            {callMic === 'asking' ? 'Allow the microphone to add your own voice. The call is already recording.' : 'No microphone. Only the others on the call are recorded.'}
+          </p>
+        )}
         <ModelLine bg={bg} />
         <LanguageLine heard={heard} extra={extra} />
         <LiveCapture items={live.items} listening={bg.ready} />
@@ -684,7 +774,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     body = (
       <div>
         <h2 id={TITLE_ID} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink">
-          Record a meeting
+          {mode === 'call' ? 'Record a call' : 'Record a meeting'}
         </h2>
         <div className="mt-6">
           <StepList steps={steps} />
@@ -709,17 +799,37 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
           <Microphone size={24} aria-hidden className="text-muted" />
         </div>
         <h2 id={TITLE_ID} className="mt-4 text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink">
-          Record a meeting
+          {mode === 'call' ? 'Record a call' : 'Record a meeting'}
         </h2>
-        {waiting ? (
+        {waiting || connecting ? (
           <p className="mt-2 text-[14px] leading-5 text-muted" role="status">
-            Allow microphone access in your browser to start.
+            {connecting
+              ? 'Connecting to the call in your other tab.'
+              : mode === 'call'
+                ? 'Choose the tab with the call and leave its audio switched on.'
+                : 'Allow microphone access in your browser to start.'}
           </p>
         ) : (
           <>
-            <p className="mt-2 text-[14px] leading-5 text-muted">
-              Audio stays on this device. A speech model running in this tab turns it into text, then Deskmind finds the tasks.
+            <Segmented
+              label="What to record"
+              layoutId="record-mode"
+              className="mt-4 w-full"
+              value={mode}
+              options={MODES}
+              onChange={(m) => {
+                modeRef.current = m;
+                setMode(m);
+              }}
+            />
+            <p className="mt-4 text-[14px] leading-5 text-muted">
+              {mode === 'mic'
+                ? 'Audio stays on this device. A speech model running in this tab turns it into text, then Deskmind finds the tasks.'
+                : canCall
+                  ? 'For a call in a browser tab. Your browser asks which tab to share: pick the call and leave tab audio on. Deskmind hears that tab and your microphone, and the audio stays on this device.'
+                  : 'This browser cannot share the sound of a tab. Use Chrome, Edge or Brave on a computer to record a call.'}
             </p>
+            {mode === 'call' && canCall && <p className="mt-3 text-[14px] font-medium leading-5 text-ink">Tell everyone on the call that you are recording.</p>}
             {cached === false && (
               <p className="mt-2 text-[12px] leading-4 text-muted">
                 First use downloads a {MODEL_MB} MB speech model. Your browser keeps it for next time.
@@ -776,8 +886,8 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
           <Button variant="ghost" size="lg" onClick={requestClose}>
             Not now
           </Button>
-          <Button ref={startRef} variant="primary" size="lg" disabled={waiting} onClick={() => void start()}>
-            {waiting ? 'Waiting for microphone' : 'Start recording'}
+          <Button ref={startRef} variant="primary" size="lg" disabled={waiting || connecting || (mode === 'call' && !canCall)} onClick={() => void start()}>
+            {connecting ? 'Connecting' : waiting ? (mode === 'call' ? 'Waiting for the tab' : 'Waiting for microphone') : mode === 'call' ? 'Choose the call' : 'Start recording'}
           </Button>
         </div>
       </div>

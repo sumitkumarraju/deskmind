@@ -2,7 +2,7 @@
 // it with actions and renders from it. Invalid transitions return the same state object.
 import { formatDuration } from '../lib/format.ts';
 
-export type RecordErrorKind = 'denied' | 'no-mic' | 'unsupported' | 'download' | 'transcribe' | 'silent';
+export type RecordErrorKind = 'denied' | 'no-mic' | 'unsupported' | 'download' | 'transcribe' | 'silent' | 'no-tab-audio' | 'call-unsupported' | 'call-failed';
 
 export type RecordState =
   | { phase: 'ready'; cached: boolean | null }
@@ -32,6 +32,7 @@ export type RecordAction =
   | { type: 'progress'; done: number; total: number }
   | { type: 'creating' }
   | { type: 'finished'; noteId: string }
+  | { type: 'cancel' }
   | { type: 'reset' };
 
 export const initialRecordState: RecordState = { phase: 'ready', cached: null };
@@ -44,6 +45,9 @@ export function recordReducer(s: RecordState, a: RecordAction): RecordState {
       return s.phase === 'ready' ? { phase: 'permission' } : s;
     case 'granted':
       return s.phase === 'permission' ? { phase: 'recording', startedAt: a.at } : s;
+    case 'cancel':
+      // The tab picker was closed without choosing anything: back to the start, not an error.
+      return s.phase === 'permission' ? initialRecordState : s;
     case 'fail':
       if (s.phase === 'error' || s.phase === 'done') return s;
       return { phase: 'error', kind: a.kind, canRetryTranscription: !!a.keepAudio };

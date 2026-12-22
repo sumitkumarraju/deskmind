@@ -150,3 +150,11 @@ test('invalid transitions return the same state object', () => {
   const cachedReady: RecordState = { phase: 'ready', cached: true };
   assert.equal(recordReducer(cachedReady, { type: 'cached', cached: true }), cachedReady);
 });
+
+test('closing the tab picker goes back to the start; a call error is an error', () => {
+  const asking = recordReducer(initialRecordState, { type: 'start' });
+  assert.deepEqual(recordReducer(asking, { type: 'cancel' }), initialRecordState);
+  const recording = recordReducer(asking, { type: 'granted', at: 1 });
+  assert.equal(recordReducer(recording, { type: 'cancel' }), recording);
+  assert.deepEqual(recordReducer(asking, { type: 'fail', kind: 'no-tab-audio' }), { phase: 'error', kind: 'no-tab-audio', canRetryTranscription: false });
+});

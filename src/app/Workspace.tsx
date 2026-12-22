@@ -48,6 +48,7 @@ import { dismissToast, getToasts, toast } from '../lib/toast.ts';
 import { closeRecord, openPalette, openRecord, requestImport, togglePalette, useUi } from '../lib/ui.ts';
 import { BoardView } from './BoardView.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
+import { CallLauncher } from './CallLauncher.tsx';
 import { DemoLauncher } from './DemoLauncher.tsx';
 import { ExtensionSync } from './ExtensionSync.tsx';
 import { Walkthrough } from './Walkthrough.tsx';
@@ -677,12 +678,13 @@ export function Workspace() {
 
       <CommandPalette />
       <DemoLauncher />
+      <CallLauncher />
       <ExtensionSync />
       <Walkthrough />
       <Toaster />
       {ui.recordOpen && (
         <Suspense fallback={null}>
-          <RecordDialog onClose={closeRecord} />
+          <RecordDialog onClose={closeRecord} callCode={ui.recordCall} />
         </Suspense>
       )}
 
