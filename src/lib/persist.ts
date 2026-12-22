@@ -60,7 +60,8 @@ const MAX_TITLE = 200;
 const MAX_TEAM = 200;
 const MAX_MEMBERS = 50;
 const MAX_MEMBER = 40;
-const MAX_BODY = 1_000_000;
+/** Above the 2 MB import limit, and more than the browser can store: a saved note is never cut on reload. */
+const MAX_BODY = 5_000_000;
 const MAX_TASK_NOTES = 20_000;
 const MAX_DECISIONS = 500;
 const MAX_DECISION_TEXT = 2000;

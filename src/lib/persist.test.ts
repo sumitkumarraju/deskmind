@@ -124,12 +124,12 @@ test('sanitizeState ignores __proto__ keys and builds plain objects', () => {
   assert.deepEqual(Object.keys(s).sort(), ['members', 'notes', 'tasks', 'teamName']);
 });
 
-test('sanitizeState truncates note bodies over 1,000,000 chars', () => {
+test('sanitizeState truncates note bodies over 5,000,000 chars', () => {
   const raw = validState();
-  raw.notes[0].body = 'a'.repeat(1_000_050);
+  raw.notes[0].body = 'a'.repeat(5_000_050);
   const s = sanitizeState(raw);
   assert.ok(s);
-  assert.equal(s.notes[0].body.length, 1_000_000);
+  assert.equal(s.notes[0].body.length, 5_000_000);
 });
 
 test('sanitizeState validates extraction and drops oversized decision lists', () => {
@@ -358,4 +358,13 @@ test('sanitizeState cleans blockedBy: non-strings, self, unknown ids, duplicates
   assert.equal(byId.get('big')?.blockedBy.length, 20);
   assert.deepEqual(byId.get('bad')?.blockedBy, []);
   assert.deepEqual(byId.get('o0')?.blockedBy, []);
+});
+
+test('a note as long as the largest import comes back whole', () => {
+  const kv = fakeKV();
+  const body = 'x'.repeat(2 * 1024 * 1024);
+  const state = sanitizeState({ teamName: 'T', members: [], notes: [{ id: 'n1', title: 'Long', body, createdAt: '2026-12-01T10:00:00.000Z' }], tasks: [] });
+  assert.ok(state);
+  writeAll(kv, state);
+  assert.equal(loadState(kv).state?.notes[0].body.length, body.length);
 });
