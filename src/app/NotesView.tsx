@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { CaretLeft, DotsThree, Lightning, ListChecks, MagnifyingGlass, Microphone, Notepad, Play, Trash } from '@phosphor-icons/react';
+import { CaretLeft, DotsThree, Lightning, ListChecks, MagnifyingGlass, Microphone, Notepad, Play, SidebarSimple, Trash, UploadSimple } from '@phosphor-icons/react';
 import { HighlightEditor, type SelectSpan } from '../components/HighlightEditor.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Dropzone, useFileDrop } from '../components/ui/Dropzone.tsx';
@@ -7,6 +7,7 @@ import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { ErrorState } from '../components/ui/ErrorState.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { Kbd } from '../components/ui/Kbd.tsx';
+import { Menu, MenuItem } from '../components/ui/Menu.tsx';
 import { SaveIndicator } from '../components/ui/SaveIndicator.tsx';
 import { Segmented } from '../components/ui/Segmented.tsx';
 import { Skeleton } from '../components/ui/Skeleton.tsx';
@@ -17,6 +18,7 @@ import { cn } from '../lib/cn.ts';
 import { resolveSpan } from '../lib/decisions.ts';
 import { checkFile, IMPORT_ACCEPT, IMPORT_LABEL, importMessage, isCalendarFile, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
+import { useRememberedOpen } from '../lib/panels.ts';
 import { navigate, useRoute } from '../lib/router.ts';
 import type { Route } from '../lib/routes.ts';
 import { CALENDAR_TAG, noteAttendees, toShell, upcomingNotes } from '../lib/calendarNotes.ts';
@@ -29,7 +31,7 @@ import { NoteList } from './NoteList.tsx';
 import { NoteTags } from './NoteTags.tsx';
 import { ReviewPanel } from './ReviewPanel.tsx';
 import { SummaryPanel } from './SummaryPanel.tsx';
-import { focusNoteItem, noteHref, sortNotes } from './noteNav.ts';
+import { consumeTitleFocus, focusNoteItem, noteHref, requestTitleFocus, sortNotes } from './noteNav.ts';
 
 type Tab = 'note' | 'review' | 'summary' | 'ask';
 type SideTab = Exclude<Tab, 'note'>;
@@ -39,19 +41,6 @@ const SIDE_LABEL: Record<SideTab, string> = { review: 'Review', summary: 'Summar
 /** Below 1024px the editor is a tab; at lg+ it is always visible, so 'note' shows Review on the right. */
 function isDesktop(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 1024px)').matches;
-}
-
-function NoteTools({ className }: { className?: string }) {
-  return (
-    <div data-tour="capture" className={cn('flex shrink-0 items-center gap-1', className)}>
-      <IconButton label="Record" onClick={openRecord}>
-        <Microphone size={16} aria-hidden />
-      </IconButton>
-      <IconButton label="Search" onClick={openPalette}>
-        <MagnifyingGlass size={16} aria-hidden />
-      </IconButton>
-    </div>
-  );
 }
 
 // ---------- small environment hooks ----------
@@ -81,63 +70,28 @@ function isMobile(): boolean {
 
 // ---------- overflow menu ----------
 
-function NoteMenu({ onDelete, className }: { onDelete(): void; className?: string }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const item = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    item.current?.focus();
-    const onDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
-  }, [open]);
-
+function NoteMenu({ onImport, onDelete, className }: { onImport(): void; onDelete(): void; className?: string }) {
   return (
-    <div
-      ref={root}
-      className={cn('relative', className)}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && open) {
-          e.stopPropagation();
-          setOpen(false);
-          trigger.current?.focus();
-        }
-      }}
-    >
-      <IconButton
-        ref={trigger}
-        label="Note actions"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        tooltip={!open}
-        onClick={() => setOpen((v) => !v)}
-        className="max-md:size-11"
-      >
-        <DotsThree size={16} weight="bold" aria-hidden />
-      </IconButton>
-      {open && (
-        <div role="menu" aria-label="Note actions" className="absolute right-0 top-full z-50 mt-1 min-w-44 rounded-xl border border-line bg-surface p-1 shadow-popover">
-          <button
-            ref={item}
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onDelete();
-            }}
-            className="press flex h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-[14px] leading-5 text-danger hover:bg-danger-soft [@media(pointer:coarse)]:h-11"
-          >
-            <Trash size={16} aria-hidden />
-            Delete note
-          </button>
-        </div>
+    <Menu
+      label="Note actions"
+      className={className}
+      panelClassName="right-0 top-full mt-1 w-80 max-w-[calc(100vw-16px)]"
+      trigger={(t) => (
+        <IconButton {...t} label="Note actions" tooltip={!t['aria-expanded']} className="max-md:size-11">
+          <DotsThree size={18} weight="bold" aria-hidden />
+        </IconButton>
       )}
-    </div>
+    >
+      <MenuItem icon={<MagnifyingGlass size={16} aria-hidden />} onSelect={openPalette}>
+        Search meetings
+      </MenuItem>
+      <MenuItem icon={<UploadSimple size={16} aria-hidden />} onSelect={onImport}>
+        {IMPORT_LABEL}
+      </MenuItem>
+      <MenuItem danger icon={<Trash size={16} aria-hidden />} onSelect={onDelete}>
+        Delete note
+      </MenuItem>
+    </Menu>
   );
 }
 
@@ -236,13 +190,16 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   const [tab, setTab] = useState<Tab>('note');
   const [ex, setEx] = useState<ExState>(() => idleState(null));
   const [skeleton, setSkeleton] = useState(false);
+  // Side panel (desktop): shown once there is something to review, unless it was collapsed (remembered).
+  // `panel` overrides that for the open note: opened by hand before extraction, or by an extraction.
+  const [panelPref, setPanelPref] = useRememberedOpen('deskmind:review-panel', true);
+  const [panel, setPanel] = useState<boolean | null>(null);
   const [jump, setJump] = useState<SelectSpan | null>(null);
   const request = useRef(0);
   const handledFor = useRef<string | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
   const titleInput = useRef<HTMLInputElement>(null);
-  const focusTitleFor = useRef<string | null>(null);
 
   // Route-driven resets, adjusted during render (no effect round-trip). `undefined`/`null`
   // initial values make the first render apply them too (fresh mount from another view).
@@ -253,6 +210,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
     setEx(restoreState(activeId));
     setSkeleton(false);
     setJump(null);
+    setPanel(null);
   }
   const [seenRoute, setSeenRoute] = useState<Route | null>(null);
   if (seenRoute !== route) {
@@ -274,6 +232,16 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   const result = mine ? ex.result : null;
   const stale = result !== null && ex.hash !== currentHash;
   const busy = mine && ex.status === 'pending' && !ex.silent;
+
+  // Known results (or ones being rebuilt from cache) count, so the panel does not pop in late.
+  const rebuilding = note !== null && !result && note.extraction !== null && note.extraction.bodyHash === currentHash;
+  const reviewable = result !== null || rebuilding || (mine && ex.status === 'error');
+  const panelOpen = panel ?? (reviewable && panelPref);
+
+  function togglePanel() {
+    setPanel(!panelOpen);
+    if (reviewable) setPanelPref(!panelOpen);
+  }
 
   // Auto-extract after import/record (consume once), else silently rebuild cached results
   // (about 6 ms) for an unchanged note so they show without retyping (D-15 skip rule).
@@ -301,8 +269,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
   // New note: focus and select the title once the note has rendered (after the shell's h1 focus).
   useEffect(() => {
-    if (!note || focusTitleFor.current !== note.id) return undefined;
-    focusTitleFor.current = null;
+    if (!note || !consumeTitleFocus(note.id)) return undefined;
     const raf = requestAnimationFrame(() => {
       titleInput.current?.focus();
       titleInput.current?.select();
@@ -314,7 +281,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
   function newNote() {
     const created = createNote('Untitled note', '');
-    focusTitleFor.current = created.id;
+    requestTitleFocus(created.id);
     navigate(noteHref(created.id));
   }
 
@@ -410,6 +377,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   async function runExtract(target: Note | null = note, silent = false) {
     if (!target || !target.body.trim()) return;
     if (!silent && busy && ex.noteId === target.id) return; // repeated ⌘↵ while pending
+    if (!silent) setPanel(true);
     const id = ++request.current;
     const body = target.body;
     const hash = bodyHash(body);
@@ -498,6 +466,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         />
       );
     }
+    if (rebuilding && (!mine || ex.silent)) return null;
     const changed = n.extraction !== null && n.extraction.bodyHash !== currentHash;
     return (
       <>
@@ -544,7 +513,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   if (!note) {
     const missing = route.view === 'note';
     main = (
-      <section className={cn('min-h-0 overflow-y-auto pb-8 md:col-start-2 md:row-span-2 md:row-start-1 lg:col-span-2', onHome && 'max-md:hidden')}>
+      <section className={cn('min-h-0 overflow-y-auto pb-8 md:col-start-2 md:row-span-2 md:row-start-1 lg:col-span-full lg:col-start-1', onHome && 'max-md:hidden')}>
         <h1 tabIndex={-1} className="sr-only">
           {missing ? 'Note not found' : 'Notes'}
         </h1>
@@ -569,18 +538,41 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
     const side: SideTab = tab === 'note' ? 'review' : tab;
     main = (
       <>
-        {/* Header: mobile top bar, title row, Note | Review switcher */}
-        <header className="flex min-w-0 flex-col border-b border-line md:col-start-2 md:row-start-1">
-          <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line px-2 pt-[env(safe-area-inset-top)] md:hidden">
-            <Button variant="ghost" size="lg" icon={<CaretLeft size={16} aria-hidden />} onClick={() => navigate('/app')} className="px-2 text-ink">
+        {/* Header: toolbar, then title and folders in the reading column, then the tabs below 1024px */}
+        <header className="flex min-w-0 flex-col max-lg:border-b max-lg:border-line md:col-start-2 md:row-start-1 lg:col-start-1">
+          <div className="flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] md:px-4">
+            <Button variant="ghost" size="lg" icon={<CaretLeft size={16} aria-hidden />} onClick={() => navigate('/app')} className="px-2 text-ink md:hidden">
               Notes
             </Button>
-            <span className="flex-1" />
-            <NoteTools />
+            <span className="flex-1 md:hidden" />
             <SaveIndicator status={saveStatus} />
-            <NoteMenu onDelete={() => removeNote(note.id)} />
+            <span className="flex-1 max-md:hidden" />
+            <IconButton label="Record" data-tour="capture" onClick={openRecord} className="max-md:size-11">
+              <Microphone size={18} aria-hidden />
+            </IconButton>
+            <IconButton
+              label={panelOpen ? 'Hide review panel' : 'Show review panel'}
+              data-tour={panelOpen ? undefined : 'review'}
+              aria-expanded={panelOpen}
+              aria-controls="note-side-panel"
+              onClick={togglePanel}
+              className={cn('max-lg:hidden', panelOpen && 'text-ink')}
+            >
+              <SidebarSimple size={18} weight={panelOpen ? 'fill' : 'regular'} mirrored aria-hidden />
+            </IconButton>
+            <NoteMenu onImport={() => fileInput.current?.click()} onDelete={() => removeNote(note.id)} />
+            <Button
+              variant="accent"
+              kbd="mod enter"
+              icon={<Lightning size={14} weight="fill" aria-hidden />}
+              disabled={!note.body.trim() || busy}
+              onClick={() => void runExtract()}
+              className="ml-2 max-md:hidden"
+            >
+              {busy ? 'Extracting…' : 'Extract tasks'}
+            </Button>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2">
+          <div className="reading-gutter min-w-0 pb-2 pt-1 lg:pt-6">
             <h1 tabIndex={-1} className="sr-only">
               {note.title.trim() || 'Untitled note'}
             </h1>
@@ -596,48 +588,31 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
                   void runExtract();
                 }
               }}
-              className="h-9 min-w-[8rem] flex-1 truncate rounded-lg bg-transparent text-[16px] font-medium leading-6 text-ink outline-none placeholder:text-muted md:text-[20px] md:tracking-[-0.01em]"
+              className="h-10 w-full min-w-0 truncate bg-transparent text-[22px] font-semibold leading-8 tracking-[-0.02em] text-ink outline-none placeholder:text-muted lg:text-[26px]"
             />
-            <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
-              <NoteTools className="max-lg:hidden" />
-              <SaveIndicator status={saveStatus} />
-              <NoteMenu onDelete={() => removeNote(note.id)} />
-              <Button
-                variant="accent"
-                kbd="mod enter"
-                icon={<Lightning size={14} weight="fill" aria-hidden />}
-                disabled={!note.body.trim() || busy}
-                onClick={() => void runExtract()}
-              >
-                <span className="lg:max-xl:sr-only">{busy ? 'Extracting…' : 'Extract tasks'}</span>
-              </Button>
+            <div className="mt-1">
+              <NoteTags note={note} />
             </div>
           </div>
-          <div className="px-4 pb-2">
-            <NoteTags note={note} />
-          </div>
-          <div className="flex items-center gap-2 px-4 pb-2 lg:hidden">
-            <div data-tour="review" className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <Segmented<Tab>
-                label="Show"
-                layoutId="note-tabs"
-                value={tab}
-                onChange={setTab}
-                options={[
-                  { value: 'note', label: 'Transcript' },
-                  { value: 'review', label: 'Review', count },
-                  { value: 'summary', label: 'Summary' },
-                  { value: 'ask', label: 'Ask' },
-                ]}
-                className="min-w-full md:min-w-0"
-              />
-            </div>
-            <NoteTools className="max-md:hidden" />
+          <div data-tour="review" className="mx-4 mb-3 mt-1 overflow-x-auto [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
+            <Segmented<Tab>
+              label="Show"
+              layoutId="note-tabs"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'note', label: 'Transcript' },
+                { value: 'review', label: 'Review', count },
+                { value: 'summary', label: 'Summary' },
+                { value: 'ask', label: 'Ask' },
+              ]}
+              className="min-w-full md:min-w-0"
+            />
           </div>
         </header>
 
         {/* Editor */}
-        <section aria-label="Note" className={cn('flex min-h-0 min-w-0 flex-col md:col-start-2 md:row-start-2', tab !== 'note' && 'max-lg:hidden')}>
+        <section aria-label="Note" className={cn('flex min-h-0 min-w-0 flex-col md:col-start-2 md:row-start-2 lg:col-start-1', tab !== 'note' && 'max-lg:hidden')}>
           <HighlightEditor
             label="Note body"
             value={note.body}
@@ -654,14 +629,16 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
         {/* Review panel */}
         <aside
+          id="note-side-panel"
           data-tour="review"
           aria-label={SIDE_LABEL[side]}
           className={cn(
-            '@container min-h-0 overflow-y-auto p-4 md:col-start-2 md:row-start-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-line',
+            '@container min-h-0 overflow-y-auto p-4 md:col-start-2 md:row-start-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-line lg:px-5',
             tab === 'note' && 'max-lg:hidden',
+            !panelOpen && 'lg:hidden',
           )}
         >
-          <div className="mb-4 max-lg:hidden">
+          <div className="mb-6 max-lg:hidden">
             <Segmented<SideTab>
               label="Panel"
               layoutId="note-side-tabs"
@@ -708,7 +685,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   return (
     <div
       {...drop.bind}
-      className="relative grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)] md:max-lg:grid-cols-[240px_minmax(0,1fr)] lg:max-xl:grid-cols-[208px_minmax(0,1fr)_300px] xl:max-[1440px]:grid-cols-[240px_minmax(0,1fr)_400px] min-[1440px]:grid-cols-[260px_minmax(0,1fr)_520px]"
+      className={cn(
+        'relative grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)] md:max-lg:grid-cols-[240px_minmax(0,1fr)]',
+        note && panelOpen && 'lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_380px] min-[1440px]:grid-cols-[minmax(0,1fr)_420px]',
+      )}
     >
       <input
         ref={fileInput}
@@ -724,6 +704,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
           void importFiles(files);
         }}
       />
+      {/* Below 1024px only: the desktop list lives in the sidebar (Workspace.tsx). */}
       <NoteList
         notes={notes}
         activeId={activeId}
@@ -732,7 +713,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         onRecord={openRecord}
         fullWidth={onHome}
         empty={emptyAll}
-        className={cn('md:col-start-1 md:row-span-2 md:row-start-1 md:border-r md:border-line', onHome ? 'max-md:row-span-3' : 'max-md:hidden')}
+        className={cn('md:col-start-1 md:row-span-2 md:row-start-1 md:border-r md:border-line lg:hidden', onHome ? 'max-md:row-span-3' : 'max-md:hidden')}
       />
       {main}
       <Dropzone active={drop.active} heading={IMPORT_LABEL} caption="Zoom, Meet or Teams .vtt or .txt, .srt, .md or a calendar .ics, up to 2 MB" />

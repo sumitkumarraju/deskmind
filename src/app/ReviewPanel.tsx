@@ -255,8 +255,17 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
 
       <div className="relative flex-1">
         {stale && <p className="mb-2 text-[12px] leading-4 text-muted">Note changed since extraction. Extract again to refresh.</p>}
-        <h2 className="text-[14px] font-medium leading-5 text-ink">{resultsHeader(view.length, result.decisions.length)}</h2>
-        <p className="font-mono text-[12px] leading-4 tabular-nums text-muted">in {Math.round(result.stats.ms)} ms</p>
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-semibold leading-6 tracking-[-0.01em] text-ink">{resultsHeader(view.length, result.decisions.length)}</h2>
+            <p className="text-[12px] leading-4 tabular-nums text-muted">in {Math.round(result.stats.ms)} ms, on this device</p>
+          </div>
+          {view.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={toggleAll} disabled={addable.length === 0} className="-mr-2 shrink-0 max-md:h-11">
+              {allIncluded ? 'Select none' : 'Select all'}
+            </Button>
+          )}
+        </div>
 
         {view.length === 0 ? (
           <EmptyState
@@ -316,12 +325,11 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
       </div>
 
       {view.length > 0 && (
-        <div data-toast-avoid className="sticky -bottom-4 -mx-4 -mb-4 border-t border-line bg-bg p-4 max-md:pb-[calc(16px+env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={toggleAll} disabled={addable.length === 0} className="max-md:h-11">
-              {allIncluded ? 'Select none' : 'Select all'}
-            </Button>
-            <Button variant="accent" onClick={add} disabled={phase === 'idle' && n === 0} className={cn('flex-1 max-md:h-11', phase !== 'idle' && 'pointer-events-none')}>
+        <div
+          data-toast-avoid
+          className="pointer-events-none sticky -bottom-4 -mx-4 -mb-4 bg-linear-to-t from-bg from-30% to-transparent px-4 pb-4 pt-8 max-md:pb-[calc(16px+env(safe-area-inset-bottom))]"
+        >
+            <Button variant="accent" size="lg" onClick={add} disabled={phase === 'idle' && n === 0} className={cn('w-full', phase === 'idle' && 'pointer-events-auto')}>
               {phase === 'added' ? (
                 <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="inline-flex items-center gap-2">
                   <Check size={14} weight="bold" aria-hidden />
@@ -337,7 +345,6 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
                 `Add ${plural(n, 'task', 'tasks')}`
               )}
             </Button>
-          </div>
         </div>
       )}
     </div>

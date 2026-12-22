@@ -1,6 +1,7 @@
-import { useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { CalendarBlank, ListChecks, Microphone, Plus, Scales, UploadSimple, X } from '@phosphor-icons/react';
+import { useId, useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { CalendarBlank, CaretDown, Microphone, Plus, UploadSimple } from '@phosphor-icons/react';
 import { IconButton } from '../components/ui/IconButton.tsx';
+import { Menu, MenuItem } from '../components/ui/Menu.tsx';
 import { cn } from '../lib/cn.ts';
 import { IMPORT_LABEL } from '../lib/importFile.ts';
 import { formatUpcoming, upcomingNotes } from '../lib/calendarNotes.ts';
@@ -20,15 +21,37 @@ type Props = {
   onRecord(): void;
   /** `/app` route: the list is the page (mobile), so its heading is the view h1. */
   fullWidth?: boolean;
+  /** Desktop sidebar: the folder filter is a menu in the heading row. */
+  sidebar?: boolean;
+  onFolderPick?(tag: string | null): void;
   /** Shown instead of the list when there are no notes (mobile only; the main column has its own). */
   empty?: ReactNode;
   className?: string;
 };
 
-export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth, empty, className }: Props) {
+const MAX_FOLDERS = 8;
+
+function Count({ n }: { n: number }) {
+  return <span className="font-mono text-[12px] tabular-nums leading-4 text-muted">{n}</span>;
+}
+
+/** One quiet line under a title: when it was edited and what came out of it. */
+function noteMeta(n: Note): string {
+  const x = n.extraction;
+  if (!x) return `${formatListDate(n.updatedAt)} · ${plural(wordCount(n.body), 'word', 'words')}`;
+  const found = [x.actionCount > 0 && plural(x.actionCount, 'task', 'tasks'), x.decisions.length > 0 && plural(x.decisions.length, 'decision', 'decisions')].filter(Boolean).join(', ');
+  return `${formatListDate(n.updatedAt)} · ${found || 'No tasks'}`;
+}
+
+export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth, sidebar, onFolderPick, empty, className }: Props) {
+  const upcomingId = useId();
   const { folder } = useUi();
   const all = useMemo(() => sortNotes(notes), [notes]);
-  const folders = useMemo(() => folderCounts(notes), [notes]);
+  const folders = useMemo(() => {
+    const list = folderCounts(notes);
+    // Keep the active folder pickable (so it can be cleared) after its last note is gone.
+    return folder && !list.some((f) => f.tag === folder) ? [{ tag: folder, count: 0 }, ...list] : list;
+  }, [notes, folder]);
   const inFolder = useMemo(() => (folder ? all.filter((n) => n.tags.includes(folder)) : all), [all, folder]);
   // Calendar shells dated in the future sit on top with a Record call to action, soonest first.
   const upcoming = useMemo(() => upcomingNotes(inFolder), [inFolder]);
@@ -53,14 +76,52 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
     navigate(noteHref(id));
   }
 
+  const pick = (tag: string | null) => {
+    setFolder(tag);
+    onFolderPick?.(tag);
+  };
+
+  // The sidebar sits on the sunken backdrop, so its rows tint with ink instead of the sunken token.
+  const rowOn = sidebar ? 'bg-ink/[0.07]' : 'bg-sunken';
+  const rowHover = sidebar ? 'hover:bg-ink/5' : 'hover:bg-sunken';
+  const rowPad = sidebar ? 'px-3 py-2' : 'p-3';
+
   const Heading = fullWidth ? 'h1' : 'h2';
 
   return (
-    <aside aria-label="Notes" className={cn('flex min-h-0 flex-col bg-bg', className)}>
-      <div className="flex items-center gap-1 p-4">
+    <section aria-label="Notes" className={cn('flex min-h-0 flex-col', className)}>
+      <div className={cn('flex items-center gap-1', sidebar ? 'pb-1 pl-2' : 'p-4 md:px-3 md:py-3')}>
+        {folders.length > 0 && (
+          <Menu
+            label="Folder"
+            className="-ml-1 min-w-0 flex-1 max-md:hidden"
+            panelClassName="left-0 top-full mt-1 w-56"
+            trigger={(t) => (
+              <button
+                {...t}
+                type="button"
+                aria-label={`Folder filter: ${folder ?? 'All notes'}`}
+                className="press flex h-8 max-w-full items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium leading-5 text-muted hover:bg-ink/5 hover:text-ink"
+              >
+                {folder && <TagDot tag={folder} />}
+                <span className="truncate">{folder ?? 'All notes'}</span>
+                <CaretDown size={12} weight="bold" aria-hidden className="shrink-0" />
+              </button>
+            )}
+          >
+            <MenuItem checked={folder === null} onSelect={() => pick(null)} trailing={<Count n={notes.length} />}>
+              All notes
+            </MenuItem>
+            {folders.slice(0, MAX_FOLDERS).map((f) => (
+              <MenuItem key={f.tag} checked={f.tag === folder} onSelect={() => pick(f.tag)} icon={<TagDot tag={f.tag} />} trailing={<Count n={f.count} />}>
+                {f.tag}
+              </MenuItem>
+            ))}
+          </Menu>
+        )}
         <Heading
           tabIndex={fullWidth ? -1 : undefined}
-          className="min-w-0 flex-1 truncate text-[12px] font-medium leading-4 text-muted outline-none max-md:text-[20px] max-md:leading-6 max-md:tracking-[-0.01em] max-md:text-ink"
+          className={`min-w-0 flex-1 truncate text-[13px] font-medium leading-5 text-muted outline-none max-md:text-[24px] max-md:leading-8 max-md:tracking-[-0.02em] max-md:text-ink${folders.length > 0 ? ' md:sr-only' : ' md:pl-2'}`}
         >
           Notes
         </Heading>
@@ -85,7 +146,7 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                 key={f.tag}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setFolder(on ? null : f.tag)}
+                onClick={() => pick(on ? null : f.tag)}
                 className={cn(
                   'press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] leading-5',
                   on ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-ink hover:bg-sunken',
@@ -99,31 +160,15 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
           })}
         </div>
       )}
-      {folder && (
-        <div className="flex items-center gap-2 px-4 pb-2">
-          <span className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full border border-line bg-surface pl-2.5 pr-0.5 text-[12px] leading-4 text-ink">
-            <TagDot tag={folder} />
-            <span className="truncate">Folder: {folder}</span>
-            <button
-              type="button"
-              aria-label="Clear folder filter"
-              onClick={() => setFolder(null)}
-              className="press relative grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5"
-            >
-              <X size={12} weight="bold" aria-hidden />
-            </button>
-          </span>
-        </div>
-      )}
       {all.length === 0 && empty ? (
         <div className="md:hidden">{empty}</div>
       ) : folder && inFolder.length === 0 ? (
         <p className="px-4 py-6 text-[14px] leading-5 text-muted">No notes in this folder.</p>
       ) : (
-        <div onKeyDown={onKeyDown} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-4">
+        <div onKeyDown={onKeyDown} className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto pb-4', sidebar ? '-mx-1 px-1' : 'px-2')}>
           {upcoming.length > 0 && (
-            <section aria-labelledby="upcoming-heading" className="mb-3">
-              <h3 id="upcoming-heading" className="flex items-center gap-1.5 px-3 pb-1 pt-1 text-[12px] font-medium leading-4 text-muted">
+            <section aria-labelledby={upcomingId} className="mb-3">
+              <h3 id={upcomingId} className="flex items-center gap-1.5 px-3 pb-1 pt-1 text-[12px] font-medium leading-4 text-muted">
                 <CalendarBlank size={14} aria-hidden />
                 Upcoming meetings
               </h3>
@@ -131,13 +176,13 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                 {upcoming.map((n) => {
                   const active = n.id === activeId;
                   return (
-                    <li key={n.id} className={cn('flex items-center gap-1 rounded-lg pr-1.5 transition-colors duration-150', active ? 'bg-sunken' : 'hover:bg-sunken')}>
+                    <li key={n.id} className={cn('flex items-center gap-1 rounded-lg pr-1.5 transition-colors duration-150', active ? rowOn : rowHover)}>
                       <a
                         href={noteHref(n.id)}
                         data-note-item={n.id}
                         aria-current={active ? 'page' : undefined}
                         onClick={(e) => onClick(e, n.id)}
-                        className="press min-w-0 flex-1 rounded-lg p-3 text-ink"
+                        className={cn('press min-w-0 flex-1 rounded-lg text-ink', rowPad)}
                       >
                         <span className="block truncate text-[14px] font-medium leading-5">{n.title.trim() || 'Untitled meeting'}</span>
                         <span className="block truncate text-[12px] leading-4 text-muted">{formatUpcoming(n)}</span>
@@ -169,30 +214,13 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                     aria-current={active ? 'page' : undefined}
                     onClick={(e) => onClick(e, n.id)}
                     className={cn(
-                      'press flex items-start gap-2 rounded-lg p-3 transition-colors duration-150',
-                      active ? 'bg-sunken text-ink' : 'text-ink hover:bg-sunken',
+                      'press block rounded-lg text-ink transition-colors duration-150',
+                      rowPad,
+                      active ? rowOn : rowHover,
                     )}
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium leading-5">{n.title.trim() || 'Untitled note'}</span>
-                      <span className="block truncate text-[12px] leading-4 text-muted">
-                        {formatListDate(n.updatedAt)} · {plural(wordCount(n.body), 'word', 'words')}
-                      </span>
-                    </span>
-                    {n.extraction && (
-                      <span className="flex shrink-0 items-center gap-2 pt-0.5 font-mono text-[12px] leading-4 tabular-nums text-muted">
-                        <span className="flex items-center gap-1">
-                          <ListChecks size={14} aria-hidden />
-                          <span className="sr-only">Tasks</span>
-                          {n.extraction.actionCount}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Scales size={14} aria-hidden />
-                          <span className="sr-only">Decisions</span>
-                          {n.extraction.decisions.length}
-                        </span>
-                      </span>
-                    )}
+                    <span className="block truncate text-[14px] leading-5">{n.title.trim() || 'Untitled note'}</span>
+                    <span className="mt-0.5 block truncate text-[12px] leading-4 text-muted">{noteMeta(n)}</span>
                   </a>
                 </li>
               );
@@ -200,6 +228,6 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
           </ul>
         </div>
       )}
-    </aside>
+    </section>
   );
 }

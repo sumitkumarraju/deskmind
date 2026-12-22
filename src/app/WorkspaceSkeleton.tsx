@@ -67,27 +67,21 @@ function EditorLines() {
 export function WorkspaceSkeleton() {
   const kind = skeletonKind(typeof location === 'undefined' ? '/app' : location.pathname);
   return (
-    <div aria-busy="true" className="flex h-[100dvh] flex-col overflow-hidden lg:bg-sunken lg:p-2 xl:p-3">
+    <div aria-busy="true" className="flex h-[100dvh] flex-col overflow-hidden lg:bg-sunken">
       <span className="sr-only">Loading workspace</span>
-      {/* Mirrors the desktop window frame in Workspace.tsx so first paint does not jump. */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:bg-bg lg:shadow-[0_1px_0_var(--color-line),0_24px_48px_-24px_rgb(0_0_0/0.25)]">
-        <div className="hidden h-10 shrink-0 items-center gap-2 border-b border-line px-2 lg:flex">
-          <Skeleton className="ml-2 size-4 rounded-full" />
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="ml-auto h-7 w-64" />
-        </div>
+      {/* Mirrors the desktop sidebar and content sheet in Workspace.tsx so first paint does not jump. */}
+      <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <div className="hidden w-[232px] shrink-0 flex-col gap-2 border-r border-line p-3 lg:flex">
-            <Skeleton className="h-4 w-32" />
+          <div className="hidden w-[248px] shrink-0 flex-col gap-2 p-3 lg:flex xl:w-[264px]">
+            <Skeleton className="my-2.5 ml-2 h-4 w-32" />
+            <Skeleton className="h-9 w-full" />
             <Skeleton className="mt-2 h-8 w-full" />
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-8 w-full" />
-            <Skeleton className="mt-5 h-3 w-14" />
-            <Skeleton className="h-6 w-[85%]" />
-            <Skeleton className="h-6 w-[70%]" />
-            <Skeleton className="h-6 w-[78%]" />
-            <Skeleton className="mt-auto h-36 w-full rounded-xl" />
-            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="mt-6 h-3 w-16" />
+            <Skeleton className="mt-1 h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="mt-auto h-9 w-full" />
           </div>
           <div className="hidden w-16 shrink-0 flex-col items-center gap-3 border-r border-line py-3 md:flex lg:hidden">
             <Skeleton className="size-8" />
@@ -95,8 +89,8 @@ export function WorkspaceSkeleton() {
             <Skeleton className="size-8" />
             <Skeleton className="size-8" />
           </div>
-          <div className="h-14 shrink-0 border-b border-line md:hidden" />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="h-14 shrink-0 md:hidden" />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:my-2 lg:mr-2 lg:rounded-2xl lg:border lg:border-line lg:bg-bg">
             {kind === 'board' ? <BoardSkeleton /> : kind === 'decisions' ? <DecisionsSkeleton /> : <NotesSkeletonWithLines />}
           </div>
         </div>
@@ -108,7 +102,7 @@ export function WorkspaceSkeleton() {
 function NotesSkeletonWithLines() {
   return (
     <div className="flex flex-1">
-      <div className="flex w-full flex-col gap-1 p-2 md:w-[240px] md:border-r md:border-line">
+      <div className="flex w-full flex-col gap-1 p-2 md:w-[240px] md:border-r md:border-line lg:hidden">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex flex-col gap-2 p-3">
             <Skeleton className="h-3 w-[60%]" />
@@ -116,8 +110,8 @@ function NotesSkeletonWithLines() {
           </div>
         ))}
       </div>
-      <div className="hidden flex-1 flex-col gap-4 p-4 md:flex">
-        <Skeleton className="h-5 w-[40%]" />
+      <div className="mx-auto hidden w-full max-w-[652px] flex-1 flex-col gap-4 p-4 md:flex lg:pt-22">
+        <Skeleton className="h-7 w-[40%]" />
         <EditorLines />
       </div>
     </div>

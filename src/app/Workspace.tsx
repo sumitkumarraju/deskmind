@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent } from 're
 import { MotionConfig, motion } from 'motion/react';
 import {
   ArrowCounterClockwise,
+  CaretUpDown,
   DotsThree,
   Kanban,
   MagnifyingGlass,
@@ -19,6 +20,7 @@ import { Button } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { Kbd } from '../components/ui/Kbd.tsx';
+import { Menu, MenuItem } from '../components/ui/Menu.tsx';
 import { Toaster } from '../components/ui/Toast.tsx';
 import { cn } from '../lib/cn.ts';
 import { boardCount } from '../lib/board.ts';
@@ -43,13 +45,14 @@ import {
   type StorageIssue,
 } from '../lib/store.ts';
 import { dismissToast, getToasts, toast } from '../lib/toast.ts';
-import { closeRecord, openPalette, togglePalette, useUi } from '../lib/ui.ts';
+import { closeRecord, openPalette, openRecord, requestImport, togglePalette, useUi } from '../lib/ui.ts';
 import { BoardView } from './BoardView.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
 import { DemoLauncher } from './DemoLauncher.tsx';
 import { Walkthrough } from './Walkthrough.tsx';
 import { DecisionsView } from './DecisionsView.tsx';
-import { FolderList } from './FolderList.tsx';
+import { NoteList } from './NoteList.tsx';
+import { requestTitleFocus } from './noteNav.ts';
 import { NotesView } from './NotesView.tsx';
 import { UpNextCard } from './UpNextCard.tsx';
 import { useDecisionPreviews } from './useDecisionPreviews.ts';
@@ -120,6 +123,7 @@ function onNavClick(e: MouseEvent<HTMLAnchorElement>, href: string) {
 
 function newNote() {
   const n = createNote('Untitled note', '');
+  requestTitleFocus(n.id);
   navigate(formatRoute({ view: 'note', id: n.id, decisionStart: null, query: null }));
 }
 
@@ -131,12 +135,42 @@ function LogoMark() {
   );
 }
 
-function PrivacyNote({ className }: { className?: string }) {
+const PRIVACY = 'AI runs on this device. Notes are never sent to an AI provider.';
+
+/** Everything about the workspace itself: who is in it, the privacy promise, team, reset, sign out. */
+function AccountMenuItems({ members, onTeam, onReset, onSignOut }: { members: readonly string[]; onTeam(): void; onReset(): void; onSignOut(): void }) {
   return (
-    <p className={cn('flex items-start gap-2 rounded-xl border border-line bg-surface p-3 text-[12px] leading-4 text-muted', className)}>
-      <ShieldCheck size={16} weight="fill" className="shrink-0 text-accent-text" aria-hidden />
-      AI runs on this device. Notes are never sent to an AI provider.
-    </p>
+    <>
+      <div role="presentation" className="flex flex-col gap-2 px-2.5 pb-2.5 pt-2">
+        <span className="flex items-center gap-2">
+          <span aria-hidden className="flex shrink-0 -space-x-2">
+            {members.slice(0, 5).map((m) => (
+              <span key={m} className="rounded-full ring-2 ring-surface">
+                <Avatar name={m} />
+              </span>
+            ))}
+          </span>
+          <span className="text-[12px] leading-4 text-muted">
+            {members.length} {members.length === 1 ? 'member' : 'members'}
+          </span>
+          <span className="sr-only">Members: {members.join(', ')}</span>
+        </span>
+        <span className="flex items-start gap-2 text-[12px] leading-4 text-muted">
+          <ShieldCheck size={14} weight="fill" className="mt-px shrink-0" aria-hidden />
+          {PRIVACY}
+        </span>
+      </div>
+      <div role="separator" className="mx-2.5 mb-1 border-t border-line" />
+      <MenuItem icon={<UsersThree size={16} aria-hidden />} onSelect={onTeam}>
+        Team
+      </MenuItem>
+      <MenuItem icon={<ArrowCounterClockwise size={16} aria-hidden />} onSelect={onReset}>
+        Reset sample workspace
+      </MenuItem>
+      <MenuItem icon={<SignOut size={16} aria-hidden />} onSelect={onSignOut}>
+        Sign out
+      </MenuItem>
+    </>
   );
 }
 
@@ -317,14 +351,12 @@ export function Workspace() {
   const ui = useUi();
   const route = useRoute();
   const [resetOpen, setResetOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
   const sync = useSyncStatus();
   const activeTeam = sync.teamId ? { id: sync.teamId, name: sync.teamName ?? '' } : null;
   const mainRef = useRef<HTMLElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   // Same count as the board's "All" chip (every card), so the two never disagree.
   const boardTotal = boardCount(tasks);
@@ -395,23 +427,6 @@ export function Workspace() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Mobile overflow menu: close on outside pointer or Esc.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [menuOpen]);
-
   const currentNote = route.view === 'note' ? notes.find((n) => n.id === route.id) : null;
   const docTitle =
     route.view === 'board'
@@ -433,55 +448,44 @@ export function Workspace() {
     navigate(recent ? formatRoute({ view: 'note', id: recent.id, decisionStart: null, query: null }) : '/app');
   };
 
+  /** The hidden file input lives in the notes view, which consumes the request (also right after navigation). */
+  const importNote = () => {
+    if (activeNav !== 'notes') navigate('/app');
+    requestImport();
+  };
+
+  const workspaceName = activeTeam?.name || teamName;
+  const accountItems = <AccountMenuItems members={members} onTeam={() => setTeamOpen(true)} onReset={() => setResetOpen(true)} onSignOut={signOut} />;
+
   return (
     <MotionConfig reducedMotion="user" transition={{ ease: [0.23, 1, 0.32, 1], duration: 0.2 }}>
       <title>{docTitle}</title>
-      {/* Desktop (>= 1024px): the app sits in a window-like frame on a sunken backdrop (P-01). Below lg nothing changes. */}
-      <div className="flex h-[100dvh] flex-col overflow-hidden lg:bg-sunken lg:p-2 xl:p-3">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:bg-bg lg:shadow-[0_1px_0_var(--color-line),0_24px_48px_-24px_rgb(0_0_0/0.25)]">
-          {/* Frame title bar (>= 1024px) */}
-          <div className="hidden h-10 shrink-0 items-center gap-2 border-b border-line px-2 lg:flex">
-            <a href="/" aria-label="Deskmind home" className="grid size-8 place-items-center rounded-lg">
-              <Mark size={16} className="text-ink" />
-            </a>
-            <span className="min-w-0 truncate text-[13px] leading-4 text-muted">{teamName}</span>
-            <button
-              type="button"
-              onClick={() => openPalette()}
-              className="press ml-auto flex h-7 w-64 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[13px] leading-4 text-muted transition-colors duration-[120ms] hover:text-ink"
-            >
-              <MagnifyingGlass size={14} aria-hidden />
-              Search meetings
-              <span className="ml-auto">
-                <Kbd keys="mod K" />
-              </span>
-            </button>
-          </div>
+      {/* Desktop (>= 1024px): a quiet sidebar on the sunken backdrop, with the content on one raised sheet. */}
+      <div className="flex h-[100dvh] flex-col overflow-hidden lg:bg-sunken">
+        <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-            {/* Desktop sidebar (>= 1024px) */}
-            <nav aria-label="Workspace" className="hidden w-[232px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-bg p-3 lg:flex">
-              <div className="flex items-center gap-2 px-2 py-1.5">
-                {profileName ? (
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[14px] font-medium leading-5">{profileName}</span>
-                    <span className="truncate text-[12px] leading-4 text-muted">{activeTeam?.name ?? teamName}</span>
-                  </span>
-                ) : (
-                  <span className="min-w-0 truncate text-[14px] font-medium leading-5">{teamName}</span>
-                )}
-                <span aria-hidden className="ml-auto flex shrink-0 -space-x-2">
-                  {members.slice(0, 4).map((m) => (
-                    <span key={m} className="rounded-full ring-2 ring-bg">
-                      <Avatar name={m} />
-                    </span>
-                  ))}
-                </span>
-                <span className="sr-only">Members: {members.join(', ')}</span>
+            {/* Desktop sidebar (>= 1024px): name, search, views, notes, account */}
+            <nav aria-label="Workspace" className="hidden w-[248px] shrink-0 flex-col px-3 pb-2 pt-3 lg:flex xl:w-[264px]">
+              <div className="flex h-9 items-center gap-1">
+                <a href="/" aria-label="Deskmind home" className="grid size-9 shrink-0 place-items-center rounded-lg">
+                  <Mark size={18} className="text-ink" />
+                </a>
+                <span className="min-w-0 truncate text-[14px] font-semibold leading-5 tracking-[-0.01em]">{workspaceName}</span>
               </div>
-              <ul className="mt-2 flex flex-col gap-0.5">
+              <button
+                type="button"
+                onClick={() => openPalette()}
+                className="press mt-3 flex h-9 shrink-0 items-center gap-2 rounded-lg bg-ink/5 px-3 text-[14px] leading-5 text-muted hover:text-ink"
+              >
+                <MagnifyingGlass size={16} aria-hidden />
+                Search meetings
+                <span className="ml-auto">
+                  <Kbd keys="mod K" />
+                </span>
+              </button>
+              <ul className="mt-3 flex flex-col gap-0.5">
                 {NAV.map(({ id, label, href, icon: NavIcon }) => {
                   const on = activeNav === id;
-                  const c = count(id);
                   return (
                     <li key={id}>
                       <a
@@ -490,8 +494,8 @@ export function Workspace() {
                         onClick={(e) => onNavClick(e, href)}
                         aria-current={on ? 'page' : undefined}
                         className={cn(
-                          'press relative flex h-8 items-center gap-2 rounded-lg px-3 text-[14px] leading-5 transition-colors duration-[120ms]',
-                          on ? 'text-ink' : 'text-muted hover:text-ink',
+                          'press relative flex h-9 items-center gap-2 rounded-lg px-3 text-[14px] leading-5 transition-colors duration-[120ms]',
+                          on ? 'font-medium text-ink' : 'text-muted hover:text-ink',
                         )}
                       >
                         {/* Shared-layout pill adapted from https://ui.aceternity.com/components/tabs */}
@@ -499,48 +503,53 @@ export function Workspace() {
                           <motion.span
                             layoutId="nav-pill"
                             aria-hidden
-                            className="absolute inset-0 rounded-lg bg-sunken"
+                            className="absolute inset-0 rounded-lg bg-ink/[0.07]"
                             transition={{ duration: 0.2, ease: [0.77, 0, 0.175, 1] }}
                           />
                         )}
                         <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden className="relative" />
                         <span className="relative">{label}</span>
-                        {c !== null && (
-                          <span className="relative ml-auto font-mono text-[12px] tabular-nums leading-4 text-muted">
-                            <BumpCount value={c} />
-                          </span>
-                        )}
+                        <span className="relative ml-auto font-mono text-[12px] font-normal tabular-nums leading-4 text-muted">
+                          <BumpCount value={count(id)} />
+                        </span>
                       </a>
                     </li>
                   );
                 })}
               </ul>
-              <FolderList notes={notes} onPick={onFolderPick} className="mt-5" />
-              <div className="mt-auto flex flex-col gap-1 pt-5">
-                <UpNextCard tasks={tasks} notes={notes} className="mb-1" />
-                <PrivacyNote />
-                <button
-                  type="button"
-                  onClick={() => setTeamOpen(true)}
-                  className="press flex h-7 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
-                >
-                  <UsersThree size={14} aria-hidden /> Team{activeTeam ? `: ${activeTeam.name}` : ''}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setResetOpen(true)}
-                  className="press flex h-7 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
-                >
-                  <ArrowCounterClockwise size={14} aria-hidden /> Reset sample workspace
-                </button>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="press flex h-7 items-center gap-2 rounded-lg px-2 text-[12px] leading-4 text-muted hover:text-ink"
-                >
-                  <SignOut size={14} aria-hidden /> Sign out
-                </button>
-              </div>
+              <NoteList
+                sidebar
+                notes={notes}
+                activeId={route.view === 'note' ? route.id : null}
+                onNew={newNote}
+                onImport={importNote}
+                onRecord={openRecord}
+                onFolderPick={onFolderPick}
+                className="mt-6 flex-1"
+              />
+              <UpNextCard tasks={tasks} notes={notes} className="mt-2" />
+              <p title={PRIVACY} className="flex h-8 items-center gap-2 px-3 text-[12px] leading-4 text-muted">
+                <ShieldCheck size={14} weight="fill" aria-hidden className="shrink-0" />
+                AI runs on this device
+              </p>
+              <Menu
+                label="Account"
+                panelClassName="inset-x-0 bottom-full mb-1"
+                trigger={(t) => (
+                  <button
+                    {...t}
+                    type="button"
+                    aria-label={`Account and workspace: ${profileName ?? 'Guest'}`}
+                    className="press flex h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-ink/5"
+                  >
+                    <Avatar name={profileName ?? 'Guest'} />
+                    <span className="min-w-0 flex-1 truncate text-[14px] leading-5 text-ink">{profileName ?? 'Guest'}</span>
+                    <CaretUpDown size={14} aria-hidden className="mr-1 shrink-0 text-muted" />
+                  </button>
+                )}
+              >
+                {accountItems}
+              </Menu>
             </nav>
 
             {/* Tablet icon rail (768-1023px) */}
@@ -564,81 +573,42 @@ export function Workspace() {
                   </IconButton>
                 );
               })}
-              <IconButton label="Team" onClick={() => setTeamOpen(true)} className="mt-auto">
-                <UsersThree size={16} aria-hidden />
-              </IconButton>
-              <IconButton label="Reset sample workspace" onClick={() => setResetOpen(true)}>
-                <ArrowCounterClockwise size={16} aria-hidden />
-              </IconButton>
-              <IconButton label="Sign out" onClick={signOut}>
-                <SignOut size={16} aria-hidden />
-              </IconButton>
+              <Menu
+                label="Account"
+                className="mt-auto"
+                panelClassName="bottom-0 left-full ml-2 w-64"
+                trigger={(t) => (
+                  <IconButton {...t} label="Account and workspace" tooltip={false}>
+                    <Avatar name={profileName ?? 'Guest'} />
+                  </IconButton>
+                )}
+              >
+                {accountItems}
+              </Menu>
             </nav>
 
             {/* Mobile top bar (< 768px), hidden on note detail (NotesView renders its own) */}
             {!onDetail && (
-              <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg px-2 pt-[env(safe-area-inset-top)] md:hidden">
+              <header className="flex shrink-0 items-center gap-2 bg-bg px-2 pt-[env(safe-area-inset-top)] md:hidden">
                 <div className="flex h-14 min-w-0 flex-1 items-center gap-2">
                   <LogoMark />
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5">{profileName ?? teamName}</span>
-                  <IconButton label="Search" tooltip={false} onClick={() => openPalette()} className="size-11">
-                    <MagnifyingGlass size={16} aria-hidden />
-                  </IconButton>
-                  <div ref={menuRef} className="relative">
-                    <IconButton
-                      label="More"
-                      tooltip={false}
-                      aria-expanded={menuOpen}
-                      aria-controls="mobile-menu"
-                      onClick={() => setMenuOpen((o) => !o)}
-                      className="size-11"
-                    >
-                      <DotsThree size={20} aria-hidden />
-                    </IconButton>
-                    {menuOpen && (
-                      <div
-                        id="mobile-menu"
-                        className="absolute right-0 top-full z-50 mt-1 flex w-[280px] flex-col gap-2 rounded-xl bg-surface p-2 shadow-popover"
-                      >
-                        <PrivacyNote className="border-0 bg-sunken" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMenuOpen(false);
-                            setTeamOpen(true);
-                          }}
-                          className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
-                        >
-                          <UsersThree size={16} aria-hidden /> Team
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMenuOpen(false);
-                            setResetOpen(true);
-                          }}
-                          className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
-                        >
-                          <ArrowCounterClockwise size={16} aria-hidden /> Reset sample workspace
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMenuOpen(false);
-                            signOut();
-                          }}
-                          className="press flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] text-ink hover:bg-sunken"
-                        >
-                          <SignOut size={16} aria-hidden /> Sign out
-                        </button>
-                      </div>
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5">{workspaceName}</span>
+                  <Menu
+                    label="Account"
+                    panelClassName="right-0 top-full mt-1 w-[280px]"
+                    trigger={(t) => (
+                      <IconButton {...t} label="Account and workspace" tooltip={false} className="size-11">
+                        <DotsThree size={20} aria-hidden />
+                      </IconButton>
                     )}
-                  </div>
+                  >
+                    {accountItems}
+                  </Menu>
                 </div>
               </header>
             )}
 
-            <main ref={mainRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
+            <main ref={mainRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden lg:my-2 lg:mr-2 lg:rounded-2xl lg:border lg:border-line lg:bg-bg lg:shadow-card">
               <StorageBanner issue={issue} />
               {sync.conflict && <ClaimBanner />}
               {sync.status !== 'off' && (

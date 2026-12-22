@@ -42,16 +42,16 @@ export function NoteTags({ note }: { note: Note }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label="Folders" role="group">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1" aria-label="Folders" role="group">
       {note.tags.map((tag) => (
-        <span key={tag} className="inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface pl-2 pr-0.5 text-[12px] leading-4 text-ink">
+        <span key={tag} className="group/tag inline-flex h-6 items-center gap-1.5 text-[13px] leading-5 text-muted">
           <TagDot tag={tag} />
           <span className="max-w-[16ch] truncate">{tag}</span>
           <button
             type="button"
             aria-label={`Remove folder ${tag}`}
             onClick={() => setNoteTags(note.id, note.tags.filter((t) => t !== tag))}
-            className="press relative grid size-5 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3"
+            className="press relative grid size-5 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:hover)]:group-hover/tag:opacity-100 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3"
           >
             <X size={10} weight="bold" aria-hidden />
           </button>
@@ -93,7 +93,7 @@ export function NoteTags({ note }: { note: Note }) {
             ref={addButton}
             type="button"
             onClick={() => setAdding(true)}
-            className="press inline-flex h-6 items-center gap-1 rounded-full px-2 text-[12px] leading-4 text-muted hover:bg-sunken hover:text-ink [@media(pointer:coarse)]:h-8"
+            className="press inline-flex h-6 items-center -ml-1 gap-1 rounded-full px-2 text-[13px] leading-5 text-muted hover:bg-sunken hover:text-ink [@media(pointer:coarse)]:h-8"
           >
             <Plus size={12} aria-hidden />
             Add folder

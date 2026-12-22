@@ -15,8 +15,10 @@ function spans(result: HighlightSource | null): Span[] {
   ].sort((a, b) => a.start - b.start);
 }
 
-// Editor typography (16/28, padding 16, 72ch column). Every layer must share it exactly so marks line up.
-const SHARED = 'relative col-start-1 row-start-1 w-full max-w-[72ch] whitespace-pre-wrap break-words p-4 text-[16px] leading-7 font-sans';
+// Editor typography (16/28 in the shared reading column, see .reading-gutter). Every layer must share
+// it exactly so marks line up; the stable scrollbar gutter keeps the mirror as wide as the textarea.
+const SHARED =
+  'reading-gutter relative col-start-1 row-start-1 w-full whitespace-pre-wrap break-words pb-16 pt-4 text-[16px] leading-7 font-sans [scrollbar-gutter:stable]';
 const ACTION_MARK = 'rounded-[4px] bg-accent-soft text-transparent shadow-[inset_0_-2px_0_var(--accent)]';
 const DECISION_MARK = 'rounded-[4px] bg-sunken text-transparent shadow-[inset_0_-2px_0_var(--line-strong)]';
 const FLASH_MS = 900;

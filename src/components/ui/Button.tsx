@@ -15,8 +15,8 @@ type Props = {
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-ink hover:brightness-105',
-  /** The one primary action on a screen: same-hue accent gradient with a soft glow on hover and focus. */
-  accent: 'accent-fill',
+  /** The one primary action on a screen: a liquid glass capsule in the accent hue (index.css). */
+  accent: 'accent-glass',
   ink: 'bg-ink text-bg hover:opacity-90',
   secondary: 'bg-surface border border-line-strong text-ink hover:bg-sunken',
   ghost: 'text-muted hover:bg-sunken hover:text-ink',
@@ -37,7 +37,7 @@ export function Button({ variant = 'secondary', size = 'md', icon, kbd, classNam
       type={type}
       className={cn(
         'press inline-flex select-none items-center justify-center gap-2 rounded-lg text-[14px] font-medium leading-5 disabled:pointer-events-none disabled:opacity-40',
-        SIZE[size],
+        variant === 'accent' ? SIZE[size].replace(/px-\d/, 'px-5') : SIZE[size],
         VARIANT[variant],
         className,
       )}
