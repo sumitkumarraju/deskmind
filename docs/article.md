@@ -18,7 +18,7 @@ The core is an extraction engine we wrote ourselves in TypeScript, with no ML or
 
 On our 8 held-out transcripts, the full pipeline scores action F1 0.8916 (precision 0.8315, recall 0.9610), owner accuracy 0.9324 and due-date accuracy 1.0. We wrote those transcripts ourselves and they are cleaner than real recorded meetings, so we treat the numbers as a regression benchmark, not a claim about every meeting.
 
-Recording uses Whisper (tiny.en, 8-bit) running in the browser through WebAssembly. On our M5 laptop it transcribed 4.7 minutes of audio in 32 seconds. While you record, tasks type into the dialog every 8 seconds, and a "gap coach" asks the questions you would otherwise forget: who owns this, by when? Commitment memory flags promises that slip across meetings, and decision drift points out when this week's decision reverses last week's.
+Recording runs Whisper models in the browser: the encoder on WebGPU where there is one, WebAssembly otherwise. The recording is cut at pauses and each piece is transcribed while people are still talking, so only the last piece is left when you press Stop. In Chrome on our M5 laptop, with the models already cached, English and Hinglish tasks were on screen within about half a second of Stop. English, Hindi, Hinglish and Spanish came out well in our small tests, Japanese and Chinese need checking, and Tamil, Bengali and Telugu are not good enough to rely on; the README has the numbers. While you record, a "gap coach" asks the questions you would otherwise forget: who owns this, by when? Commitment memory flags promises that slip across meetings, and decision drift points out when this week's decision reverses last week's.
 
 Meeting audio and transcripts never leave the device, and there is no AI provider and no paid AI API anywhere in the app. AWS is used for one thing: team sync. Amplify Gen 3 gives us hosting, sign-in, and a managed Postgres database with row-level security. Only structured outcomes are stored there: teams, members, tasks (title, owner, due date, priority, status, blockers, source note title) and decisions. The schema has no column for a note body, a transcript or audio. <!-- TODO: confirm sync is live on the deployed app -->
 
@@ -52,6 +52,6 @@ Inference runs on the user's device, so there is no per-meeting cost. AWS serves
 
 Our target is **$0 per month on the Amplify free Basic plan at hackathon scale.** <!-- TODO: replace with the measured cost from the AWS billing console after deploy -->
 
-The Whisper model (about 41 MB) is downloaded from Hugging Face the first time someone records, then cached by the browser. Only the model comes down that way; no audio goes up.
+The speech models are downloaded from Deskmind's own site the first time someone records, then cached by the browser: about 100 MB for English, 125 MB more for Hindi and Hinglish, and up to 252 MB more for other languages. Only the models come down that way; no audio goes up.
 
 Try it at <!-- TODO: live URL -->.
