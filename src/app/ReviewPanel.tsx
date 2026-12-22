@@ -371,7 +371,7 @@ function DriftChip({ then }: { then: { noteId: string; date: string; text: strin
       className="press ml-3 mt-1 inline-flex items-center gap-1 rounded-lg bg-sunken px-2 py-1 text-[12px] leading-4 text-accent-text hover:underline"
     >
       <ArrowsClockwise size={12} aria-hidden />
-      Changes the {formatDay(then.date)} decision
+      {then.date === todayIso() ? "Changes today's decision" : `Changes the ${formatDay(then.date)} decision`}
     </a>
   );
 }
