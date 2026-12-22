@@ -31,3 +31,16 @@ export function stem(t: string): string {
 export function words(s: string): string[] {
   return fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
+
+/**
+ * The part of a note the engine reads. A recording in another language ends with a "Transcript (…)"
+ * section holding what was said; its tasks are already in the English part above it, so reading it
+ * too would list them twice. Only the end of the text is cut, so offsets stay valid.
+ */
+export function engineText(body: string): string {
+  // Only notes the recorder wrote, so a pasted note that happens to say "Transcript (Zoom)" is read whole.
+  if (body.startsWith('Transcript (Hinglish)\n') && !body.includes('\n\nEnglish translation (on-device)\n')) return '';
+  if (!body.startsWith('English translation (on-device)\n')) return body;
+  const at = body.search(/\n\nTranscript \([^)\n]{2,40}\)\n/);
+  return at < 0 ? body : body.slice(0, at);
+}

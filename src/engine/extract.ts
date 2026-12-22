@@ -12,7 +12,7 @@ import { prepareInput } from './features.ts';
 import { getClassifier } from './classifier.ts';
 import type { Classifier } from './model.ts';
 import { ACTION_VERBS, COMMIT_CUES, DECISION_CUES, FILLERS, REQUEST_CUES, URGENCY_CUES } from './lexicon.ts';
-import { stem, TITLE_STOP } from './normalize.ts';
+import { engineText, stem, TITLE_STOP } from './normalize.ts';
 
 export type ExtractDeps = { classifier?: Classifier };
 
@@ -581,7 +581,7 @@ export function extractMeeting(input: string, opts: ExtractOptions = {}, deps: E
   const meetingDate = typeof opts.meetingDate === 'string' && parseIsoDate(opts.meetingDate) ? formatIso(parseIsoDate(opts.meetingDate)!) : todayIso();
   const locale = opts.locale === 'en-GB' ? 'en-GB' : 'en-US';
   const roster = Array.isArray(opts.roster) ? opts.roster.filter((r): r is string => typeof r === 'string' && r.trim().length > 0) : [];
-  let raw = typeof input === 'string' ? input : '';
+  let raw = typeof input === 'string' ? engineText(input) : '';
   const truncated = raw.length > MAX_INPUT_CHARS;
   if (truncated) raw = raw.slice(0, MAX_INPUT_CHARS);
   const classifier = deps.classifier ?? getClassifier();

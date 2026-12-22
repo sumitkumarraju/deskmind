@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fold, foldChar, stem, words, TITLE_STOP } from './normalize.ts';
+import { engineText, fold, foldChar, stem, words, TITLE_STOP } from './normalize.ts';
 
 test('stem strips common suffixes but keeps short words', () => {
   assert.equal(stem('sending'), 'send');
@@ -28,4 +28,12 @@ test('TITLE_STOP holds the dedupe stop words', () => {
   assert.ok(TITLE_STOP.has('the'));
   assert.ok(TITLE_STOP.has('all'));
   assert.ok(!TITLE_STOP.has('deck'));
+});
+
+test('engineText reads the English of a recording note and skips its transcript', () => {
+  const note = 'English translation (on-device)\nPlease install WhatsApp.\n\nTranscript (Hinglish)\nWhatsApp install karo.';
+  assert.equal(engineText(note), 'English translation (on-device)\nPlease install WhatsApp.');
+  assert.equal(engineText('Transcript (Hinglish)\nReport bhej do.'), '');
+  // Pasted notes, and recordings from before the English came first, are read whole.
+  for (const s of ['Transcript (Zoom)\nAna: I will send it.', 'Notes\n\nTranscript (auto)\nAna: hi', 'Transcript (Hindi)\nनमस्ते\n\nEnglish translation (on-device)\nHello.']) assert.equal(engineText(s), s);
 });

@@ -1,7 +1,7 @@
 // Review panel logic: dedupe against tasks already added from the same note (D-05)
 // and flag low-confidence actions (D-04). Main-thread safe: never imports the engine extractor.
 import { hash32 } from '../engine/hash.ts';
-import { stem, TITLE_STOP, words } from '../engine/normalize.ts';
+import { engineText, stem, TITLE_STOP, words } from '../engine/normalize.ts';
 import type { Action, MeetingResult, Priority } from '../engine/types.ts';
 
 export const LOW_CONFIDENCE = 0.6;
@@ -73,7 +73,8 @@ export function selectedForAdd(items: readonly ReviewItem[], noteId: string, exi
 }
 
 export function bodyHash(body: string): number {
-  return hash32(body);
+  // Only what the engine reads: a transcript added later does not make the tasks out of date.
+  return hash32(engineText(body));
 }
 
 export type ExtractionSummary = {
