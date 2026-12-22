@@ -1,18 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { DownloadSimple } from '@phosphor-icons/react';
 import { Logo } from '../components/Logo.tsx';
-import { callSupported } from '../lib/call/capture.ts';
+import { EXTENSION_ZIP, useExtensionOffer } from './extensionDownload.ts';
 import { Glass } from './Glass.tsx';
 import { SiteFooter } from './SiteFooter.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
 import panelDark from './extension-panel-dark.webp';
 import panelLight from './extension-panel-light.webp';
-
-const ZIP = '/extension/deskmind-extension.zip';
-
-/** Written next to the zip by scripts/build-extension.ts. */
-type Build = { origin: string; version: string; bytes: number };
-type Download = { state: 'checking' } | { state: 'ready'; build: Build } | { state: 'missing' };
 
 const STEPS = [
   {
@@ -38,37 +32,26 @@ const ADDRESSES = [
 const ACCESS = [
   { name: 'The tab you click it on', text: 'Only that tab, only after your click. It cannot read other tabs or your history.' },
   { name: 'The sound of that tab', text: 'It goes straight to the Deskmind tab in the same browser. It is turned into text there and never uploaded.' },
+  { name: 'A little storage', text: 'The titles, dates and task counts of your last 20 meetings, for the list in the panel. Never what was said, and no password or sign-in token.' },
   { name: 'The side panel', text: 'To show the tasks next to the call. Closing the panel does not stop the recording.' },
 ];
-
-function useDownload(): Download {
-  const [download, setDownload] = useState<Download>({ state: 'checking' });
-  useEffect(() => {
-    let live = true;
-    fetch('/extension/build.json')
-      .then((r) => r.json() as Promise<Build>)
-      // A build made for another address would open the wrong site, so it is not offered.
-      .then((build) => live && setDownload(build.origin === location.origin ? { state: 'ready', build } : { state: 'missing' }))
-      .catch(() => live && setDownload({ state: 'missing' }));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return download;
-}
 
 const primary = 'press accent-glass inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap px-6 text-[15px] font-medium';
 const secondary = 'press liquid inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full px-6 text-[15px] font-medium text-ink';
 
-function Actions({ supported, download }: { supported: boolean; download: Download }) {
-  if (!supported || download.state === 'missing') {
+const TEXT = {
+  installed: 'The extension is in this browser. Open your next call in a tab and click the Deskmind icon.',
+  missing: 'The download is not available on this address yet. You can still record a call from the workspace.',
+  unsupported:
+    'The extension needs Chrome, Edge or Brave on a computer. In this browser, open the workspace to record with the microphone or import a transcript.',
+};
+
+function Actions() {
+  const offer = useExtensionOffer();
+  if (offer.state !== 'ready') {
     return (
       <>
-        <p className="mt-8 max-w-[44ch] text-[15px] font-medium leading-6">
-          {supported
-            ? 'The download is not available on this address yet. You can still record a call from the workspace.'
-            : 'The extension needs Chrome, Edge or Brave on a computer. In this browser, open the workspace to record with the microphone or import a transcript.'}
-        </p>
+        <p className="mt-8 max-w-[44ch] text-[15px] font-medium leading-6">{TEXT[offer.state]}</p>
         <WorkspaceLink className={`${primary} mt-5`}>Open workspace</WorkspaceLink>
       </>
     );
@@ -76,24 +59,21 @@ function Actions({ supported, download }: { supported: boolean; download: Downlo
   return (
     <>
       <div className="mt-8 flex flex-wrap gap-3">
-        <a className={primary} href={ZIP} download>
+        <a className={primary} href={EXTENSION_ZIP} download>
           <DownloadSimple size={18} weight="bold" aria-hidden />
           Download the extension
         </a>
         <WorkspaceLink className={secondary}>Open workspace</WorkspaceLink>
       </div>
       <p className="mt-4 min-h-5 text-[14px] leading-5 text-muted">
-        {download.state === 'ready' && `Version ${download.build.version}, ${Math.round(download.build.bytes / 1024)} KB. `}
-        Not in the Chrome Web Store: you load it yourself, in about a minute.
+        {offer.build && `Version ${offer.build.version}, ${Math.round(offer.build.bytes / 1024)} KB. `}
+        Not in the Chrome Web Store yet, so you install it by hand.
       </p>
     </>
   );
 }
 
 export function ExtensionPage() {
-  const [supported] = useState(callSupported);
-  const download = useDownload();
-
   useEffect(() => {
     const before = document.title;
     document.title = 'Deskmind for calls';
@@ -123,7 +103,7 @@ export function ExtensionPage() {
               <p className="mt-6 max-w-[46ch] text-pretty text-[17px] leading-7 text-muted md:text-[19px] md:leading-8">
                 Deskmind for calls records the meeting in your browser tab, both sides of it, and writes down who promised what. The audio stays on your computer.
               </p>
-              <Actions supported={supported} download={download} />
+              <Actions />
             </div>
             <picture className="mx-auto w-full max-w-[360px] lg:max-w-none">
               <source srcSet={panelDark} media="(prefers-color-scheme: dark)" />
@@ -195,6 +175,9 @@ export function ExtensionPage() {
             </h2>
             <p className="mt-4 max-w-[40ch] text-[15px] leading-6 text-muted">
               A call in the Zoom or Teams desktop app is out of its reach. Join from the browser instead. Always tell people before you record them.
+            </p>
+            <p className="mt-4 max-w-[40ch] text-[15px] leading-6 text-muted">
+              You need no account. Meetings stay in this browser, in the same workspace as the site. Sign in there if you want to share tasks with a team; the panel follows.
             </p>
           </div>
           <dl className="flex flex-col divide-y divide-line">

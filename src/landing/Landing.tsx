@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { motion } from 'motion/react';
 import { Logo } from '../components/Logo.tsx';
 import { Glass } from './Glass.tsx';
-import { ExtensionLink } from './ExtensionLink.tsx';
+import { ExtensionLabel, ExtensionLink } from './ExtensionLink.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
 import { Intro } from './Intro.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
@@ -14,6 +14,8 @@ const MacbookScroll = lazy(() => import('./MacbookScroll.tsx').then((m) => ({ de
 const LaunchFilm = lazy(() => import('./LaunchFilm.tsx').then((m) => ({ default: m.LaunchFilm })));
 // oxlint-disable-next-line react/only-export-components
 const Signature = lazy(() => import('./Signature.tsx').then((m) => ({ default: m.Signature })));
+// oxlint-disable-next-line react/only-export-components
+const ExtensionSection = lazy(() => import('./ExtensionSection.tsx').then((m) => ({ default: m.ExtensionSection })));
 // oxlint-disable-next-line react/only-export-components
 const HeroDemo = lazy(() => import('./HeroDemo.tsx').then((m) => ({ default: m.HeroDemo })));
 // oxlint-disable-next-line react/only-export-components
@@ -97,7 +99,7 @@ function Nav() {
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                   />
                 )}
-                <span className="relative">{label}</span>
+                <span className="relative">{href === '/extension' ? <ExtensionLabel /> : label}</span>
               </>
             );
             if (href === '/extension') {
@@ -142,6 +144,10 @@ const FILM_HEIGHT = 'min-h-[calc(450px_+_(100vw_-_32px)_*_0.5625)] md:min-h-[cal
 const TRY_HEIGHT =
   'min-h-[1368px] min-[355px]:min-h-[1341px] min-[365px]:min-h-[1321px] min-[385px]:min-h-[1269px] min-[405px]:min-h-[1249px] min-[465px]:min-h-[1211px] md:min-h-[1288px] lg:min-h-[872px]';
 
+// The extension section, measured the same way (its screenshot scales with the width below lg).
+const EXTENSION_HEIGHT =
+  'min-h-[calc(898px_+_(100vw_-_32px)_*_0.875)] min-[344px]:min-h-[calc(822px_+_(100vw_-_32px)_*_0.875)] min-[360px]:min-h-[calc(798px_+_(100vw_-_32px)_*_0.875)] min-[412px]:min-h-[calc(778px_+_(100vw_-_32px)_*_0.875)] min-[480px]:min-h-[calc(750px_+_(100vw_-_32px)_*_0.875)] md:min-h-[calc(826px_+_(100vw_-_64px)_*_0.875)] lg:min-h-[846px]';
+
 function Film() {
   return (
     <section id="film" aria-labelledby="film-title" className={`mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32 ${FILM_HEIGHT}`}>
@@ -175,6 +181,9 @@ export function Landing() {
         </Deferred>
         <Deferred id="features" minHeight="1200px">
           <Signature />
+        </Deferred>
+        <Deferred id="extension" className={EXTENSION_HEIGHT}>
+          <ExtensionSection className={EXTENSION_HEIGHT} />
         </Deferred>
         <Deferred id="try" className={TRY_HEIGHT}>
           <HeroDemo className={TRY_HEIGHT} />
