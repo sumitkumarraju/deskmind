@@ -177,7 +177,9 @@ export function ExtensionPage() {
               A call in the Zoom or Teams desktop app is out of its reach. Join from the browser instead. Always tell people before you record them.
             </p>
             <p className="mt-4 max-w-[40ch] text-[15px] leading-6 text-muted">
-              You need no account. Meetings stay in this browser, in the same workspace as the site. Sign in there if you want to share tasks with a team; the panel follows.
+              You need no account. Meetings stay in this browser, in the same workspace as the site.
+              {/* A site built without the account backend has no sign-in and no teams. */}
+              {import.meta.env.AMPLIFY_BACKEND_URL !== '' && ' Sign in there if you want to share tasks with a team; the panel follows.'}
             </p>
           </div>
           <dl className="flex flex-col divide-y divide-line">
