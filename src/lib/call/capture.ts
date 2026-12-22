@@ -120,6 +120,7 @@ export async function startCall(source: CallSource, events: CallEvents = {}): Pr
   let target = 0;
   let smoothed = 0;
   let lastLevelAt = performance.now();
+  let onBlock: (() => void) | null = null;
 
   const teardown = () => {
     closed = true;
@@ -158,6 +159,7 @@ export async function startCall(source: CallSource, events: CallEvents = {}): Pr
     const r = rms(e.data);
     if (r > peakRms) peakRms = r;
     target = Math.min(1, r * 4);
+    onBlock?.();
   };
 
   for (const t of tab.getAudioTracks()) {
@@ -208,6 +210,9 @@ export async function startCall(source: CallSource, events: CallEvents = {}): Pr
       return { pcm: joinFrom(blocks, total, fromSample, base), endSample: total };
     },
     async stop() {
+      if (closed) throw new CallError('failed', 'already stopped');
+      // Blocks arrive every 0.1 s: wait for the one being filled, so the last word is not clipped.
+      await Promise.race([new Promise<void>((resolve) => (onBlock = resolve)), new Promise((resolve) => setTimeout(resolve, 200))]);
       if (closed) throw new CallError('failed', 'already stopped');
       teardown();
       const pcm = joinFrom(blocks, total, base, base);
