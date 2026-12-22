@@ -32,7 +32,7 @@ export function ExtensionSection({ className = '' }: { className?: string }) {
     <section id="extension" aria-labelledby="extension-title" className={`mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32 ${className}`}>
       <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <motion.div {...reveal}>
-          <h2 id="extension-title" className="max-w-[12ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">
+          <h2 id="extension-title" className="max-w-[14ch] text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">
             Take it into your calls.
           </h2>
           <p className="mt-5 max-w-[42ch] text-[17px] leading-7 text-muted">
