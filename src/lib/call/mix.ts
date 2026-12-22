@@ -27,11 +27,11 @@ export function canShareTabAudio(env: { getDisplayMedia: boolean; chromium: bool
   return env.getDisplayMedia && env.chromium && !env.mobile;
 }
 
-/** Joins 16 kHz blocks from sample `from` on. Blocks never change once recorded. */
-export function joinFrom(blocks: readonly Float32Array[], total: number, from: number): Float32Array {
-  const start = Math.max(0, Math.min(from, total));
+/** Joins 16 kHz blocks from sample `from` on. `base` is the position of the first block that is still kept. */
+export function joinFrom(blocks: readonly Float32Array[], total: number, from: number, base = 0): Float32Array {
+  const start = Math.max(base, Math.min(from, total));
   const out = new Float32Array(total - start);
-  let at = 0;
+  let at = base;
   for (const b of blocks) {
     const end = at + b.length;
     if (end > start) {
@@ -41,4 +41,12 @@ export function joinFrom(blocks: readonly Float32Array[], total: number, from: n
     at = end;
   }
   return out;
+}
+
+/** Removes blocks that end before sample `from` and returns the position of the first one left. */
+export function dropBefore(blocks: Float32Array[], base: number, from: number): number {
+  let n = 0;
+  while (n < blocks.length && base + blocks[n].length <= from) base += blocks[n++].length;
+  blocks.splice(0, n);
+  return base;
 }

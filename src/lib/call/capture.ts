@@ -7,7 +7,7 @@
 // user at full quality. Both are created after the capture starts: a background tab may not run an
 // AudioContext until the page is capturing.
 import { SAMPLE_RATE, rms, smoothLevel } from '../../speech/audio.ts';
-import { canShareTabAudio, joinFrom, planMix, type MixPlan } from './mix.ts';
+import { canShareTabAudio, dropBefore, joinFrom, planMix, type MixPlan } from './mix.ts';
 import tapUrl from './tap.worklet.ts?worker&url';
 
 export type CallCaptureError = 'unsupported' | 'cancelled' | 'no-tab-audio' | 'failed';
@@ -21,14 +21,22 @@ export class CallError extends Error {
   }
 }
 
-/** Same shape as the microphone recorder in the speech client, so the record flow can drive either. */
+/**
+ * Same shape as the microphone recorder in the speech client, so the record flow can drive either.
+ * One difference: snapshot(from) lets go of everything before `from`, which the caller already has.
+ * A call can run for hours, and this way it holds seconds of audio, not all of it. stop() returns
+ * what is left; `startSample` is its position in the recording.
+ */
 export type CallRecorder = {
-  stop(): Promise<{ pcm: Float32Array; durationSec: number; peakRms: number }>;
+  stop(): Promise<{ pcm: Float32Array; durationSec: number; peakRms: number; startSample: number }>;
   discard(): void;
   level(): number;
   elapsedSec(): number;
   snapshot(fromSample: number): Promise<{ pcm: Float32Array; endSample: number }>;
 };
+
+/** Calls run longer than room recordings, and their audio is not kept, so the limit is higher: 2 hours. */
+export const MAX_CALL_SEC = 7200;
 
 export type CallSource = { via: 'share' } | { via: 'extension'; streamId: string };
 
@@ -106,6 +114,7 @@ export async function startCall(source: CallSource, events: CallEvents = {}): Pr
   let mic: MediaStream | null = null;
   let closed = false;
   let blocks: Float32Array[] = [];
+  let base = 0;
   let total = 0;
   let peakRms = 0;
   let target = 0;
@@ -195,14 +204,15 @@ export async function startCall(source: CallSource, events: CallEvents = {}): Pr
     elapsedSec: () => total / SAMPLE_RATE,
     async snapshot(fromSample) {
       if (closed) throw new CallError('failed', 'already stopped');
-      return { pcm: joinFrom(blocks, total, fromSample), endSample: total };
+      base = dropBefore(blocks, base, fromSample);
+      return { pcm: joinFrom(blocks, total, fromSample, base), endSample: total };
     },
     async stop() {
       if (closed) throw new CallError('failed', 'already stopped');
       teardown();
-      const pcm = joinFrom(blocks, total, 0);
+      const pcm = joinFrom(blocks, total, base, base);
       blocks = [];
-      return { pcm, durationSec: pcm.length / SAMPLE_RATE, peakRms };
+      return { pcm, durationSec: total / SAMPLE_RATE, peakRms, startSample: base };
     },
     discard() {
       if (closed) return;
