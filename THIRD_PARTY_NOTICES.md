@@ -41,6 +41,10 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 - Typewriter Effect (https://ui.aceternity.com/components/typewriter-effect), included as `src/components/ui/typewriter-effect.tsx`. Only the `cn` import path changed. The smooth variant is the /login heading.
 - Signup Form (https://ui.aceternity.com/components/signup-form) with its Input and Label, included as `src/components/ui/input.tsx` and `src/components/ui/label.tsx` (only the `cn` import path changed). The form itself is adapted in `src/login/Login.tsx`: Deskmind copy, the third-party password field and one social button removed, GitHub and Google disabled until accounts exist, a remember-me checkbox added.
 
+## 21st.dev
+
+- Smoke Wind Footer by Kedhareswer (https://21st.dev), included as `src/components/ui/smoke-wind-footer.tsx` at the project owner's request. Changes: the word, links, actions and legal row are props, the newsletter form is removed, the lettering uses Geist. The smoke solver is unchanged. Landing footer, loaded lazily.
+
 ## three.js
 
 - Source: https://github.com/mrdoob/three.js

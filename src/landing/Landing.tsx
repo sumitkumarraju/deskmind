@@ -1,10 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Play } from '@phosphor-icons/react';
 import { Logo } from '../components/Logo.tsx';
 import { Glass } from './Glass.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
-import { DemoLink } from './DemoLink.tsx';
 import { Intro } from './Intro.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
 
@@ -17,6 +15,8 @@ const LaunchFilm = lazy(() => import('./LaunchFilm.tsx').then((m) => ({ default:
 const Signature = lazy(() => import('./Signature.tsx').then((m) => ({ default: m.Signature })));
 // oxlint-disable-next-line react/only-export-components
 const HeroDemo = lazy(() => import('./HeroDemo.tsx').then((m) => ({ default: m.HeroDemo })));
+// oxlint-disable-next-line react/only-export-components
+const SiteFooter = lazy(() => import('./SiteFooter.tsx').then((m) => ({ default: m.SiteFooter })));
 
 /**
  * Mounts children once the placeholder is within about one viewport. The placeholder carries the
@@ -57,17 +57,6 @@ const reveal = {
   viewport: { once: true, amount: 0.3 },
   transition: { duration: 0.6, ease: EASE },
 };
-
-function PrimaryCta({ className = '' }: { className?: string }) {
-  return (
-    <WorkspaceLink
-      className={`press group inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-medium text-bg hover:opacity-90 ${className}`}
-    >
-      Open the workspace
-      <ArrowRight size={16} weight="bold" aria-hidden className="transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
-    </WorkspaceLink>
-  );
-}
 
 function Nav() {
   return (
@@ -128,30 +117,6 @@ function Film() {
   );
 }
 
-function Closing() {
-  return (
-    <footer className="mx-auto max-w-7xl px-4 pb-10 pt-24 md:px-8">
-      <motion.div {...reveal} className="flex flex-col items-start gap-8 rounded-3xl bg-surface p-8 shadow-card md:flex-row md:items-end md:justify-between md:p-12">
-        <div>
-          <h2 className="max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-5xl">Run your next meeting through it.</h2>
-          <p className="mt-4 text-[17px] text-muted">No sign up. Your notes stay in this browser.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <DemoLink className="press inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface px-5 py-3 text-[15px] font-medium text-ink hover:bg-sunken">
-            <Play size={14} weight="fill" aria-hidden className="text-accent-text" />
-            Try the demo
-          </DemoLink>
-          <PrimaryCta />
-        </div>
-      </motion.div>
-      <div className="mt-10 flex flex-col gap-3 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
-        <Logo className="min-h-11" />
-        <p>Open source under MIT. Extraction and speech run on your device.</p>
-      </div>
-    </footer>
-  );
-}
-
 export function Landing() {
   return (
     <div className="overflow-x-clip">
@@ -173,7 +138,9 @@ export function Landing() {
           <Film />
         </Deferred>
       </main>
-      <Closing />
+      <Deferred minHeight="760px">
+        <SiteFooter />
+      </Deferred>
     </div>
   );
 }
