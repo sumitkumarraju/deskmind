@@ -5,6 +5,7 @@ import { formatDue, formatDuration, plural } from '../../src/lib/format.ts';
 
 const WARN_SEC = 120;
 const LEVEL_MS = 200;
+const GAPS_SHOWN = 2;
 
 const main = document.getElementById('main') as HTMLElement;
 const actions = document.getElementById('actions') as HTMLElement;
@@ -17,7 +18,7 @@ const ERRORS: Record<CallErrorCode, { title: string; body: string; open?: boolea
   },
   'cannot-capture': {
     title: 'This page cannot be recorded',
-    body: 'Browsers protect their own pages and extension stores. Open the call in a normal tab and click the Deskmind icon there.',
+    body: 'The browser would not hand over its sound. Open the call in a normal tab and click the Deskmind icon there.',
   },
   'page-closed': { title: 'The Deskmind tab was closed', body: 'The recording lived in that tab, so it is gone. Keep the tab open next time; it can stay in the background.' },
   'page-timeout': { title: 'Deskmind did not open', body: `Check that ${DESKMIND_ORIGIN} loads in this browser, then try again.` },
@@ -139,14 +140,16 @@ function fillLists(s: CallSnapshot): void {
   const { seen } = live;
   const rows = s.items.map((i) => itemRow(i, !seen.has(i.id)));
   for (const i of s.items) seen.add(i.id);
-  const atEnd = main.scrollHeight - main.scrollTop - main.clientHeight < 60;
   live.tasks.replaceChildren(
     h('h2', {}, 'Tasks and decisions'),
-    rows.length > 0 ? h('ul', {}, ...rows) : h('p', { class: 'small empty' }, 'They appear here as people agree to things.'),
+    // Newest first: the line that was just said is always in view.
+    rows.length > 0 ? h('ul', {}, ...rows.reverse()) : h('p', { class: 'small empty' }, 'They appear here as people agree to things.'),
   );
   live.gaps.hidden = s.gaps.length === 0;
-  live.gaps.replaceChildren(h('h2', {}, 'Before you hang up'), h('ul', {}, ...s.gaps.map((g) => h('li', {}, g.prompt))));
-  if (atEnd && s.gaps.length === 0) main.scrollTop = main.scrollHeight;
+  live.gaps.replaceChildren(
+    h('h2', {}, s.gaps.length > GAPS_SHOWN ? `Before you hang up, ${GAPS_SHOWN} of ${s.gaps.length}` : 'Before you hang up'),
+    h('ul', {}, ...s.gaps.slice(-GAPS_SHOWN).map((g) => h('li', {}, g.prompt))),
+  );
 }
 
 function recordingNote(s: CallSnapshot): string {
@@ -207,9 +210,9 @@ function buildRecording(): void {
   const note = h('p', { class: 'small' });
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const tasks = h('section', { 'aria-live': 'polite' });
-  const gaps = h('section');
+  const gaps = h('section', { class: 'ask', hidden: '' });
   live = { timer, note, tasks, gaps, key: '', seen: new Set() };
-  main.replaceChildren(timer, canvas, note, tasks, gaps);
+  main.replaceChildren(timer, canvas, note, gaps, tasks);
   recordingActions();
   drawLevels(canvas);
 }

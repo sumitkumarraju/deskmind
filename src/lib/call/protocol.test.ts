@@ -51,6 +51,10 @@ test('hello needs a well-formed one-time code', () => {
   for (const bad of ['', '1', code.toUpperCase(), code + '0', 5, null]) assert.equal(parsePageMessage({ type: 'hello', code: bad }), null);
 });
 
+test('a page can say its recording was thrown away, and nothing else rides along', () => {
+  assert.deepEqual(parsePageMessage({ type: 'ended', snapshot: 1 }), { type: 'ended' });
+});
+
 test('malformed messages are refused in every direction', () => {
   for (const parse of [parsePageMessage, parseExtensionMessage, parsePanelMessage, parsePanelUpdate, parseSnapshot]) {
     for (const bad of [null, undefined, 1, 'start', [], {}, { type: 1 }, { type: 'state' }, { type: 'state', snapshot: [] }]) assert.equal(parse(bad), null);

@@ -61,7 +61,7 @@ export type CallSnapshot = {
   error: CallErrorCode | null;
 };
 
-export type PageMessage = { type: 'hello'; code: string } | { type: 'resume'; meetingTabId: number } | { type: 'state'; snapshot: CallSnapshot };
+export type PageMessage = { type: 'hello'; code: string } | { type: 'resume'; meetingTabId: number } | { type: 'state'; snapshot: CallSnapshot } | { type: 'ended' };
 export type ExtensionMessage = { type: 'start'; streamId: string; meetingTabId: number } | { type: 'stop' } | { type: 'discard' };
 export type PanelMessage = { type: 'start' } | { type: 'stop' } | { type: 'discard' } | { type: 'open' } | { type: 'reset' };
 /** `snapshot` null: nothing is being recorded. */
@@ -138,6 +138,7 @@ export function parsePageMessage(x: unknown): PageMessage | null {
   if (!r) return null;
   if (r.type === 'hello') return isCallCode(r.code) ? { type: 'hello', code: r.code } : null;
   if (r.type === 'resume') return isTabId(r.meetingTabId) ? { type: 'resume', meetingTabId: r.meetingTabId } : null;
+  if (r.type === 'ended') return { type: 'ended' };
   if (r.type !== 'state') return null;
   const snapshot = parseSnapshot(r.snapshot);
   return snapshot ? { type: 'state', snapshot } : null;

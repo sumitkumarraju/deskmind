@@ -181,7 +181,12 @@ chrome.runtime.onConnectExternal.addListener((port) => {
       call.page = port;
       mine = call;
       badge();
-    } else if (mine && mine === call) setSnapshot(mine, m.snapshot);
+    } else if (!mine || mine !== call) return;
+    else if (m.type === 'ended') {
+      call = null;
+      badge();
+      broadcast();
+    } else setSnapshot(mine, m.snapshot);
   });
   port.onDisconnect.addListener(() => {
     if (!mine || mine !== call || mine.page !== port) return;

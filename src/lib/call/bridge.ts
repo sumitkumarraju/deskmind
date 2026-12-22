@@ -11,7 +11,11 @@ type Port = {
 };
 type Runtime = { connect(id: string, info: { name: string }): Port };
 
-export type CallBridge = { publish(s: CallSnapshot): void; close(): void };
+export type CallBridge = {
+  publish(s: CallSnapshot): void;
+  /** Closes the line. A recording that was thrown away leaves nothing for the panel to show. */
+  close(discarded?: boolean): void;
+};
 
 const RECONNECT_MS = 500;
 const MAX_RETRIES = 10;
@@ -19,9 +23,10 @@ const MAX_RETRIES = 10;
 /**
  * Says hello with the one-time code and passes the extension's commands on. If the browser restarts
  * the extension's service worker mid-call, the port is reopened and the call carries on.
- * Returns null when the extension is not installed or does not trust this origin.
+ * Returns null when the extension is not installed or does not trust this origin; onRefused runs when
+ * it is there but did not ask for this call (an old or made-up code).
  */
-export function openBridge(code: string, onCommand: (m: ExtensionMessage) => void): CallBridge | null {
+export function openBridge(code: string, onCommand: (m: ExtensionMessage) => void, onRefused: () => void): CallBridge | null {
   const runtime = (globalThis as { chrome?: { runtime?: Partial<Runtime> } }).chrome?.runtime;
   if (typeof runtime?.connect !== 'function') return null;
   const connect = runtime.connect.bind(runtime) as Runtime['connect'];
@@ -59,7 +64,13 @@ export function openBridge(code: string, onCommand: (m: ExtensionMessage) => voi
     });
     port.onDisconnect.addListener(() => {
       port = null;
-      if (closed || meetingTabId === null || !isActive(last?.phase) || retries >= MAX_RETRIES) return;
+      if (closed) return;
+      if (meetingTabId === null) {
+        closed = true;
+        onRefused();
+        return;
+      }
+      if (!isActive(last?.phase) || retries >= MAX_RETRIES) return;
       retries += 1;
       setTimeout(open, RECONNECT_MS);
     });
@@ -76,7 +87,9 @@ export function openBridge(code: string, onCommand: (m: ExtensionMessage) => voi
       last = snapshot;
       send({ type: 'state', snapshot });
     },
-    close() {
+    close(discarded = false) {
+      if (closed) return;
+      if (discarded) send({ type: 'ended' });
       closed = true;
       port?.disconnect();
       port = null;

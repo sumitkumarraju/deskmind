@@ -5,11 +5,6 @@
   src: url('fonts/geist.woff2') format('woff2-variations');
   font-weight: 100 900;
 }
-@font-face {
-  font-family: 'Geist Mono';
-  src: url('fonts/geist-mono.woff2') format('woff2-variations');
-  font-weight: 100 900;
-}
 
 :root {
   --bg: oklch(0.985 0.002 250);
@@ -52,11 +47,12 @@
 html {
   height: 100%;
   color: var(--ink);
-  font: 400 14px/20px 'Geist', ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
+/* The font is set here, not on html: browsers give extension pages a body font of their own. */
 body {
+  font: 400 14px/20px 'Geist', ui-sans-serif, system-ui, sans-serif;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -113,7 +109,10 @@ main {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 24px 20px;
+  /* The fade and the cut-off row say there is more; a classic scrollbar would push the rows out of line. */
+  scrollbar-width: none;
+  mask-image: linear-gradient(to top, transparent, #000 28px);
+  padding: 24px 20px 32px;
 }
 
 h1 {
@@ -158,9 +157,11 @@ h2 {
 }
 
 .timer {
-  font: 500 40px/44px 'Geist Mono', ui-monospace, monospace;
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 48px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
 }
 
 .timer[data-warn] {
@@ -230,6 +231,16 @@ li .meta {
 }
 
 .empty {
+  margin-top: 8px;
+}
+
+.ask li {
+  padding: 0 0 0 14px;
+  border-top: 0;
+  border-left: 2px solid var(--accent);
+}
+
+.ask li + li {
   margin-top: 8px;
 }
 

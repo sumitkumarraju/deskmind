@@ -18,6 +18,7 @@ Deskmind is a team workspace. You paste, import or record a meeting, and a few m
 - [Privacy model](#privacy-model)
 - [Architecture](#architecture)
 - [Run locally](#run-locally)
+- [Browser extension](#browser-extension)
 - [Deploy to AWS Amplify Gen 3](#deploy-to-aws-amplify-gen-3)
 - [Engine evaluation](#engine-evaluation)
 - [Cost to run](#cost-to-run)
@@ -37,6 +38,8 @@ The problem: AI meeting assistants do this well, but they work by sending the re
 **On-device Whisper recording and live capture, in any language.** Record a meeting in the browser and get a transcript note that is extracted straight away. Speech-to-text runs Whisper (8-bit, WebAssembly) through transformers.js in its own Web Worker. The weights download once from this site (pinned revisions, verified by hash at build), never from a third party. During recording, tasks and decisions type into the dialog every 8 seconds while people are still talking.
 
 Language switching is automatic, like a dictation app. Each live slice is checked by multilingual Whisper tiny. English goes through fast Whisper tiny.en (both together about 87 MB, the only download for English speakers). When another language is heard (Hindi, Hinglish, Bengali, Tamil, Telugu, Japanese, Chinese, Spanish or any of the 99 Whisper languages), the dialog shows "Downloading Hindi support… N%" and fetches Whisper small (about 252 MB, once, then cached) while recording continues; the audio is buffered and processed once small is ready, and a meeting that switches language mid-way is caught on the next slice. The note keeps the transcript in the spoken language, followed by an on-device English translation, which the English-only extraction engine reads, so tasks and decisions are written in English. An optional picker (Auto by default) can force a language. Non-English recordings run on one WebAssembly thread, so they take a few times their length to finish after Stop (2.4x for a 16 s Hindi clip in our headless Chrome test); English finishes in about 3 s. Verified with synthetic voices in Hindi, Hinglish, Japanese, Chinese, Spanish and English; Tamil, Bengali and Telugu are detected but their translations are weak with Whisper small, so check those tasks in review.
+
+**Record a call, both sides.** Two ways, one engine. In the workspace, "Record a call" uses the browser's own tab picker and mixes that tab's sound with your microphone. The browser extension (`extension/`, Chrome, Edge and Brave) starts from a click on the meeting tab and shows live tasks and open questions in a side panel beside the call. The extension holds no audio and makes no network request: the browser hands the tab's sound to the Deskmind tab, which plays it back to you and transcribes it on the device. See [Browser extension](#browser-extension).
 
 **Review with the below-60% flag.** Extracted tasks arrive in a review step where you can edit title, owner, due date and priority before adding them to the board. Any task whose model confidence is below 60% is flagged so you check it first. Tasks already on the board are skipped.
 
@@ -177,6 +180,26 @@ npm run eval      # engine evaluation; rewrites data/eval/REPORT.md
 ```
 
 Other engine scripts: `npm run train` retrains the classifier and writes `src/engine/weights/classifier.v1.json`; `npm run gen-data` regenerates the train/dev split; `npm run bench` runs the speed benchmark; `npm run test:tz` runs the tests in two time zones.
+
+## Browser extension
+
+```bash
+npm run build:extension
+```
+
+This writes `extension/dist` (load it unpacked in development) and `public/extension/deskmind-extension.zip`, the download on `/extension`. `npm run build` runs it too. Neither output is committed.
+
+**One setting: `DESKMIND_ORIGIN`**, the address of the Deskmind site the extension opens and trusts. It defaults to `http://localhost:5180`. For a release, set it in the build environment to the live address, for example `DESKMIND_ORIGIN=https://deskmind.example npm run build`. Only the origin, no path. If it does not match the address the site is served from, `/extension` hides the download instead of offering one that opens the wrong site.
+
+| Permission | Why |
+|---|---|
+| `activeTab` | Access to the one tab you click the icon on, until it goes to another site |
+| `tabCapture` | The sound of that tab |
+| `sidePanel` | The panel beside the call |
+
+There are no host permissions, content scripts, remote code or analytics. Only pages on `DESKMIND_ORIGIN` can talk to the extension, no page can ask it to start a capture, and a page can report on a call only with the one-time code the extension gave it (`src/lib/call/protocol.ts`). The extension's id is fixed by the public `key` in `extension/manifest.json`; a Chrome Web Store upload would get a new id, which goes in `EXTENSION_ID` in the same file.
+
+It needs Chrome 116 or later, or an Edge or Brave of the same age. It is not in the Chrome Web Store.
 
 ## Deploy to AWS Amplify Gen 3
 

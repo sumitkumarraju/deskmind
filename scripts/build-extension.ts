@@ -24,7 +24,6 @@ const { version } = JSON.parse(manifest) as { version: string };
 writeFileSync(join(OUT, 'manifest.json'), manifest);
 for (const f of ['panel.html', 'panel.css', 'icons']) cpSync(join(SRC, f), join(OUT, f), { recursive: true });
 cpSync(join(FONTS, 'geist/files/geist-latin-wght-normal.woff2'), join(OUT, 'fonts/geist.woff2'));
-cpSync(join(FONTS, 'geist-mono/files/geist-mono-latin-wght-normal.woff2'), join(OUT, 'fonts/geist-mono.woff2'));
 cpSync(join(FONTS, 'geist/LICENSE'), join(OUT, 'fonts/LICENSE.txt'));
 
 await build({
