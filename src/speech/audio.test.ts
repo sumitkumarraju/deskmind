@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_RECORD_SEC, WARN_AT_SEC, SAMPLE_RATE, createDownsampler, createSegmenter, normalizeLevel, recordingNoteTitle, rms, smoothLevel, suspiciousTranscript, windowCount } from './audio.ts';
+import { MAX_RECORD_SEC, WARN_AT_SEC, SAMPLE_RATE, createDownsampler, createSegmenter, isFaint, normalizeLevel, recordingNoteTitle, rms, smoothLevel, suspiciousTranscript, windowCount } from './audio.ts';
 import { MAX_SAMPLES, isToWorker } from './protocol.ts';
 
 test('rms of a square wave and of an empty buffer', () => {
@@ -160,6 +160,12 @@ test('steady hiss after digital silence is not speech, and speech after it is st
   const { heard } = run([new Float32Array(sr), hiss(3, 0.004), voice, new Float32Array(sr), hiss(6, 0.004)]);
   assert.equal(heard.length, 1);
   assert.ok(heard[0].start <= 4 * sr && heard[0].end >= 6 * sr && heard[0].end < 7.5 * sr);
+});
+
+test('isFaint: a short rustle, not quiet speech and not a long piece', () => {
+  assert.equal(isFaint(tone(1, 0.002)), true);
+  assert.equal(isFaint(Float32Array.from(tone(1, 0.001), (v, i) => (i % 800 === 0 ? 0.006 : v))), false); // speech has peaks
+  assert.equal(isFaint(tone(5, 0.002)), false);
 });
 
 test('normalizeLevel raises quiet speech and leaves normal speech untouched', () => {

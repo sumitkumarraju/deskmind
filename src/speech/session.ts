@@ -10,7 +10,7 @@
 // - Other languages are translated to English first, because the tasks need that, and written in
 //   their own language afterwards.
 // No DOM and no worker here: the models are passed in, so this is tested in Node.
-import { SAMPLE_RATE, createSegmenter, normalizeLevel, type Segment, type SegmenterOptions } from './audio.ts';
+import { SAMPLE_RATE, createSegmenter, isFaint, normalizeLevel, type Segment, type SegmenterOptions } from './audio.ts';
 import { hinglishToEnglish, isHinglish, repairNames } from './hinglish.ts';
 import { HINGLISH, routeSpeech, type LanguageScores, type Route, type SpeechResult, type SpeechTask } from './languages.ts';
 import type { TranscribeModel } from './protocol.ts';
@@ -234,7 +234,7 @@ export function createSession(o: SessionOptions): Session {
   }
 
   const add = (segs: Segment[]) => {
-    for (const seg of segs) pieces.push({ seg: { ...seg, pcm: normalizeLevel(seg.pcm) }, language: 'en', original: null, english: null });
+    for (const seg of segs) if (!isFaint(seg.pcm)) pieces.push({ seg: { ...seg, pcm: normalizeLevel(seg.pcm) }, language: 'en', original: null, english: null });
     if (segs.length) pump();
   };
 

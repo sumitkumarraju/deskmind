@@ -50,6 +50,14 @@ export function recordingNoteTitle(d: Date): string {
   return `Recording ${d.getDate()} ${MONTHS[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/**
+ * A short piece whose loudest sample is still this quiet is a rustle or a breath. The quietest speech we
+ * measured (about 0.001 on average) peaks well above it. Whisper makes up a sentence for such a piece.
+ */
+export function isFaint(pcm: Float32Array): boolean {
+  return pcm.length < 3 * SAMPLE_RATE && pcm.every((v) => Math.abs(v) < 0.005);
+}
+
 /** Quiet speech is raised to a normal level before recognition; loud speech is left alone. */
 export function normalizeLevel(pcm: Float32Array, target = 0.7, maxGain = 30): Float32Array {
   let peak = 0;
