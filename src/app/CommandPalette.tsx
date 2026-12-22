@@ -19,7 +19,8 @@ import { Kbd } from '../components/ui/Kbd.tsx';
 import { Skeleton } from '../components/ui/Skeleton.tsx';
 import { COL_LABEL } from '../lib/board.ts';
 import { cn } from '../lib/cn.ts';
-import { formatListDate } from '../lib/format.ts';
+import { formatDay, formatListDate } from '../lib/format.ts';
+import type { Note } from '../lib/persist.ts';
 import { prefersReducedMotion } from '../lib/platform.ts';
 import { navigate } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
@@ -43,8 +44,41 @@ type Row = {
   title: ReactNode;
   sub?: ReactNode;
   meta?: ReactNode;
+  /** Shown in the side pane while the row is active. */
+  preview: { heading: string; text: string; facts?: [string, string][] };
   run: (e: { mod: boolean }) => void;
 };
+
+// Side pane idea and the lit active row adapted from the 21st.dev Command Palette by vovalopuh13
+// (https://21st.dev/@vovalopuh13/components/command-palette), without its tilt, blur and per-row motion.
+function PreviewPane({ row }: { row: Row }) {
+  const RowIcon = row.icon;
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <span aria-hidden className="grid h-20 place-items-center rounded-2xl bg-linear-to-br from-accent to-accent-deep text-accent-ink">
+        <RowIcon size={32} />
+      </span>
+      <p className="text-[16px] font-semibold leading-6 text-ink">{row.preview.heading}</p>
+      <p className="line-clamp-4 whitespace-pre-line text-[14px] leading-6 text-muted">{row.preview.text}</p>
+      {row.preview.facts && (
+        <dl className="text-[12px] leading-4">
+          {row.preview.facts.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 border-b border-line py-2 last:border-0">
+              <dt className="text-muted">{k}</dt>
+              <dd className="truncate font-medium text-ink">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function notePreview(n: Note): Row['preview'] {
+  const facts: [string, string][] = [['Updated', formatListDate(n.updatedAt)]];
+  if (n.extraction) facts.push(['Tasks', String(n.extraction.actionCount)], ['Decisions', String(n.extraction.decisions.length)]);
+  return { heading: n.title || 'Untitled note', text: n.body.trim().slice(0, 400) || 'This note is empty.', facts };
+}
 
 function Marked({ text, terms }: { text: string; terms: ReadonlySet<string> }) {
   return (
@@ -152,6 +186,7 @@ function PaletteBody() {
           group: 'Actions',
           icon: Plus,
           title: 'New note',
+          preview: { heading: 'New note', text: 'Start with a blank page. Type or paste what was said, then extract the tasks.' },
           meta: <Kbd keys="Alt N" />,
           run: () => {
             const n = createNote('Untitled note', '');
@@ -163,6 +198,7 @@ function PaletteBody() {
           group: 'Actions',
           icon: UploadSimple,
           title: 'Import a Zoom, Meet or Teams transcript',
+          preview: { heading: 'Import a transcript', text: 'Bring in a .vtt, .srt or .txt transcript. Speaker names are kept, so tasks get the right owner.' },
           run: () => {
             requestImport();
             const id = mostRecentNoteId();
@@ -174,6 +210,7 @@ function PaletteBody() {
           group: 'Actions',
           icon: CalendarBlank,
           title: 'Import calendar (.ics) as upcoming meetings',
+          preview: { heading: 'Import your calendar', text: 'Each event becomes a note with its attendees and agenda, ready to record.' },
           run: () => {
             requestImport();
             const id = mostRecentNoteId();
@@ -185,6 +222,7 @@ function PaletteBody() {
           group: 'Actions',
           icon: Play,
           title: 'Try the demo (Hindi and English meeting)',
+          preview: { heading: 'Try the demo', text: 'A sample team meeting, spoken in Hindi, turned into tasks and decisions on this device.' },
           run: () => {
             closePalette();
             requestDemo();
@@ -195,13 +233,14 @@ function PaletteBody() {
           group: 'Actions',
           icon: Microphone,
           title: 'Record meeting',
+          preview: { heading: 'Record meeting', text: 'Talk, and tasks appear while you speak. The audio never leaves this device.' },
           run: () => {
             closePalette();
             openRecord();
           },
         },
-        { id: 'pa-board', group: 'Actions', icon: Kanban, title: 'Go to board', run: () => go('/app/board') },
-        { id: 'pa-decisions', group: 'Actions', icon: Scales, title: 'Go to decisions', run: () => go('/app/decisions') },
+        { id: 'pa-board', group: 'Actions', icon: Kanban, title: 'Go to board', preview: { heading: 'Board', text: 'Every task by status, with owners, due dates and what is blocking what.' }, run: () => go('/app/board') },
+        { id: 'pa-decisions', group: 'Actions', icon: Scales, title: 'Go to decisions', preview: { heading: 'Decisions', text: 'What was decided, in which meeting, and which decisions changed later.' }, run: () => go('/app/decisions') },
       ];
       const out = [];
       if (recent.length) {
@@ -213,6 +252,7 @@ function PaletteBody() {
               group: 'Recent',
               icon: Notepad,
               title: n.title || 'Untitled note',
+              preview: notePreview(n),
               meta: formatListDate(n.updatedAt),
               run: () => go(noteRoute(n.id)),
             }),
@@ -236,6 +276,7 @@ function PaletteBody() {
         group: 'Notes',
         icon: Notepad,
         title: <Marked text={n.title || 'Untitled note'} terms={terms} />,
+        preview: notePreview(n),
         sub: n.body ? <Snip text={n.body} terms={terms} /> : undefined,
         meta: formatListDate(n.updatedAt),
         run: () => go(noteRoute(n.id, trimmed)),
@@ -250,6 +291,15 @@ function PaletteBody() {
         group: 'Tasks',
         icon: CheckSquare,
         title: <Marked text={t.title} terms={terms} />,
+        preview: {
+          heading: t.title,
+          text: t.notes.trim() || (t.sourceNoteId && noteById.has(t.sourceNoteId) ? `From “${noteById.get(t.sourceNoteId)?.title || 'Untitled note'}”` : 'Added by hand'),
+          facts: [
+            ['Status', COL_LABEL[t.status]],
+            ['Owner', t.assignee ?? 'No owner'],
+            ['Due', t.due ? formatDay(t.due) : 'No date'],
+          ],
+        },
         meta: COL_LABEL[t.status],
         run: ({ mod }) => {
           if (mod && t.sourceNoteId && noteById.has(t.sourceNoteId)) go(noteRoute(t.sourceNoteId));
@@ -268,6 +318,7 @@ function PaletteBody() {
         group: 'Decisions',
         icon: Scales,
         title: <Snip text={d.text} terms={terms} width={60} />,
+        preview: { heading: 'Decision', text: d.text, facts: [['Meeting', n.title || 'Untitled note'], ['Updated', formatListDate(n.updatedAt)]] },
         meta: n.title || 'Untitled note',
         run: () => go(noteRoute(n.id, null, d.start)),
       });
@@ -350,7 +401,7 @@ function PaletteBody() {
   const noResults = trimmed !== '' && ready && flat.length === 0;
 
   return (
-    <div className="flex max-h-[480px] flex-col max-md:h-full max-md:max-h-none">
+    <div className="flex max-h-[520px] flex-col max-md:h-full max-md:max-h-none">
       <h2 id={TITLE_ID} className="sr-only">
         Search
       </h2>
@@ -371,12 +422,13 @@ function PaletteBody() {
           aria-activedescendant={activeRow?.id}
           autoComplete="off"
           spellCheck={false}
-          className="h-full min-w-0 flex-1 bg-transparent text-[16px] leading-7 text-ink outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent text-[16px] leading-7 text-ink outline-none focus-visible:outline-none!"
         />
         {!q && <RotatingPlaceholder active={focused} />}
         <Kbd keys="Esc" />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div className="flex min-h-0 flex-1">
+      <div className="min-w-0 flex-1 overflow-y-auto p-2">
         {showSkeleton && (
           <div className="flex flex-col gap-1" aria-busy="true">
             <Skeleton className="h-11" label="Indexing notes" />
@@ -410,9 +462,14 @@ function PaletteBody() {
                     }}
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={(e) => row.run({ mod: e.metaKey || e.ctrlKey })}
-                    className={cn('flex min-h-11 cursor-default items-center gap-3 rounded-lg px-3 py-1', on && 'bg-sunken')}
+                    className={cn('flex min-h-11 cursor-default items-center gap-3 rounded-lg px-3 py-1', on && 'bg-sunken shadow-[inset_3px_0_0_var(--accent)]')}
                   >
-                    <RowIcon size={16} aria-hidden className="shrink-0 text-muted" />
+                    <span
+                      aria-hidden
+                      className={cn('grid size-8 shrink-0 place-items-center rounded-lg', on ? 'bg-accent text-accent-ink' : 'bg-sunken text-muted')}
+                    >
+                      <RowIcon size={16} />
+                    </span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[14px] leading-5 text-ink">{row.title}</div>
                       {row.sub && <div className="truncate text-[12px] leading-4 text-muted">{row.sub}</div>}
@@ -424,6 +481,17 @@ function PaletteBody() {
             </div>
           ))}
         </div>
+      </div>
+      {activeRow && (
+        <div aria-hidden className="hidden w-[272px] shrink-0 overflow-y-auto border-l border-line md:block">
+          <PreviewPane row={activeRow} />
+        </div>
+      )}
+      </div>
+      <div aria-hidden className="hidden h-10 shrink-0 items-center gap-4 border-t border-line px-4 text-[12px] text-muted md:flex">
+        <span className="mr-auto tabular-nums">{trimmed ? `${flat.length} ${flat.length === 1 ? 'result' : 'results'}` : 'Search runs on this device'}</span>
+        <span className="flex items-center gap-1.5"><Kbd keys="↑" /><Kbd keys="↓" /> move</span>
+        <span className="flex items-center gap-1.5"><Kbd keys="↵" /> open</span>
       </div>
     </div>
   );
