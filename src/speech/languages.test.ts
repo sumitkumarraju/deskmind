@@ -72,6 +72,12 @@ test('collapseRepeats removes Whisper loops but keeps normal text, digits and do
   assert.equal(collapseRepeats('No, no, no.'), 'No, no, no.');
 });
 
+test('collapseRepeats removes a loop of whole sentences', () => {
+  const line = 'The names are written on the list of four items. ';
+  assert.equal(collapseRepeats('Right. ' + line.repeat(40)).trim(), 'Right. ' + line.trim());
+  assert.equal(looksLooped(line.repeat(40)), true);
+});
+
 test('looksLooped flags transcripts that are mostly a repeated unit', () => {
   assert.equal(looksLooped('अगर अगर अगर अगर अगर अगर अगर अगर अगर अगर'), true);
   assert.equal(looksLooped('ठीक है टीम। प्रिया शुक्रवार तक चेकलिस्ट भेजेगी। जीत जीत जीत जीत'), false);

@@ -117,7 +117,7 @@ export function composeNoteBody(r: SpeechResult): string {
  * are left alone so "1000000" and "...." survive.
  */
 export function collapseRepeats(text: string): string {
-  return text.replace(/(.{1,40}?)(?:[\s,.、，。]*\1){3,}/gsu, (whole, unit: string) => (/\p{L}/u.test(unit) && unit.trim() ? unit : whole));
+  return text.replace(/(.{1,120}?)(?:[\s,.、，。]*\1){3,}/gsu, (whole, unit: string) => (/\p{L}/u.test(unit) && unit.trim() ? unit : whole));
 }
 
 /** True when collapsing repeats removed over 30% of the text: Whisper got stuck in a loop. */
