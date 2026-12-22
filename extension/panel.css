@@ -271,6 +271,12 @@ button.link {
   padding: 0;
 }
 
+p.notice {
+  margin-top: 24px;
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+}
+
 button.note {
   display: block;
   width: 100%;

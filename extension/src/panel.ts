@@ -60,6 +60,8 @@ function button(label: string, kind: 'accent-glass' | 'liquid', onClick: () => v
 let port: ChromePort | null = null;
 let current: CallSnapshot | null = null;
 let workspace: WorkspaceInfo | null = null;
+/** A meeting that was clicked no longer exists. */
+let gone = false;
 
 function connect(): ChromePort {
   if (port) return port;
@@ -68,7 +70,8 @@ function connect(): ChromePort {
     const m = parsePanelUpdate(raw);
     if (m?.type === 'state') render(m.snapshot);
     else if (m) {
-      workspace = m.info;
+      if (m.type === 'gone') gone = true;
+      else workspace = m.info;
       if (view === 'idle') buildIdle();
       showCorner();
     }
@@ -200,7 +203,10 @@ function recordingActions(): void {
 
 function historyRow(n: HistoryNote): HTMLLIElement {
   const b = h('button', { type: 'button', class: 'note' }, n.title, h('span', { class: 'small meta' }, `${formatListDate(n.createdAt)}, ${plural(n.tasks, 'task', 'tasks')}`));
-  b.addEventListener('click', () => send({ type: 'openNote', id: n.id }));
+  b.addEventListener('click', () => {
+    gone = false;
+    send({ type: 'openNote', id: n.id });
+  });
   return h('li', {}, b);
 }
 
@@ -225,6 +231,7 @@ function buildIdle(): void {
       h('p', { class: 'lede' }, 'Deskmind listens to this tab and your microphone, and lists tasks here while people talk.'),
       h('p', { class: 'consent' }, 'Tell everyone on the call that you are recording.'),
     ),
+    ...(gone ? [h('p', { class: 'notice', role: 'alert' }, 'That meeting is no longer in your workspace, so it was taken off this list.')] : []),
     ...(notes.length > 0
       ? [h('section', {}, h('div', { class: 'between' }, h('h2', {}, 'Your meetings'), all), h('ul', { class: 'history' }, ...notes.slice(0, HISTORY_SHOWN).map(historyRow)))]
       : []),
@@ -295,6 +302,7 @@ function render(s: CallSnapshot | null): void {
   const next = !s ? 'idle' : recording ? 'recording' : `${s.phase}:${s.error ?? ''}`;
   if (next !== view) {
     view = next;
+    gone = false;
     main.scrollTop = 0;
     status.textContent = s ? STATUS[s.phase] : '';
     showCorner();

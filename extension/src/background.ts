@@ -4,6 +4,7 @@ import {
   CALL_PARAM,
   PAGE_PORT,
   PANEL_PORT,
+  SITE_PORT,
   blankSnapshot,
   isActive,
   isDeskmindSender,
@@ -11,11 +12,14 @@ import {
   parsePageMessage,
   parsePanelMessage,
   parseSiteMessage,
+  parseSiteReply,
   parseWorkspaceInfo,
   type CallErrorCode,
   type CallSnapshot,
   type ExtensionMessage,
   type PanelUpdate,
+  type ShowResult,
+  type SiteRequest,
   type WorkspaceInfo,
 } from '../../src/lib/call/protocol.ts';
 
@@ -39,18 +43,51 @@ const panels = new Map<ChromePort, number>();
 
 const WORKSPACE_KEY = 'workspace';
 
-async function saveWorkspace(info: WorkspaceInfo): Promise<void> {
+/** Reads and writes run one after another, so an older report never lands on a newer one. */
+let queue: Promise<unknown> = Promise.resolve();
+function inOrder<T>(f: () => Promise<T>): Promise<T> {
+  const next = queue.then(f, f);
+  queue = next;
+  return next;
+}
+
+async function readWorkspace(): Promise<WorkspaceInfo | null> {
+  for (const area of [chrome.storage.session, chrome.storage.local]) {
+    const info = parseWorkspaceInfo((await area.get(WORKSPACE_KEY))[WORKSPACE_KEY]);
+    if (info) return info;
+  }
+  return null;
+}
+
+async function writeWorkspace(info: WorkspaceInfo): Promise<void> {
   const { local, session } = chrome.storage;
   await (info.keep ? local : session).set({ [WORKSPACE_KEY]: info });
   await (info.keep ? session : local).remove(WORKSPACE_KEY);
 }
 
-async function loadWorkspace(): Promise<WorkspaceInfo> {
-  for (const area of [chrome.storage.session, chrome.storage.local]) {
-    const info = parseWorkspaceInfo((await area.get(WORKSPACE_KEY))[WORKSPACE_KEY]);
-    if (info) return info;
+function toPanels(m: PanelUpdate): void {
+  for (const port of panels.keys()) port.postMessage(m);
+}
+
+/** A note just opened in a new tab, from a list no open workspace could confirm. */
+let unconfirmed: string | null = null;
+
+function setWorkspace(info: WorkspaceInfo): void {
+  toPanels({ type: 'workspace', info });
+  if (unconfirmed !== null && info.open) {
+    if (!info.notes.some((n) => n.id === unconfirmed)) toPanels({ type: 'gone' });
+    unconfirmed = null;
   }
-  return { account: null, notes: [], keep: true };
+  void inOrder(async () => {
+    const before = await readWorkspace();
+    await writeWorkspace(info);
+    // Someone signed out, or another account came in: a finished call of theirs goes as well.
+    const left = !info.open || (before?.account != null && before.account !== info.account);
+    if (left && call && !isActive(call.snapshot.phase)) {
+      call = null;
+      broadcast();
+    }
+  });
 }
 
 chrome.runtime.onMessageExternal.addListener((raw, sender, reply) => {
@@ -60,15 +97,72 @@ chrome.runtime.onMessageExternal.addListener((raw, sender, reply) => {
     reply({ type: 'installed', version: chrome.runtime.getManifest().version });
     return;
   }
-  void saveWorkspace(m.info);
-  const update: PanelUpdate = { type: 'workspace', info: m.info };
-  for (const port of panels.keys()) port.postMessage(update);
+  setWorkspace(m.info);
   reply(null);
 });
 
-/** Opens a Deskmind page. The mark tells the site to use the guest workspace instead of asking for a sign-in. */
-function openSite(path: string): void {
-  void chrome.tabs.create({ url: DESKMIND_ORIGIN + path, active: true });
+// ---------------------------------------------------------------------------------------------
+// Open workspace tabs. Each holds a port, which is how a tab that is still on Deskmind is told from
+// one that has moved to another site, without asking for the "tabs" permission.
+
+const ANSWER_MS = 1000;
+const startedAt = Date.now();
+const sites = new Map<ChromePort, number>();
+const answers = new Map<number, (r: ShowResult) => void>();
+let asks = 0;
+
+function addSite(port: ChromePort, tabId: number): void {
+  sites.set(port, tabId);
+  port.onDisconnect.addListener(() => sites.delete(port));
+  port.onMessage.addListener((raw) => {
+    const m = parseSiteReply(raw);
+    if (m) answers.get(m.ask)?.(m.result);
+  });
+}
+
+function ask(port: ChromePort, id: string | null): Promise<ShowResult | null> {
+  const n = ++asks;
+  return new Promise((resolve) => {
+    const done = (r: ShowResult | null) => {
+      answers.delete(n);
+      resolve(r);
+    };
+    answers.set(n, done);
+    setTimeout(() => done(null), ANSWER_MS);
+    try {
+      port.postMessage({ type: 'show', ask: n, id } satisfies SiteRequest);
+    } catch {
+      done(null);
+    }
+  });
+}
+
+/**
+ * Shows a note (or the workspace) in an open Deskmind tab that is not recording, else in a new one.
+ * The mark in the address tells the site to use the guest workspace instead of asking for a sign-in.
+ */
+async function openWorkspace(id: string | null): Promise<void> {
+  // This worker may have just been restarted: give open tabs a moment to come back.
+  if (sites.size === 0 && Date.now() - startedAt < 1500) await new Promise((r) => setTimeout(r, 500));
+  for (const [port, tabId] of [...sites].reverse()) {
+    const result = await ask(port, id);
+    if (result === 'ok') return focusTab(tabId);
+    if (result === 'gone' && id !== null) {
+      await inOrder(async () => {
+        const info = await readWorkspace();
+        if (!info) return;
+        const next = { ...info, notes: info.notes.filter((n) => n.id !== id) };
+        await writeWorkspace(next);
+        toPanels({ type: 'workspace', info: next });
+      });
+      toPanels({ type: 'gone' });
+      port.postMessage({ type: 'report' } satisfies SiteRequest);
+      return;
+    }
+  }
+  unconfirmed = id;
+  const path = id === null ? '/app' : `/app/notes/${encodeURIComponent(id)}`;
+  void chrome.tabs.create({ url: `${DESKMIND_ORIGIN}${path}?from=extension`, active: true });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -190,25 +284,31 @@ chrome.runtime.onConnect.addListener((port) => {
     if (m.type === 'start') void startCall(tabId);
     else if (m.type === 'open') {
       if (call?.deskTabId != null) void focusTab(call.deskTabId);
-      else openSite('/app?from=extension');
-    } else if (m.type === 'openWorkspace') openSite('/app?from=extension');
-    else if (m.type === 'openNote') openSite(`/app/notes/${encodeURIComponent(m.id)}?from=extension`);
-    else if (m.type === 'signIn') openSite('/login?next=%2Fapp');
+      else void openWorkspace(null);
+    } else if (m.type === 'openWorkspace') void openWorkspace(null);
+    else if (m.type === 'openNote') void openWorkspace(m.id);
+    else if (m.type === 'signIn') void chrome.tabs.create({ url: `${DESKMIND_ORIGIN}/login?next=%2Fapp`, active: true });
     else if (m.type === 'reset') {
       if (call && !isActive(call.snapshot.phase)) call = null;
       broadcast();
     } else if (m.type === 'stop' || m.type === 'discard') call?.page?.postMessage({ type: m.type } satisfies ExtensionMessage);
   });
   update(port, tabId);
-  void loadWorkspace().then((info) => {
-    if (panels.has(port)) port.postMessage({ type: 'workspace', info } satisfies PanelUpdate);
+  // The last report first, then a fresh one from any open workspace.
+  void inOrder(readWorkspace).then((info) => {
+    if (info && panels.has(port)) port.postMessage({ type: 'workspace', info } satisfies PanelUpdate);
+    for (const site of sites.keys()) site.postMessage({ type: 'report' } satisfies SiteRequest);
   });
 });
 
 chrome.runtime.onConnectExternal.addListener((port) => {
   const deskTabId = port.sender?.tab?.id;
-  if (port.name !== PAGE_PORT || deskTabId === undefined || !isDeskmindSender(port.sender, DESKMIND_ORIGIN)) {
+  if (deskTabId === undefined || !isDeskmindSender(port.sender, DESKMIND_ORIGIN) || (port.name !== PAGE_PORT && port.name !== SITE_PORT)) {
     port.disconnect();
+    return;
+  }
+  if (port.name === SITE_PORT) {
+    addSite(port, deskTabId);
     return;
   }
   let mine: Call | null = null;

@@ -217,6 +217,10 @@ It is not in the Chrome Web Store, so it is loaded by hand:
 
 There are no host permissions, content scripts, remote code or analytics. Only pages on `DESKMIND_ORIGIN` can talk to the extension, no page can ask it to start a capture, and a page can report on a call only with the one-time code the extension gave it (`src/lib/call/protocol.ts`). The extension's id is fixed by the public `key` in `extension/manifest.json`; a Chrome Web Store upload would get a new id, which goes in `EXTENSION_ID` in the same file.
 
+The workspace is the only source of that list. Every open workspace tab reports changes to the extension as they happen (a new, renamed or deleted meeting), and signing out empties the list at once, also with the panel closed. After "Keep on this device" the notes stay in the workspace, but the panel lists them again only when the same account signs in. Clicking a meeting shows it in an open Deskmind tab that is not recording, and opens a new tab only when there is none.
+
+`scripts/check-extension.mjs` checks this in a real Chromium; its header says how to run it.
+
 ### Limits
 
 - Chrome 116 or later, or an Edge or Brave of the same age, on a computer. Safari, Firefox and phones cannot hand over a tab's sound.

@@ -12,6 +12,8 @@
 export const EXTENSION_ID = 'claidoceipabogacpfibjegbnlknppli';
 export const PAGE_PORT = 'deskmind-page';
 export const PANEL_PORT = 'deskmind-panel';
+/** Held open by every workspace tab, so the extension can ask it for the list or to show a note. */
+export const SITE_PORT = 'deskmind-site';
 /** /app?call=<code> opens the workspace ready to record the call the extension was clicked on. */
 export const CALL_PARAM = 'call';
 
@@ -68,6 +70,8 @@ export type ExtensionMessage = { type: 'start'; streamId: string; meetingTabId: 
 /** A meeting in the workspace, as the panel's history shows it. Never the transcript. */
 export type HistoryNote = { id: string; title: string; createdAt: string; tasks: number };
 export type WorkspaceInfo = {
+  /** False once the person has signed out: nothing of theirs may stay in the panel. */
+  open: boolean;
   /** Display name of the signed-in account, null for a guest. */
   account: string | null;
   /** Newest first. */
@@ -78,11 +82,19 @@ export type WorkspaceInfo = {
 /** One-off messages any Deskmind page may send. They say something about the page and ask for nothing. */
 export type SiteMessage = { type: 'ping' } | { type: 'workspace'; info: WorkspaceInfo };
 
+/** What the extension asks a workspace tab. `id` null: just the workspace. */
+export type SiteRequest = { type: 'report' } | { type: 'show'; ask: number; id: string | null };
+/** 'busy': that tab is recording and must not be moved. 'gone': the note no longer exists. */
+export type ShowResult = 'ok' | 'busy' | 'gone';
+export type SiteReply = { type: 'shown'; ask: number; result: ShowResult };
+
+export const SIGNED_OUT: WorkspaceInfo = { open: false, account: null, notes: [], keep: true };
+
 export type PanelMessage =
   | { type: 'start' | 'stop' | 'discard' | 'open' | 'reset' | 'openWorkspace' | 'signIn' }
   | { type: 'openNote'; id: string };
 /** `snapshot` null: nothing is being recorded. */
-export type PanelUpdate = { type: 'state'; snapshot: CallSnapshot | null } | { type: 'workspace'; info: WorkspaceInfo };
+export type PanelUpdate = { type: 'state'; snapshot: CallSnapshot | null } | { type: 'workspace'; info: WorkspaceInfo } | { type: 'gone' };
 
 const PHASES: readonly CallPhase[] = ['opening', 'microphone', 'recording', 'transcribing', 'done', 'error'];
 const ERRORS: readonly CallErrorCode[] = ['no-access', 'cannot-capture', 'page-closed', 'page-timeout', 'no-tab-audio', 'silent', 'download', 'failed'];
@@ -181,7 +193,8 @@ export function parsePanelMessage(x: unknown): PanelMessage | null {
 
 export function parseWorkspaceInfo(x: unknown): WorkspaceInfo | null {
   const r = record(x);
-  if (!r || !Array.isArray(r.notes) || typeof r.keep !== 'boolean') return null;
+  if (!r || !Array.isArray(r.notes) || typeof r.keep !== 'boolean' || typeof r.open !== 'boolean') return null;
+  if (!r.open) return SIGNED_OUT;
   const notes: HistoryNote[] = [];
   for (const raw of r.notes.slice(0, MAX_HISTORY)) {
     const n = record(raw);
@@ -189,7 +202,21 @@ export function parseWorkspaceInfo(x: unknown): WorkspaceInfo | null {
     if (!n || !isNoteId(n.id) || tasks === null || typeof n.createdAt !== 'string' || Number.isNaN(Date.parse(n.createdAt))) return null;
     notes.push({ id: n.id, title: text(n.title) ?? 'Untitled note', createdAt: n.createdAt.slice(0, 40), tasks: Math.floor(tasks as number) });
   }
-  return { account: text(r.account, 80), notes, keep: r.keep };
+  return { open: true, account: text(r.account, 80), notes, keep: r.keep };
+}
+
+export function parseSiteRequest(x: unknown): SiteRequest | null {
+  const r = record(x);
+  if (r?.type === 'report') return { type: 'report' };
+  if (r?.type !== 'show' || !isTabId(r.ask)) return null;
+  if (r.id === null) return { type: 'show', ask: r.ask, id: null };
+  return isNoteId(r.id) ? { type: 'show', ask: r.ask, id: r.id } : null;
+}
+
+export function parseSiteReply(x: unknown): SiteReply | null {
+  const r = record(x);
+  if (r?.type !== 'shown' || !isTabId(r.ask) || (r.result !== 'ok' && r.result !== 'busy' && r.result !== 'gone')) return null;
+  return { type: 'shown', ask: r.ask, result: r.result };
 }
 
 export function parseSiteMessage(x: unknown): SiteMessage | null {
@@ -202,6 +229,7 @@ export function parseSiteMessage(x: unknown): SiteMessage | null {
 
 export function parsePanelUpdate(x: unknown): PanelUpdate | null {
   const r = record(x);
+  if (r?.type === 'gone') return { type: 'gone' };
   if (r?.type === 'workspace') {
     const info = parseWorkspaceInfo(r.info);
     return info ? { type: 'workspace', info } : null;

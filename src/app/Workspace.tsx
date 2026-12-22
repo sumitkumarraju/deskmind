@@ -51,6 +51,7 @@ import { CommandPalette } from './CommandPalette.tsx';
 import { CallLauncher } from './CallLauncher.tsx';
 import { DemoLauncher } from './DemoLauncher.tsx';
 import { ExtensionSync } from './ExtensionSync.tsx';
+import { forgetInExtension } from './extensionHistory.ts';
 import { Walkthrough } from './Walkthrough.tsx';
 import { DecisionsView } from './DecisionsView.tsx';
 import { NoteList } from './NoteList.tsx';
@@ -278,6 +279,7 @@ export function Workspace() {
   const finishSignOut = async (keep: boolean) => {
     const session = getSession();
     setSignOutOpen(false);
+    forgetInExtension(keep);
     stopSync();
     if (session?.account) {
       try {
@@ -330,6 +332,7 @@ export function Workspace() {
           clearSdkSession();
         }
         // Ended by the backend. A tab-scoped (not remembered) account's workspace goes with it.
+        forgetInExtension(session.remember);
         if (!session.remember) clearAccountData();
         clearSession();
         try {
