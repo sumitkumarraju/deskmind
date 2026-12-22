@@ -25,6 +25,27 @@ export function checkFile(name: string, size: number): { ok: true } | { ok: fals
   return { ok: true };
 }
 
+/**
+ * The text of an imported file. UTF-8 first (UTF-16 by its byte order mark), then Windows-1252, which
+ * older tools still export. Null for something that is not text, such as a renamed PDF or a damaged file.
+ */
+export function decodeText(bytes: Uint8Array): string | null {
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
+  let text: string;
+  try {
+    text = new TextDecoder(utf16 ?? 'utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    text = new TextDecoder(utf16 ?? 'windows-1252').decode(bytes);
+  }
+  // Text has no control characters besides tabs and line breaks; one in a hundred is already binary.
+  let control = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 32 && c !== 9 && c !== 10 && c !== 12 && c !== 13) control++;
+  }
+  return control > text.length / 100 ? null : text;
+}
+
 export function prepareBody(text: string): { ok: true; body: string } | { ok: false; problem: 'empty' } {
   const body = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   if (body.trim() === '') return { ok: false, problem: 'empty' };

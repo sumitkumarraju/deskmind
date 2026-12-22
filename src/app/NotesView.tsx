@@ -16,7 +16,7 @@ import type { MeetingResult } from '../engine/types.ts';
 import { todayIso } from '../engine/dates.ts';
 import { cn } from '../lib/cn.ts';
 import { resolveSpan } from '../lib/decisions.ts';
-import { checkFile, IMPORT_ACCEPT, IMPORT_LABEL, importMessage, isCalendarFile, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
+import { checkFile, decodeText, IMPORT_ACCEPT, IMPORT_LABEL, importMessage, isCalendarFile, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
 import { useRememberedOpen } from '../lib/panels.ts';
 import { navigate, useRoute } from '../lib/router.ts';
@@ -322,10 +322,13 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         toast({ text: importMessage(check.problem, file.name, file.size), tone: 'error' });
         continue;
       }
-      let text: string;
+      let text: string | null;
       try {
-        text = await file.text();
+        text = decodeText(new Uint8Array(await file.arrayBuffer()));
       } catch {
+        text = null;
+      }
+      if (text === null) {
         toast({ text: importMessage('read', file.name), tone: 'error' });
         continue;
       }

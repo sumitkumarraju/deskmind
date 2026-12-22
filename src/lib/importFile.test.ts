@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkFile, isCalendarFile, formatBytes, IMPORT_ACCEPT, IMPORT_EXTS, importMessage, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, prepareBody, titleFromFile } from './importFile.ts';
+import { checkFile, decodeText, isCalendarFile, formatBytes, IMPORT_ACCEPT, IMPORT_EXTS, importMessage, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, prepareBody, titleFromFile } from './importFile.ts';
 
 test('constants', () => {
   assert.equal(MAX_IMPORT_BYTES, 2 * 1024 * 1024);
@@ -66,4 +66,14 @@ test('checkFile points Word files at copy and paste', () => {
 test('isCalendarFile', () => {
   assert.equal(isCalendarFile('work.ICS'), true);
   assert.equal(isCalendarFile('notes.txt'), false);
+});
+
+test('decodeText reads UTF-8, UTF-16 and Windows-1252, and refuses files that are not text', () => {
+  const utf8 = new TextEncoder().encode('प्रिया will call José.');
+  assert.equal(decodeText(utf8), 'प्रिया will call José.');
+  assert.equal(decodeText(Uint8Array.from([0xff, 0xfe, 0x48, 0, 0x69, 0])), 'Hi');
+  assert.equal(decodeText(Uint8Array.from([0x4a, 0x6f, 0x73, 0xe9])), 'José');
+  assert.equal(decodeText(Uint8Array.from({ length: 3000 }, (_, i) => (i * 7919) % 256)), null);
+  assert.equal(decodeText(Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0, 1, 2, 3])), null);
+  assert.equal(decodeText(new Uint8Array()), '');
 });
