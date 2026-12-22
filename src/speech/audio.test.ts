@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_RECORD_SEC, WARN_AT_SEC, isSilent, recordingNoteTitle, rms, smoothLevel, suspiciousTranscript, windowCount } from './audio.ts';
+import { MAX_RECORD_SEC, WARN_AT_SEC, SAMPLE_RATE, createDownsampler, createSegmenter, normalizeLevel, recordingNoteTitle, rms, smoothLevel, suspiciousTranscript, windowCount } from './audio.ts';
 import { MAX_SAMPLES, isToWorker } from './protocol.ts';
 
 test('rms of a square wave and of an empty buffer', () => {
@@ -13,12 +13,6 @@ test('windowCount matches 30 s chunks with 5 s stride', () => {
   assert.equal(windowCount(16000 * 31), 2);
   assert.equal(windowCount(16000 * 284), 14);
   assert.equal(windowCount(0), 1);
-});
-
-test('isSilent flags short or quiet recordings', () => {
-  assert.equal(isSilent(0.8, 0.5), true);
-  assert.equal(isSilent(5, 0.005), true);
-  assert.equal(isSilent(5, 0.05), false);
 });
 
 test('suspiciousTranscript flags empty or tiny output from long audio', () => {
@@ -56,6 +50,7 @@ test('isToWorker accepts valid requests', () => {
   assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: 'hi', task: 'translate', model: 'multilingual' }), true);
   assert.equal(isToWorker({ type: 'detect', id: 3, audio: new Float32Array(10) }), true);
   assert.equal(isToWorker({ type: 'load', model: 'multilingual' }), true);
+  assert.equal(isToWorker({ type: 'transcribe', id: 1, audio: new Float32Array(10), language: null, task: 'transcribe', model: 'hinglish' }), true);
   assert.equal(isToWorker({ type: 'cached', model: 'detect' }), true);
 });
 
@@ -80,4 +75,96 @@ test('isToWorker rejects malformed requests', () => {
 test('isToWorker rejects audio longer than 30 minutes', () => {
   assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES + 1), language: null, task: 'transcribe', model: 'english' }), false);
   assert.equal(isToWorker({ type: 'transcribe', id: 2, audio: new Float32Array(MAX_SAMPLES), language: null, task: 'transcribe', model: 'english' }), true);
+});
+
+// ---------- pauses ----------
+
+const tone = (sec: number, level = 0.1) => Float32Array.from({ length: Math.round(sec * SAMPLE_RATE) }, (_, i) => level * Math.SQRT2 * Math.sin(i * 0.17));
+const hush = (sec: number, level = 0.0004) => tone(sec, level);
+const joinAll = (...parts: Float32Array[]) => {
+  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+};
+function cutUp(audio: Float32Array, block = 4800, opts = {}) {
+  const s = createSegmenter(opts);
+  const live = [];
+  for (let i = 0; i < audio.length; i += block) live.push(...s.push(audio.subarray(i, i + block)));
+  return { live, rest: s.flush(), heard: s.heard() };
+}
+
+test('segmenter cuts at pauses while recording and leaves only the tail for Stop', () => {
+  const audio = joinAll(hush(1), tone(5), hush(0.8), tone(6), hush(0.8), tone(2));
+  const { live, rest } = cutUp(audio);
+  assert.equal(live.length, 2);
+  assert.equal(rest.length, 1);
+  // Every piece holds its speech with a little room on both sides, and pieces never overlap.
+  const secs = [...live, ...rest].map((s) => [s.start / SAMPLE_RATE, s.end / SAMPLE_RATE]);
+  assert.ok(secs[0][0] <= 1 && secs[0][1] >= 6 && secs[0][1] <= 6.8, String(secs[0]));
+  assert.ok(secs[1][0] >= secs[0][1] && secs[1][0] <= 6.8 && secs[1][1] >= 12.8, String(secs[1]));
+  assert.ok(secs[2][0] <= 13.6 && Math.abs(secs[2][1] - 15.6) < 0.05, String(secs[2]));
+});
+
+test('segmenter does not cut at a breath in a short sentence', () => {
+  const { live, rest } = cutUp(joinAll(tone(1), hush(0.3), tone(1), hush(0.6), tone(1)));
+  assert.equal(live.length, 0);
+  assert.equal(rest.length, 1);
+});
+
+test('segmenter gives the same pieces whatever the block size', () => {
+  const audio = joinAll(hush(0.5), tone(5), hush(0.9), tone(4.5), hush(0.9), tone(1));
+  const at = (b: number) => { const r = cutUp(audio, b); return [...r.live, ...r.rest].map((s) => [s.start, s.end]); };
+  assert.deepEqual(at(1600), at(16000));
+  assert.deepEqual(at(1600), at(audio.length));
+});
+
+test('segmenter never exceeds the Whisper window and loses no speech when nobody pauses', () => {
+  const { live, rest } = cutUp(tone(95));
+  const all = [...live, ...rest];
+  assert.ok(all.length >= 4);
+  for (const s of all) assert.ok(s.pcm.length <= 28 * SAMPLE_RATE);
+  for (let i = 1; i < all.length; i++) assert.equal(all[i].start, all[i - 1].end);
+  assert.ok(all.at(-1)!.end >= 94.9 * SAMPLE_RATE);
+});
+
+test('segmenter hears quiet speech and ignores silence and clicks', () => {
+  assert.equal(cutUp(hush(20)).heard, false);
+  assert.equal(cutUp(joinAll(hush(2), tone(0.04, 0.3), hush(3))).heard, false);
+  // About -46 dBFS: below the old silence limit, clearly above the room.
+  const quiet = cutUp(joinAll(hush(1), tone(1.5, 0.005), hush(1)));
+  assert.equal(quiet.heard, true);
+  assert.equal(quiet.rest.length, 1);
+  assert.equal(cutUp(joinAll(hush(0.3), tone(0.6), hush(0.2))).rest.length, 1, 'one short word is kept');
+});
+
+test('normalizeLevel raises quiet speech and leaves normal speech untouched', () => {
+  const quiet = normalizeLevel(new Float32Array([0.01, -0.02]));
+  assert.ok(Math.abs(quiet[1] + 0.6) < 1e-6);
+  const loud = new Float32Array([0.5, -0.9]);
+  assert.equal(normalizeLevel(loud), loud);
+  assert.equal(normalizeLevel(new Float32Array(4)).length, 4);
+});
+
+test('downsampler keeps length and pitch, removes what 16 kHz cannot hold, and has no seams', () => {
+  for (const rate of [48000, 44100]) {
+    const run = (hz: number) => {
+      const down = createDownsampler(rate);
+      const src = Float32Array.from({ length: rate }, (_, i) => Math.sin((2 * Math.PI * hz * i) / rate));
+      const out: number[] = [];
+      for (let i = 0; i < src.length; i += 4800) out.push(...down(src.subarray(i, i + 4800)));
+      return Float32Array.from(out);
+    };
+    const speech = run(440);
+    assert.ok(Math.abs(speech.length - SAMPLE_RATE) < 40, `${rate}: ${speech.length}`);
+    const mid = speech.subarray(2000, 14000);
+    assert.ok(Math.abs(rms(mid) - Math.SQRT1_2) < 0.01);
+    let jump = 0;
+    for (let i = 1; i < mid.length; i++) jump = Math.max(jump, Math.abs(mid[i] - mid[i - 1]));
+    assert.ok(jump < 0.18, `${rate}: seam of ${jump}`);
+    assert.ok(rms(run(11000).subarray(2000, 14000)) < 0.02);
+  }
 });

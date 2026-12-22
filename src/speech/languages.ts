@@ -65,6 +65,7 @@ const ISO: Record<string, string> = { jw: 'jv', haw: 'haw', no: 'nb', tl: 'fil' 
 export function languageName(code: string): string {
   const listed = LANGUAGE_CHOICES.find((c) => c.code === code && c.code !== 'auto');
   if (listed) return listed.label;
+  if (code === HINGLISH) return 'Hinglish';
   try {
     const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(ISO[code] ?? code);
     if (name && name !== code) return name;
@@ -74,20 +75,15 @@ export function languageName(code: string): string {
   return code;
 }
 
+/** Not a Whisper code: Hindi, or Hindi mixed with English, written in Latin letters. */
+export const HINGLISH = 'hinglish';
+
 export type SpeechTask = 'transcribe' | 'translate';
 
 /** English speech is always transcribed: translating English to English is the same pass. */
 export function effectiveTask(language: string, requested: SpeechTask): SpeechTask {
   return language === 'en' ? 'transcribe' : requested;
 }
-
-/**
- * Measured on one WASM thread with Whisper small q8 (headless Chrome): a translate pass runs at
- * about 1x real time, a Hindi transcribe pass at about 2x (Devanagari costs several tokens per
- * word). Live slices are translated only (live tasks need English); after Stop the recording is
- * transcribed, then translated whole. Stitching the live slices into the note's English was
- * tried and dropped: a slice cut mid-sentence can make Whisper skip to the end of the window.
- */
 
 export type SpeechResult = {
   /** What was said, in the spoken language. */
@@ -101,16 +97,18 @@ export type SpeechResult = {
 export const TRANSLATION_HEADING = 'English translation (on-device)';
 
 /**
- * The note body for a finished recording: the transcript in the spoken language, then the English
- * translation that extraction reads. English speech, or a translation identical to the
- * transcript, gives the transcript alone.
+ * The note body for a finished recording: the English that extraction reads, then what was said in
+ * the spoken language. The engine and the note's hash skip the transcript part (engineText in
+ * src/engine/normalize.ts), so it can be added after the tasks are already on screen.
  */
 export function composeNoteBody(r: SpeechResult): string {
   const original = (r.original ?? '').trim();
   const english = (r.english ?? '').trim();
-  if (!english) return original;
-  if (!original || r.language === 'en' || english === original) return english || original;
-  return `Transcript (${languageName(r.language)})\n${original}\n\n${TRANSLATION_HEADING}\n${english}`;
+  if (r.language === 'en') return english || original;
+  if (r.original === null) return english ? `${TRANSLATION_HEADING}\n${english}` : '';
+  if (!original || english === original) return english;
+  const transcript = `Transcript (${languageName(r.language)})\n${original}`;
+  return english ? `${TRANSLATION_HEADING}\n${english}\n\n${transcript}` : transcript;
 }
 
 /**
@@ -137,15 +135,44 @@ export function looksTruncated(text: string, seconds: number): boolean {
   return seconds >= 6 && [...text.trim()].length < seconds * 2;
 }
 
+/** Probability per Whisper language code, from the detection model. */
+export type LanguageScores = Readonly<Record<string, number>>;
+
 /**
- * English, another language, or not sure, from the detection model's probabilities. Thresholds
- * from multilingual tiny on 4–8 s slices: English scored p(en) >= 0.98; Hindi, Japanese, Chinese,
- * Spanish, Tamil, Bengali and Telugu scored p(en) <= 0.13; Hinglish openers scored 0.61–0.93 and
- * low-level noise 0.28 (noise is filtered by level before detection). 'unsure' keeps the current
- * path, so a borderline slice never triggers the large download on its own.
+ * Which model hears a piece of speech:
+ * - 'english': fast English model.
+ * - 'hinglish': Hindi and Hinglish model.
+ * - 'check': could be either. The Hinglish model writes it, and its words decide (session.ts).
+ * - 'other': any other language, through Whisper small.
  */
-export function classifyDetection(d: { language: string; english: number }): 'en' | 'other' | 'unsure' {
-  if (d.language !== 'en' && d.english < 0.3) return 'other';
-  if (d.english >= 0.5) return 'en';
-  return 'unsure';
+export type Route = { to: 'english' | 'hinglish' | 'check' } | { to: 'other'; language: string };
+
+/** Languages the detector confuses with Hindi: same or closely related sounds. */
+const HINDI_FAMILY = ['hi', 'ur', 'pa', 'ne', 'mr', 'gu', 'sd', 'sa'];
+const OTHER_INDIC = ['bn', 'ta', 'te', 'kn', 'ml', 'as', 'si'];
+
+/**
+ * Measured with Whisper tiny on human recordings. p(en): native English 0.70 to 0.99, Indian English
+ * 0.32 to 0.96, code-mixed Hindi-English 0.00 to 0.91, "WhatsApp install karo" 0.03 to 0.67. English
+ * and Hinglish overlap, so p(en) alone cannot separate them and everything in between is checked.
+ * `hindi`: the speaker is likely to use Hindi, from their browser languages or their own setting.
+ */
+export function routeSpeech(scores: LanguageScores, hindi: boolean): Route {
+  const p = (codes: readonly string[]) => codes.reduce((sum, c) => sum + (scores[c] ?? 0), 0);
+  const english = scores.en ?? 0;
+  const family = p(HINDI_FAMILY);
+  const indic = family + p(OTHER_INDIC);
+  let top = 'en';
+  for (const [code, v] of Object.entries(scores)) if (v > (scores[top] ?? 0)) top = code;
+  if (english >= (hindi ? 0.95 : 0.7) && indic < 0.15) return { to: 'english' };
+  if (family >= 0.5) return { to: 'hinglish' };
+  // Short code-mixed lines are guessed as Polish, Czech or Bengali with little confidence.
+  if (top !== 'en' && !HINDI_FAMILY.includes(top) && english < 0.3 && (scores[top] ?? 0) >= (hindi ? 0.8 : 0.5)) return { to: 'other', language: top };
+  if (hindi || indic >= 0.15 || english < 0.6) return { to: 'check' };
+  return { to: 'english' };
+}
+
+/** Default for "I also speak Hindi or Hinglish": the browser's languages, or an Indian time zone. */
+export function likelyHindiSpeaker(languages: readonly string[], timeZone = ''): boolean {
+  return languages.some((l) => /^hi\b|-IN$/i.test(l)) || /^Asia\/(?:Kolkata|Calcutta)$/.test(timeZone);
 }

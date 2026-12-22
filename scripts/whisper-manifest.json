@@ -1,5 +1,5 @@
 {
-  "_comment": "Every Whisper model the speech worker can load, pinned and hashed. All are fetched at build and served from our origin; the browser loads whisper-small only when non-English speech is detected.",
+  "_comment": "Every Whisper model the speech worker can load, pinned and hashed. All are fetched at build and served from our origin. The quantized encoders run on WebAssembly, the fp16 and q4 encoders on WebGPU; a browser downloads one of the two.",
   "models": [
     {
       "model": "onnx-community/whisper-tiny.en",
@@ -41,6 +41,11 @@
           "path": "onnx/decoder_model_merged_quantized.onnx",
           "sha256": "c0592d0749413c960569e1c7fb806b060d5d18f3ebad4a95cbf9a77dc6e9be52",
           "size": 30718858
+        },
+        {
+          "path": "onnx/encoder_model_fp16.onnx",
+          "sha256": "a89d421642a8652afd3456661060de9ee4d58b5435cf765cda0395919b11aeaf",
+          "size": 16519192
         }
       ]
     },
@@ -84,6 +89,62 @@
           "path": "onnx/decoder_model_merged_quantized.onnx",
           "sha256": "25e807a962b6349356d0ea5d0dfe530b7e5bf0e2a484aeca0359d03143faddd3",
           "size": 30719241
+        },
+        {
+          "path": "onnx/encoder_model_fp16.onnx",
+          "sha256": "fc4bf9f3fadc450b128c3ef0711a4e61a55797447b6a700abe7fb97d9f549518",
+          "size": 16519192
+        }
+      ]
+    },
+    {
+      "model": "deskmind/whisper-hinglish",
+      "repo": "Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX",
+      "revision": "5f3742e111fdb0ee9f6d5356e325a47bd7783b98",
+      "source": "https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "path": "config.json",
+          "sha256": "f89c60fa3db9f545d0610616f4f5ce5a1b0f387a5f51ea9743d77a31e0a63564",
+          "size": 1187
+        },
+        {
+          "path": "generation_config.json",
+          "sha256": "3e3ce3cf236f43b3ef6ad4d468776e2cfaae1b48649fe08ec62ac9d7938930ce",
+          "size": 3562
+        },
+        {
+          "path": "preprocessor_config.json",
+          "sha256": "994838f1fa6462c8b9b3c90edada831f11f3dd8b4664634e18f4694d005c9dbf",
+          "size": 356
+        },
+        {
+          "path": "tokenizer.json",
+          "sha256": "7e146198186d5e3b9ce7d9d7f131b69b44569eaed9ad64a5516629a6c6a865c4",
+          "size": 3930462
+        },
+        {
+          "path": "tokenizer_config.json",
+          "sha256": "f44a3d8d787969d26dec8346ce3e3a51cb2f6416378bc662541d78a60f5109a9",
+          "size": 282645
+        },
+        {
+          "path": "onnx/encoder_model_quantized.onnx",
+          "sha256": "0cd4fb050fa9138a075571d9bc0228e2a06ae58951cd4210d3d78bfdf1fd5b9f",
+          "size": 23145769
+        },
+        {
+          "path": "onnx/decoder_model_merged_quantized.onnx",
+          "sha256": "ffab3719c07a7055cd818d194e166c8ed6b214e3e80f6c4ea04b201a4cf12cbe",
+          "size": 79336412
+        },
+        {
+          "path": "onnx/encoder_model_fp16.onnx",
+          "sha256": "592582f353088bf8a4ee1d7c4f7d6c56ea3633e56bd2d1883c674fdda82fce4c",
+          "size": 41247758,
+          "repo": "chiragbhatheja/whisper-hindi2hinglish-swift-ONNX",
+          "revision": "f95632efe0ce629d4e506415d6fc65e6873f34f8"
         }
       ]
     },
@@ -127,6 +188,11 @@
           "path": "onnx/decoder_model_merged_quantized.onnx",
           "sha256": "ec07c3cbb64172c39791e26ee870a65ac22b458c36722bfe2776b3dbf741e0c9",
           "size": 156750845
+        },
+        {
+          "path": "onnx/encoder_model_q4.onnx",
+          "sha256": "9f088ad0fe15ba2cf094c9fb22ac7fe1111fc9ef317c1e4d1f6a3bca38a931ba",
+          "size": 66182104
         }
       ]
     }

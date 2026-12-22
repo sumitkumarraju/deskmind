@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // D-5 / T-04-19: fetch every Whisper model the speech worker can load (tiny.en for English, tiny
-// for language detection, small for other languages) at build time, so the browser loads them
+// for language detection, a Hinglish fine-tune, small for other languages) at build time, so the browser loads them
 // from Deskmind's own origin (/models/<model>/...) and never from huggingface.co. The browser
-// downloads small only when it hears non-English speech.
+// downloads the last two only when they are needed.
 // Every file comes from the pinned revision in scripts/whisper-manifest.json and must match its
 // sha256 and size; a mismatch or HTTP error exits 1 and fails the build. No dependencies.
 // Usage: node scripts/fetch-whisper.mjs   (writes public/models/, which is gitignored)
@@ -16,8 +16,8 @@ export const MANIFEST_PATH = join(HERE, 'whisper-manifest.json');
 export const DEFAULT_DEST = join(HERE, '..', 'public', 'models');
 const HOST = 'https://huggingface.co';
 
-/** @typedef {{ path: string, sha256: string, size: number }} Entry */
-/** @typedef {{ model: string, revision: string, files: Entry[] }} Manifest */
+/** `repo` and `revision` on a file override the model's own. @typedef {{ path: string, sha256: string, size: number, repo?: string, revision?: string }} Entry */
+/** `model` is the folder it is served from; `repo` is where it comes from, when that differs. @typedef {{ model: string, repo?: string, revision: string, files: Entry[] }} Manifest */
 /** @typedef {{ models: Manifest[] }} ManifestFile */
 
 /** A relative POSIX path with plain segments only: no '..', '.', empty segment, backslash or drive. */
@@ -60,7 +60,11 @@ export async function fetchWhisper(opts = {}) {
   const retries = opts.retries ?? 3;
 
   if (!isSafePath(manifest.model)) throw new Error(`unsafe model id: ${manifest.model}`);
-  if (!/^[0-9a-f]{40}$/.test(manifest.revision)) throw new Error(`revision must be a full commit hash: ${manifest.revision}`);
+  for (const x of [manifest, ...manifest.files]) {
+    if (x.repo !== undefined && !isSafePath(x.repo)) throw new Error(`unsafe repo id: ${x.repo}`);
+    if (x.revision !== undefined && !/^[0-9a-f]{40}$/.test(x.revision)) throw new Error(`revision must be a full commit hash: ${x.revision}`);
+  }
+  if (!manifest.revision) throw new Error('manifest has no revision');
 
   let downloaded = 0;
   let skipped = 0;
@@ -71,7 +75,7 @@ export async function fetchWhisper(opts = {}) {
       skipped++;
       continue;
     }
-    const url = `${HOST}/${manifest.model}/resolve/${manifest.revision}/${entry.path}`;
+    const url = `${HOST}/${entry.repo ?? manifest.repo ?? manifest.model}/resolve/${entry.revision ?? manifest.revision}/${entry.path}`;
     let bytes;
     for (let attempt = 1; ; attempt++) {
       try {
@@ -85,7 +89,7 @@ export async function fetchWhisper(opts = {}) {
       }
     }
     if (!verifyBytes(bytes, entry)) {
-      throw new Error(`sha256 mismatch for ${entry.path} at revision ${manifest.revision}`);
+      throw new Error(`sha256 mismatch for ${entry.path} at revision ${entry.revision ?? manifest.revision}`);
     }
     mkdirSync(dirname(target), { recursive: true });
     const tmp = `${target}.part`;
@@ -102,8 +106,8 @@ export async function fetchWhisper(opts = {}) {
 export async function fetchAll(opts = {}) {
   let downloaded = 0;
   let skipped = 0;
-  for (const manifest of readManifests()) {
-    const r = await fetchWhisper({ ...opts, manifest });
+  // Side by side: the builder has a time limit and the weights are most of the wait.
+  for (const r of await Promise.all(readManifests().map((manifest) => fetchWhisper({ ...opts, manifest })))) {
     downloaded += r.downloaded;
     skipped += r.skipped;
   }

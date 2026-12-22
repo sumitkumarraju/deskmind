@@ -8,14 +8,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fetchWhisper, isSafePath, readManifests, verifyBytes, verifyFile } from './fetch-whisper.mjs';
 
-type Entry = { path: string; sha256: string; size: number };
-type Manifest = { model: string; revision: string; files: Entry[] };
+type Entry = { path: string; sha256: string; size: number; repo?: string; revision?: string };
+type Manifest = { model: string; repo?: string; revision: string; files: Entry[] };
 
 const ROOT = join(import.meta.dirname, '..');
 const manifests = readManifests() as Manifest[];
 const worker = readFileSync(join(ROOT, 'src/speech/whisper.worker.ts'), 'utf8');
 
-// Exactly what a q8 Whisper ASR pipeline in transformers 4.3.2 requests (logged during a load).
+// What a Whisper ASR pipeline in transformers 4.3.2 requests on WebAssembly (logged during a load).
+// On WebGPU it takes one other encoder instead of the quantized one.
 const Q8_FILES = [
   'config.json',
   'generation_config.json',
@@ -26,6 +27,8 @@ const Q8_FILES = [
   'onnx/decoder_model_merged_quantized.onnx',
 ];
 
+const gpuEncoder = (model: string) => (model.endsWith('whisper-small') ? 'q4' : 'fp16');
+
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
 test('manifest pins exactly the worker models and their revisions', () => {
@@ -33,7 +36,7 @@ test('manifest pins exactly the worker models and their revisions', () => {
   assert.deepEqual(pinned.sort(), manifests.map((m) => `${m.model}@${m.revision}`).sort());
   assert.deepEqual(
     manifests.map((m) => m.model).sort(),
-    ['onnx-community/whisper-small', 'onnx-community/whisper-tiny', 'onnx-community/whisper-tiny.en'],
+    ['deskmind/whisper-hinglish', 'onnx-community/whisper-small', 'onnx-community/whisper-tiny', 'onnx-community/whisper-tiny.en'],
   );
 });
 
@@ -48,13 +51,13 @@ test('every manifest file has a 64-hex sha256 and a positive size', () => {
   }
 });
 
-test('manifest paths are relative, safe and exactly the q8 pipeline files', () => {
+test('manifest paths are relative, safe and exactly the pipeline files for both backends', () => {
   for (const manifest of manifests) {
     for (const f of manifest.files) {
       assert.ok(isSafePath(f.path), f.path);
       assert.ok(!f.path.startsWith('/') && !f.path.split('/').includes('..'), f.path);
     }
-    assert.deepEqual([...manifest.files.map((f) => f.path)].sort(), [...Q8_FILES].sort(), manifest.model);
+    assert.deepEqual([...manifest.files.map((f) => f.path)].sort(), [...Q8_FILES, `onnx/encoder_model_${gpuEncoder(manifest.model)}.onnx`].sort(), manifest.model);
   }
 });
 
@@ -99,6 +102,32 @@ test('fetchWhisper downloads from the pinned revision, verifies, then skips veri
     const second = await fetchWhisper({ manifest: m, dest: dir, fetchImpl: fake, log: () => {} });
     assert.deepEqual(second, { downloaded: 0, skipped: 1 });
     assert.equal(urls.length, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a file can come from another pinned repo and is served from the model folder', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'whisper-repo-'));
+  try {
+    const body = new TextEncoder().encode('weights');
+    const file = { sha256: sha(body), size: body.length };
+    const m = {
+      model: 'deskmind/m',
+      repo: 'org/a',
+      revision: 'a'.repeat(40),
+      files: [{ path: 'x.onnx', ...file }, { path: 'y.onnx', ...file, repo: 'org/b', revision: 'b'.repeat(40) }],
+    };
+    const urls: string[] = [];
+    const fake = async (url: string) => {
+      urls.push(url);
+      return new Response(body, { status: 200 });
+    };
+    await fetchWhisper({ manifest: m, dest: dir, fetchImpl: fake, log: () => {} });
+    assert.deepEqual(urls, [`https://huggingface.co/org/a/resolve/${'a'.repeat(40)}/x.onnx`, `https://huggingface.co/org/b/resolve/${'b'.repeat(40)}/y.onnx`]);
+    assert.ok(existsSync(join(dir, 'deskmind/m/y.onnx')));
+    await assert.rejects(fetchWhisper({ manifest: { ...m, files: [{ path: 'z', ...file, repo: '../evil' }] }, dest: dir, fetchImpl: fake, log: () => {} }), /unsafe repo/);
+    await assert.rejects(fetchWhisper({ manifest: { ...m, files: [{ path: 'z', ...file, revision: 'main' }] }, dest: dir, fetchImpl: fake, log: () => {} }), /full commit hash/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

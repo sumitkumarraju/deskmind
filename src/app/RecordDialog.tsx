@@ -3,16 +3,12 @@
 // Audio lives in memory only: the recorder drops its chunks on stop/discard, the 16 kHz PCM is
 // kept in a ref solely so a failed download/transcription can be retried, and every exit path
 // (success, discard, unmount) drops it. Nothing is uploaded or persisted.
-// Live capture (S-01): while recording, every 8 s the new audio is transcribed on device and the
-// uncommitted transcript tail is re-extracted, so tasks appear before Stop. It is best-effort;
-// the full transcript produced on Stop is authoritative and goes through the normal review.
-// Languages, automatic like dictation apps: every live slice is checked by a small detection model
-// (Whisper tiny). English goes through fast tiny.en. When another language is heard, Whisper small
-// is downloaded on demand (once, then cached) with a visible progress line; recording continues
-// and the audio is buffered until small is ready. Small translates live slices to English for the
-// engine; after Stop it transcribes the recording in the spoken language, then translates it as
-// one piece (reusing the live slices was measured to drop sentences a slice cut in half). The
-// picker is an optional override; English-only users never download small.
+// Live capture (S-01): the recording is cut at pauses and each piece is transcribed while people
+// still talk (speech/session.ts), so tasks appear before Stop and only the last piece is left after it.
+// Languages switch by themselves, piece by piece. The Hindi and Hinglish model loads up front for
+// people likely to use it ("I also speak Hindi or Hinglish", on by default from the browser's
+// languages) and otherwise when it is first needed; Whisper small only when another language is
+// heard. The picker is an optional override; English-only users download neither.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Microphone, MicrophoneSlash, Prohibit, WarningCircle, WaveformSlash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
@@ -26,14 +22,14 @@ import { formatDuration } from '../lib/format.ts';
 import { prefersReducedMotion } from '../lib/platform.ts';
 import { navigate } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
-import { createNote, getState } from '../lib/store.ts';
+import { createNote, getState, updateNote } from '../lib/store.ts';
 import { todayIso } from '../engine/dates.ts';
 import { extract } from '../engine/client.ts';
 import { findGaps, resolveBackReferences, type GapInput } from '../engine/gaps.ts';
 import { appendSlice, createLive, mergeLive, type LiveItem, type LiveState } from '../engine/incremental.ts';
 import { toast } from '../lib/toast.ts';
 import { closeRecord, requestAutoExtract, requestImport } from '../lib/ui.ts';
-import { MAX_RECORD_SEC, MODEL_MB, SILENCE_RMS, SMALL_MODEL_MB, WARN_AT_SEC, isSilent, recordingNoteTitle, rms, suspiciousTranscript } from '../speech/audio.ts';
+import { HINGLISH_MODEL_MB, MAX_RECORD_SEC, MODEL_MB, SMALL_MODEL_MB, WARN_AT_SEC, recordingNoteTitle, suspiciousTranscript } from '../speech/audio.ts';
 import {
   RecordError,
   cancelTranscription,
@@ -46,14 +42,8 @@ import {
   type Recorder,
   type SpeechEvents,
 } from '../speech/client.ts';
-import {
-  LANGUAGE_CHOICES,
-  classifyDetection,
-  composeNoteBody,
-  languageForWorker,
-  languageName,
-  type LanguageChoice,
-} from '../speech/languages.ts';
+import { LANGUAGE_CHOICES, composeNoteBody, languageForWorker, languageName, likelyHindiSpeaker, type LanguageChoice, type SpeechResult } from '../speech/languages.ts';
+import { createSession, type Models, type Session } from '../speech/session.ts';
 import { GapCoach } from './GapCoach.tsx';
 import { LiveCapture } from './LiveCapture.tsx';
 import { initialRecordState, needsDiscardConfirm, recordReducer, stepsFor, type RecordErrorKind } from './recordMachine.ts';
@@ -63,21 +53,33 @@ const LANGUAGE_ID = 'record-language';
 const LANGUAGE_HINT_ID = 'record-language-hint';
 const CONFIRM_ID = 'record-discard-title';
 const CLOSE_MS = 150;
-/** Live capture cadence and the minimum new audio worth transcribing (3 s at 16 kHz). */
-const LIVE_EVERY_MS = 8000;
-const LIVE_MIN_SAMPLES = 48_000;
+/** How often new audio is handed to the speech session, which decides where to cut it. */
+const FEED_EVERY_MS = 300;
+const HINDI_KEY = 'deskmind:speaks-hindi';
 
-/**
- * Drops Whisper's non-speech tags such as [BLANK_AUDIO] or (music) from a live slice, and the
- * ellipses it adds where audio was cut mid-sentence (they would read as a sentence break).
- */
-function cleanSlice(text: string): string {
-  return text
-    .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
-    .replace(/^\s*(?:\.{2,}|…)\s*/, '')
-    .replace(/\s*(?:\.{2,}|…)\s*$/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+/** "I also speak Hindi or Hinglish": the saved answer, else a guess from the browser. */
+function readSpeaksHindi(): boolean {
+  try {
+    const saved = localStorage.getItem(HINDI_KEY);
+    if (saved !== null) return saved === '1';
+  } catch {
+    // Storage blocked: use the guess.
+  }
+  return likelyHindiSpeaker(navigator.languages ?? [], Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+
+/** Adds the spoken-language transcript to a note whose tasks are already on screen. */
+async function finishTranscript(session: Session, noteId: string): Promise<void> {
+  let result: SpeechResult;
+  try {
+    result = await session.complete();
+  } catch {
+    return; // the note keeps its English and its tasks
+  }
+  const original = (result.original ?? '').trim();
+  const note = getState().notes.find((n) => n.id === noteId);
+  if (!note || !original || original === (result.english ?? '').trim()) return;
+  updateNote(noteId, { body: `${note.body.trimEnd()}\n\nTranscript (${languageName(result.language)})\n${original}` });
 }
 
 /** Owner/due filled by a later back-reference ("Marco will do that by Friday"), keyed by live item id. */
@@ -123,9 +125,12 @@ function liveCut(window: string): number {
 /** Fixed per-bar shape so the meter reads as a waveform rather than a block. */
 
 type Background = { loaded: number; total: number; ready: boolean; error: boolean };
-/** The on-demand Whisper small download, for non-English speech. */
-type SmallState = { phase: 'idle' | 'loading' | 'ready' | 'error'; loaded: number; total: number };
-const pct = (s: SmallState) => (s.total > 0 ? Math.min(100, Math.floor((s.loaded / s.total) * 100)) : 0);
+type ExtraModel = 'hinglish' | 'multilingual';
+/** A model outside the default download: Hindi and Hinglish, or Whisper small for other languages. */
+type ExtraState = { phase: 'idle' | 'loading' | 'ready' | 'error'; loaded: number; total: number };
+const EXTRA_MB: Record<ExtraModel, number> = { hinglish: HINGLISH_MODEL_MB, multilingual: SMALL_MODEL_MB };
+const idleExtra = (model: ExtraModel): ExtraState => ({ phase: 'idle', loaded: 0, total: EXTRA_MB[model] * 1e6 });
+const pct = (s: ExtraState) => (s.total > 0 ? Math.min(100, Math.floor((s.loaded / s.total) * 100)) : 0);
 
 const ERRORS: Record<RecordErrorKind, { heading: string; body: string; action: string; icon: typeof WarningCircle }> = {
   denied: {
@@ -186,22 +191,20 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   const [choice, setChoice] = useState<LanguageChoice>('auto');
   /** Language of the current recording: picked, or detected by the first live slice / the final pass. */
   const [heard, setHeard] = useState<{ language: string; detected: boolean } | null>(null);
-  /** After Stop: the English translation pass is running. */
-  const [translating, setTranslating] = useState(false);
+  const [hindi, setHindi] = useState(readSpeaksHindi);
+  const hindiRef = useRef(hindi);
   const choiceRef = useRef<LanguageChoice>('auto');
-  /** Non-English language heard in this recording (tiny's guess, or small's once it has run). */
-  const otherRef = useRef<string | null>(null);
-  /** The language Whisper small itself detected, which is more reliable than tiny's guess. */
-  const smallLangRef = useRef<string | null>(null);
   const defaultsRef = useRef<Promise<void> | null>(null);
-  // On-demand Whisper small: download state for the "Downloading Hindi support… N%" line.
-  const [small, setSmall] = useState<SmallState>({ phase: 'idle', loaded: 0, total: SMALL_MODEL_MB * 1e6 });
-  const smallRef = useRef(small);
-  const smallLoadRef = useRef<Promise<void> | null>(null);
+  // Models that load only when needed: download state for the "Downloading Hindi support… N%" line.
+  const [extra, setExtra] = useState<Record<ExtraModel, ExtraState>>(() => ({ hinglish: idleExtra('hinglish'), multilingual: idleExtra('multilingual') }));
+  const extraRef = useRef(extra);
+  const extraLoadRef = useRef<Partial<Record<ExtraModel, Promise<void>>>>({});
 
   const mounted = useRef(true);
   const recorderRef = useRef<Recorder | null>(null);
-  const pcmRef = useRef<Float32Array | null>(null);
+  const sessionRef = useRef<Session | null>(null);
+  /** Samples already handed to the session. */
+  const fedRef = useRef(0);
   const durationRef = useRef(0);
   const bgRef = useRef(bg);
   const transcribingRef = useRef(false);
@@ -209,11 +212,9 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
   const keepRef = useRef<HTMLButtonElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
 
-  // Live capture state. The busy flag keeps a single live job in flight (T-03-07).
+  // Live capture state. Pieces are extracted one after another, in order (T-03-07).
   const liveRef = useRef<LiveState>(createLive());
-  const liveSampleRef = useRef(0);
-  const liveBusyRef = useRef(false);
-  const liveJobRef = useRef<Promise<void> | null>(null);
+  const liveChainRef = useRef<Promise<void>>(Promise.resolve());
   const [live, setLive] = useState<LiveState>(() => createLive());
   // Gap coach (F-1): back-reference fills live in a ref for the async loop, mirrored to state for render.
   const overridesRef = useRef<Map<string, { owner: string | null; due: string | null }>>(new Map());
@@ -267,37 +268,40 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     return p;
   }, [updateBg]);
 
-  const updateSmall = useCallback((patch: Partial<SmallState>) => {
-    const prev = smallRef.current;
+  const updateExtra = useCallback((model: ExtraModel, patch: Partial<ExtraState>) => {
+    const prev = extraRef.current[model];
     const next = { ...prev, ...patch };
-    smallRef.current = next;
-    if (next.phase !== prev.phase || pct(next) !== pct(prev)) {
-      if (mounted.current) setSmall(next);
-    }
+    extraRef.current = { ...extraRef.current, [model]: next };
+    if ((next.phase !== prev.phase || pct(next) !== pct(prev)) && mounted.current) setExtra(extraRef.current);
   }, []);
 
-  /** Starts (once) the on-demand Whisper small download. The browser caches it for next time. */
-  const ensureSmall = useCallback((): Promise<void> => {
-    if (smallLoadRef.current) return smallLoadRef.current;
-    updateSmall({ phase: 'loading' });
-    const p = preloadModel('multilingual', {
-      onDownload: (loaded, total) => updateSmall({ loaded, total: total > 0 ? total : smallRef.current.total }),
-    }).then(
-      () => updateSmall({ phase: 'ready' }),
-      (e: unknown) => {
-        smallLoadRef.current = null;
-        const msg = e instanceof Error ? e.message : String(e);
-        if (msg !== 'cancelled') updateSmall({ phase: 'error' });
-        throw e;
-      },
-    );
-    smallLoadRef.current = p;
-    p.catch(() => {});
-    return p;
-  }, [updateSmall]);
+  /** Loads (once) a model outside the default download. The browser caches it for next time. */
+  const ensureExtra = useCallback(
+    (model: ExtraModel): Promise<void> => {
+      const running = extraLoadRef.current[model];
+      if (running) return running;
+      updateExtra(model, { phase: 'loading' });
+      const p = preloadModel(model, {
+        onDownload: (loaded, total) => updateExtra(model, { loaded, total: total > 0 ? total : extraRef.current[model].total }),
+      }).then(
+        () => updateExtra(model, { phase: 'ready' }),
+        (e: unknown) => {
+          delete extraLoadRef.current[model];
+          const msg = e instanceof Error ? e.message : String(e);
+          if (msg !== 'cancelled') updateExtra(model, { phase: 'error' });
+          throw e;
+        },
+      );
+      extraLoadRef.current[model] = p;
+      p.catch(() => {});
+      return p;
+    },
+    [updateExtra],
+  );
 
   const dropAudio = useCallback(() => {
-    pcmRef.current = null;
+    sessionRef.current?.cancel();
+    sessionRef.current = null;
   }, []);
 
   /** Closes with the 150 ms exit animation, then unmounts via onClose. */
@@ -316,10 +320,18 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       dispatch({ type: 'fail', kind: 'unsupported' });
       return;
     }
-    void Promise.all([isModelCached('english'), isModelCached('detect')]).then(([a, b]) => {
-      if (mounted.current) dispatch({ type: 'cached', cached: a && b });
-    });
-  }, [updateBg]);
+    // Models already on this device are loaded now, so they are warm before the first word.
+    void (async () => {
+      const [a, b] = await Promise.all([isModelCached('english'), isModelCached('detect')]);
+      if (!mounted.current) return;
+      dispatch({ type: 'cached', cached: a && b });
+      if (a && b) await loadDefaults();
+      for (const model of ['hinglish', 'multilingual'] as const) {
+        const wanted = model === 'hinglish' ? hindiRef.current : true;
+        if (wanted && (await isModelCached(model)) && mounted.current) await ensureExtra(model);
+      }
+    })().catch(() => {});
+  }, [ensureExtra, loadDefaults]);
 
   // Unmount: always release the microphone and drop audio.
   useEffect(
@@ -327,114 +339,100 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       mounted.current = false;
       recorderRef.current?.discard();
       recorderRef.current = null;
-      pcmRef.current = null;
-      if (transcribingRef.current) {
+      if (transcribingRef.current || sessionRef.current) {
         transcribingRef.current = false;
+        sessionRef.current?.cancel();
+        sessionRef.current = null;
         cancelTranscription();
       }
     },
     [],
   );
 
-  const runTranscription = useCallback(async () => {
-    const pcm = pcmRef.current;
-    if (!pcm) return;
-    if (bgRef.current.error) {
-      dispatch({ type: 'fail', kind: 'download', keepAudio: true });
-      return;
-    }
-    transcribingRef.current = true;
-    let original: string;
-    let english: string;
-    let language: string;
-    const progress: SpeechEvents = {
-      onProgress: (done, total) => {
-        if (mounted.current) dispatch({ type: 'progress', done, total });
-      },
-    };
-    try {
-      await loadDefaults();
-      if (!mounted.current) return;
-      const picked = languageForWorker(choiceRef.current);
-      // Which path: the picked language, else what live slices heard, else one check of the start.
-      let other = picked && picked !== 'en' ? picked : picked === 'en' ? null : otherRef.current;
-      if (!picked && !other && rms(pcm.subarray(0, 30 * 16000)) >= SILENCE_RMS / 4) {
-        const d = await detectLanguage(pcm.slice(0, 30 * 16000));
-        if (classifyDetection(d) === 'other') other = d.language;
-      }
-      if (!mounted.current) return;
-      if (!other) {
-        // English: fast tiny.en. Transfer a copy; the original stays for retries.
-        setHeard({ language: 'en', detected: !picked });
-        const spoken = await transcribe(new Float32Array(pcm), { model: 'english', language: null, task: 'transcribe' }, progress);
-        original = spoken.text;
-        english = original;
-        language = 'en';
-      } else {
-        otherRef.current = other;
-        setHeard({ language: smallLangRef.current ?? other, detected: !picked });
-        await ensureSmall();
+  /** After Stop: waits for the last piece, then opens the note with its tasks. */
+  const runTranscription = useCallback(
+    async (again = false) => {
+      const session = sessionRef.current;
+      if (!session) return;
+      transcribingRef.current = true;
+      let result: SpeechResult;
+      try {
+        result = await (again ? session.retry() : session.finish());
+      } catch (e) {
+        transcribingRef.current = false;
         if (!mounted.current) return;
-        // Small names the language itself unless the user picked one or a live slice already did.
-        const spoken = await transcribe(
-          new Float32Array(pcm),
-          { model: 'multilingual', language: picked ?? smallLangRef.current, task: 'transcribe' },
-          {
-            ...progress,
-            onLanguage: (lang, detected) => {
-              if (mounted.current) setHeard({ language: lang, detected });
-            },
-          },
-        );
-        original = spoken.text;
-        language = spoken.language;
-        english = language === 'en' ? original : '';
-        if (language !== 'en' && mounted.current) {
-          setTranslating(true);
-          try {
-            english = cleanSlice((await transcribe(new Float32Array(pcm), { model: 'multilingual', language, task: 'translate' })).text);
-          } finally {
-            if (mounted.current) setTranslating(false);
-          }
-        }
+        const msg = e instanceof Error ? e.message : String(e);
+        if (msg === 'cancelled') return;
+        dispatch({ type: 'fail', kind: msg.startsWith('download:') ? 'download' : 'transcribe', keepAudio: true });
+        return;
       }
-    } catch (e) {
       transcribingRef.current = false;
       if (!mounted.current) return;
-      const msg = e instanceof Error ? e.message : String(e);
-      if (msg === 'cancelled') return;
-      if (msg.startsWith('download:')) {
-        updateBg({ error: true, ready: false });
-        dispatch({ type: 'fail', kind: 'download', keepAudio: true });
-      } else {
-        dispatch({ type: 'fail', kind: 'transcribe', keepAudio: true });
+      if (!session.heard() || suspiciousTranscript(result.original || result.english || '', durationRef.current)) {
+        dropAudio();
+        dispatch({ type: 'fail', kind: 'silent' });
+        return;
       }
-      return;
-    }
-    transcribingRef.current = false;
-    if (!mounted.current) return;
-    if (suspiciousTranscript(original, durationRef.current)) {
-      dropAudio();
-      dispatch({ type: 'fail', kind: 'silent' });
-      return;
-    }
-    dispatch({ type: 'creating' });
-    const note = createNote(recordingNoteTitle(new Date()), composeNoteBody({ original, english, language }));
-    requestAutoExtract(note.id);
-    navigate(formatRoute({ view: 'note', id: note.id, decisionStart: null, query: null }));
-    dropAudio();
-    dispatch({ type: 'finished', noteId: note.id });
-    toast({ text: 'Transcript ready. Audio was not saved.' });
-    finish();
-  }, [dropAudio, ensureSmall, finish, loadDefaults, updateBg]);
+      dispatch({ type: 'creating' });
+      const note = createNote(recordingNoteTitle(new Date()), composeNoteBody(result));
+      requestAutoExtract(note.id);
+      navigate(formatRoute({ view: 'note', id: note.id, decisionStart: null, query: null }));
+      // The session lives on only to write the rest of the transcript, then its audio is gone.
+      sessionRef.current = null;
+      dispatch({ type: 'finished', noteId: note.id });
+      if (result.original === null) {
+        void finishTranscript(session, note.id);
+        toast({ text: 'Tasks ready. Finishing the transcript in the background.' });
+      } else toast({ text: 'Transcript ready. Audio was not saved.' });
+      finish();
+    },
+    [dropAudio, finish],
+  );
+
+  /** One finished piece of speech, in English: re-extract the open tail of the live transcript. */
+  const addLive = useCallback((text: string) => {
+    const step = async () => {
+      if (!mounted.current) return;
+      const { state: appended, window, windowStart } = appendSlice(joinContinuation(liveRef.current, text), text);
+      liveRef.current = appended;
+      if (!window.trim()) return;
+      const result = await extract(window, { meetingDate: todayIso(), roster: getState().members });
+      if (!mounted.current) return;
+      const cut = liveCut(window);
+      const settled = { actions: result.actions.filter((a) => a.end <= cut), decisions: result.decisions.filter((d) => d.end <= cut) };
+      const prevCommitted = liveRef.current.committed;
+      const next = mergeLive(liveRef.current, settled, windowStart);
+      liveRef.current = next;
+      setLive(next);
+      // Later speech can answer an earlier gap: fill owner/due from back-references.
+      const fresh = next.text.slice(prevCommitted, next.committed).trim();
+      if (!fresh || next.items.length === 0) return;
+      const opts = { roster: getState().members, meetingDate: todayIso() };
+      let inputs: readonly GapInput[] = next.items.map((i) => gapInput(i, overridesRef.current));
+      let changed = false;
+      for (const sentence of fresh.split(/(?<=[.!?])\s+/)) {
+        const resolved = resolveBackReferences(inputs, sentence, opts);
+        if (resolved === inputs) continue;
+        inputs = resolved;
+        changed = true;
+      }
+      if (!changed) return;
+      const map = new Map(overridesRef.current);
+      for (const g of inputs) if (g.owner || g.due) map.set(g.id, { owner: g.owner, due: g.due });
+      overridesRef.current = map;
+      setOverrides(map);
+    };
+    // Best-effort: the note's own extraction after Stop is authoritative.
+    liveChainRef.current = liveChainRef.current.then(step).catch(() => {});
+  }, []);
 
   const start = useCallback(async () => {
     dispatch({ type: 'start' });
-    // Download (or load from cache) the default models while the user talks.
+    // Download (or load from cache) the models while the user talks.
     if (!bgRef.current.ready) void loadDefaults().catch(() => {});
-    // A picked non-English language needs small straight away.
     const picked = languageForWorker(choiceRef.current);
-    if (picked && picked !== 'en') void ensureSmall().catch(() => {});
+    if (picked === 'hi' || (!picked && hindiRef.current)) void ensureExtra('hinglish').catch(() => {});
+    else if (picked && picked !== 'en') void ensureExtra('multilingual').catch(() => {});
     let rec: Recorder;
     try {
       rec = await startRecording();
@@ -448,28 +446,46 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     }
     recorderRef.current = rec;
     stoppingRef.current = false;
+    fedRef.current = 0;
     liveRef.current = createLive();
-    liveSampleRef.current = 0;
-    otherRef.current = picked && picked !== 'en' ? picked : null;
-    smallLangRef.current = otherRef.current;
+    liveChainRef.current = Promise.resolve();
+    const models: Models = {
+      detect: (pcm) => detectLanguage(pcm),
+      transcribe: (pcm, opts) => transcribe(pcm, opts),
+      ensure: ensureExtra,
+      ready: (model) => extraRef.current[model].phase === 'ready',
+    };
+    sessionRef.current = createSession({
+      models,
+      // Asked again on every use, so a retry after a failed download starts a new one.
+      defaults: loadDefaults,
+      picked,
+      hindi: hindiRef.current,
+      onEnglish: addLive,
+      onLanguage: (language) => {
+        if (mounted.current) setHeard({ language, detected: !picked });
+      },
+      onProgress: (done, total) => {
+        if (mounted.current) dispatch({ type: 'progress', done, total });
+      },
+    });
     setHeard(picked ? { language: picked, detected: false } : null);
     setLive(liveRef.current);
     overridesRef.current = new Map();
     setOverrides(new Map());
     dispatch({ type: 'granted', at: Date.now() });
-  }, [ensureSmall, loadDefaults]);
+  }, [addLive, ensureExtra, loadDefaults]);
 
   const stop = useCallback(async () => {
     const rec = recorderRef.current;
     if (!rec || stoppingRef.current) return;
     stoppingRef.current = true;
     recorderRef.current = null;
-    // Move straight to the step list; decoding the audio happens behind it.
     dispatch({ type: 'stop', durationSec: Math.min(rec.elapsedSec(), MAX_RECORD_SEC) });
     const b = bgRef.current;
     if (b.ready) dispatch({ type: 'modelReady' });
     else if (b.loaded > 0) dispatch({ type: 'download', loaded: b.loaded, total: b.total });
-    let res: { pcm: Float32Array; durationSec: number; peakRms: number };
+    let res: Awaited<ReturnType<Recorder['stop']>>;
     try {
       res = await rec.stop();
     } catch {
@@ -477,147 +493,50 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
       return;
     }
     if (!mounted.current) return;
-    if (isSilent(res.durationSec, res.peakRms)) {
-      dispatch({ type: 'fail', kind: 'silent' });
-      return;
-    }
-    // The speech worker runs one job at a time: let an in-flight live slice finish first so the
-    // final transcription never sees 'busy'.
-    const pendingLive = liveJobRef.current;
-    if (pendingLive) await pendingLive;
-    if (!mounted.current) return;
-    pcmRef.current = res.pcm;
     durationRef.current = res.durationSec;
+    sessionRef.current?.push(res.pcm.subarray(Math.max(0, fedRef.current - res.startSample)));
     void runTranscription();
   }, [runTranscription]);
 
-  /** One live capture step: snapshot new audio, transcribe it, re-extract the open tail. */
-  const liveTick = useCallback(() => {
+  /** Hands new audio to the session, which cuts it at pauses and transcribes each piece. */
+  const feed = useCallback(async () => {
     const rec = recorderRef.current;
-    if (!rec || liveBusyRef.current || !bgRef.current.ready || transcribingRef.current) return;
-    liveBusyRef.current = true;
-    const job = (async () => {
-      try {
-        const { pcm, endSample } = await rec.snapshot(liveSampleRef.current);
-        if (pcm.length < LIVE_MIN_SAMPLES || !mounted.current || recorderRef.current !== rec) return;
-        const picked = languageForWorker(choiceRef.current);
-        let other: string | null = picked && picked !== 'en' ? picked : null;
-        if (!picked) {
-          // Waiting for small: keep buffering (the next tick takes everything since liveSampleRef).
-          if (otherRef.current && smallRef.current.phase !== 'ready') return;
-          other = otherRef.current;
-          // Check every slice, so a meeting that switches language is caught. Quiet slices keep the current path.
-          if (rms(pcm) >= SILENCE_RMS / 4) {
-            const d = await detectLanguage(pcm.slice(0, 30 * 16000));
-            if (!mounted.current || recorderRef.current !== rec) return;
-            const kind = classifyDetection(d);
-            if (kind === 'other') other = d.language;
-            else if (kind === 'en') other = null;
-          }
-        }
-        let slice;
-        if (other) {
-          if (!otherRef.current) otherRef.current = other;
-          setHeard({ language: smallLangRef.current ?? other, detected: !picked });
-          void ensureSmall().catch(() => {});
-          if (smallRef.current.phase !== 'ready') return;
-          // English for the engine; small names the language on its first slice.
-          slice = await transcribe(pcm, { model: 'multilingual', language: picked ?? smallLangRef.current, task: 'translate' });
-          if (!mounted.current || recorderRef.current !== rec) return;
-          if (!smallLangRef.current && slice.language !== 'en') {
-            smallLangRef.current = slice.language;
-            otherRef.current = slice.language;
-            setHeard({ language: slice.language, detected: !picked });
-          }
-        } else {
-          if (!picked) setHeard({ language: 'en', detected: true });
-          slice = await transcribe(pcm, { model: 'english', language: null, task: 'transcribe' });
-          if (!mounted.current || recorderRef.current !== rec) return;
-        }
-        const text = cleanSlice(slice.text);
-        liveSampleRef.current = endSample;
-        if (!text) return;
-        const { state: appended, window, windowStart } = appendSlice(joinContinuation(liveRef.current, text), text);
-        liveRef.current = appended;
-        if (!window.trim()) return;
-        const result = await extract(window, { meetingDate: todayIso(), roster: getState().members });
-        if (!mounted.current) return;
-        const cut = liveCut(window);
-        const settled = { actions: result.actions.filter((a) => a.end <= cut), decisions: result.decisions.filter((d) => d.end <= cut) };
-        const prevCommitted = liveRef.current.committed;
-        const next = mergeLive(liveRef.current, settled, windowStart);
-        liveRef.current = next;
-        setLive(next);
-        // Later speech can answer an earlier gap: fill owner/due from back-references.
-        const fresh = next.text.slice(prevCommitted, next.committed).trim();
-        if (fresh && next.items.length > 0) {
-          const opts = { roster: getState().members, meetingDate: todayIso() };
-          let inputs: readonly GapInput[] = next.items.map((i) => gapInput(i, overridesRef.current));
-          let changed = false;
-          for (const sentence of fresh.split(/(?<=[.!?])\s+/)) {
-            const resolved = resolveBackReferences(inputs, sentence, opts);
-            if (resolved === inputs) continue;
-            inputs = resolved;
-            changed = true;
-          }
-          if (changed) {
-            const map = new Map(overridesRef.current);
-            for (const g of inputs) if (g.owner || g.due) map.set(g.id, { owner: g.owner, due: g.due });
-            overridesRef.current = map;
-            setOverrides(map);
-          }
-        }
-      } catch {
-        // Best-effort: the full pass on Stop is authoritative.
-      } finally {
-        liveBusyRef.current = false;
-        liveJobRef.current = null;
-      }
-    })();
-    liveJobRef.current = job;
-  }, [ensureSmall]);
+    if (!rec || stoppingRef.current) return;
+    try {
+      const { pcm, endSample } = await rec.snapshot(fedRef.current);
+      if (recorderRef.current !== rec || endSample <= fedRef.current) return;
+      fedRef.current = endSample;
+      sessionRef.current?.push(pcm);
+    } catch {
+      // Stopped in between: stop() hands over the rest.
+    }
+  }, []);
 
   const stopRef = useRef(stop);
   useEffect(() => {
     stopRef.current = stop;
   }, [stop]);
 
-  const retry = useCallback(async () => {
-    if (!pcmRef.current) {
+  const retry = useCallback(() => {
+    if (!sessionRef.current) {
       dispatch({ type: 'reset' });
       return;
     }
-    const download = state.phase === 'error' && state.kind === 'download';
     dispatch({ type: 'stop', durationSec: durationRef.current });
-    if (download) {
-      updateBg({ error: false, loaded: 0 });
-      try {
-        await loadDefaults();
-      } catch (e) {
-        if (!mounted.current) return;
-        const msg = e instanceof Error ? e.message : String(e);
-        if (msg === 'cancelled') return;
-        updateBg({ error: true });
-        dispatch({ type: 'fail', kind: 'download', keepAudio: true });
-        return;
-      }
-      if (!mounted.current) return;
-    } else if (bgRef.current.ready) {
-      dispatch({ type: 'modelReady' });
-    }
-    void runTranscription();
-  }, [loadDefaults, runTranscription, state, updateBg]);
+    if (bgRef.current.ready) dispatch({ type: 'modelReady' });
+    else updateBg({ error: false, loaded: 0 });
+    void runTranscription(true);
+  }, [runTranscription, updateBg]);
 
   const discard = useCallback(() => {
     recorderRef.current?.discard();
     recorderRef.current = null;
-    if (state.phase === 'transcribing' || transcribingRef.current) {
-      transcribingRef.current = false;
-      cancelTranscription();
-    }
+    const busy = sessionRef.current !== null || transcribingRef.current;
+    transcribingRef.current = false;
     dropAudio();
+    if (busy) cancelTranscription();
     finish();
-  }, [dropAudio, finish, state.phase]);
+  }, [dropAudio, finish]);
 
   const requestClose = useCallback(() => {
     if (needsDiscardConfirm(state)) {
@@ -640,8 +559,8 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         return;
       case 'download':
       case 'transcribe':
-        if (state.canRetryTranscription && pcmRef.current) {
-          void retry();
+        if (state.canRetryTranscription && sessionRef.current) {
+          retry();
           return;
         }
         dispatch({ type: 'reset' });
@@ -687,12 +606,12 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
     };
   }, [recording, reduced]);
 
-  // Live capture loop; cleared on stop, discard and unmount (the phase leaves 'recording').
+  // Feed loop; cleared on stop, discard and unmount (the phase leaves 'recording').
   useEffect(() => {
     if (!recording) return undefined;
-    const id = window.setInterval(liveTick, LIVE_EVERY_MS);
+    const id = window.setInterval(() => void feed(), FEED_EVERY_MS);
     return () => window.clearInterval(id);
-  }, [recording, liveTick]);
+  }, [recording, feed]);
 
   const steps = stepsFor(state, { totalMb: MODEL_MB });
   const transcribingNow = state.phase === 'transcribing';
@@ -748,7 +667,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
           )}
         </div>
         <ModelLine bg={bg} />
-        <LanguageLine heard={heard} small={small} />
+        <LanguageLine heard={heard} extra={extra} />
         <LiveCapture items={live.items} listening={bg.ready} />
         {live.items.length > 0 && <GapCoach gaps={liveGaps} heading="Before you hang up" />}
         <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
@@ -770,7 +689,7 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
         <div className="mt-6">
           <StepList steps={steps} />
         </div>
-        <LanguageLine heard={heard} small={small} translating={translating} align="start" />
+        <LanguageLine heard={heard} extra={extra} align="start" />
         <p className="mt-4 text-[12px] leading-4 text-muted">Recordings have no speaker names. Check owners in the review step.</p>
         {transcribingNow && (
           <div className="mt-6 flex justify-end">
@@ -827,8 +746,29 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
                 ))}
               </select>
               <p id={LANGUAGE_HINT_ID} className="mt-1 text-[12px] leading-4 text-muted">
-                Auto switches when it hears another language and downloads {SMALL_MODEL_MB} MB more the first time. Tasks are written in English; the note keeps what was said.
+                Auto switches by itself when it hears another language, and downloads up to {SMALL_MODEL_MB} MB more the first time. Tasks are written in English; the note keeps what was said.
               </p>
+              <label className="mt-3 flex min-h-6 cursor-pointer items-center gap-2 text-[14px] leading-5 text-ink">
+                <input
+                  type="checkbox"
+                  checked={hindi}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    hindiRef.current = on;
+                    setHindi(on);
+                    try {
+                      localStorage.setItem(HINDI_KEY, on ? '1' : '0');
+                    } catch {
+                      // Storage blocked: applies to this recording only.
+                    }
+                  }}
+                  className="size-4 accent-[var(--accent)]"
+                />
+                I also speak Hindi or Hinglish
+              </label>
+              {hindi && extra.hinglish.phase === 'idle' && cached === false && (
+                <p className="mt-1 text-[12px] leading-4 text-muted">Adds a {HINGLISH_MODEL_MB} MB download the first time.</p>
+              )}
             </div>
           </>
         )}
@@ -877,19 +817,20 @@ export default function RecordDialog({ onClose }: { onClose(): void }) {
 /** The language Whisper is using for this recording, once known. Announced politely. */
 function LanguageLine({
   heard,
-  small,
-  translating = false,
+  extra,
   align = 'center',
 }: {
   heard: { language: string; detected: boolean } | null;
-  small: SmallState;
-  translating?: boolean;
+  extra: Record<ExtraModel, ExtraState>;
   align?: 'center' | 'start';
 }) {
-  const name = heard && heard.language !== 'en' ? languageName(heard.language) : 'other language';
-  let text = heard ? `Language: ${languageName(heard.language)}${heard.detected ? ' (detected)' : ''}${translating ? '. Translating to English' : ''}` : '';
-  if (small.phase === 'loading') text = `Downloading ${name} support… ${pct(small)}%. Recording continues.`;
-  else if (small.phase === 'error') text = `Could not download ${name} support. It will retry after you stop.`;
+  const other = heard && heard.language !== 'en' && heard.language !== 'hinglish' ? languageName(heard.language) : 'other language';
+  const names: Record<ExtraModel, string> = { hinglish: 'Hindi and Hinglish', multilingual: other };
+  const busy = (['hinglish', 'multilingual'] as const).find((m) => extra[m].phase === 'loading' && extra[m].loaded > 0);
+  const failed = (['hinglish', 'multilingual'] as const).find((m) => extra[m].phase === 'error');
+  let text = heard ? `Language: ${languageName(heard.language)}${heard.detected ? ' (detected)' : ''}` : '';
+  if (busy) text = `Downloading ${names[busy]} support… ${pct(extra[busy])}%.`;
+  else if (failed) text = `Could not download ${names[failed]} support. It will retry after you stop.`;
   return (
     <p
       role="status"

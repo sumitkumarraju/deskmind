@@ -1,16 +1,20 @@
 // Messages between the main thread and the speech worker. Pure types and validators.
-import { isWhisperLanguage, type SpeechTask } from './languages.ts';
+import { isWhisperLanguage, type LanguageScores, type SpeechTask } from './languages.ts';
 
 /**
- * The three Whisper models the worker can load (pinned in scripts/whisper-manifest.json):
+ * The Whisper models the worker can load (pinned in scripts/whisper-manifest.json):
  * - 'english': whisper-tiny.en, the fast default for English speech.
  * - 'detect': multilingual whisper-tiny, used only to tell English from other languages.
- * - 'multilingual': whisper-small, loaded only once non-English speech is heard.
+ * - 'hinglish': whisper-base fine-tuned by Oriserve to write Hindi and Hinglish in Latin letters.
+ * - 'multilingual': whisper-small, loaded only once another language is heard.
  */
-export type SpeechModel = 'english' | 'detect' | 'multilingual';
+export type SpeechModel = 'english' | 'detect' | 'hinglish' | 'multilingual';
+export type TranscribeModel = Exclude<SpeechModel, 'detect'>;
+/** Where a model's encoder runs. The decoder always runs on WebAssembly. */
+export type SpeechDevice = 'webgpu' | 'wasm';
 
 export function isSpeechModel(x: unknown): x is SpeechModel {
-  return x === 'english' || x === 'detect' || x === 'multilingual';
+  return x === 'english' || x === 'detect' || x === 'hinglish' || x === 'multilingual';
 }
 
 export type ToWorker =
@@ -21,9 +25,8 @@ export type ToWorker =
       type: 'transcribe';
       id: number;
       audio: Float32Array;
-      /** 'english' (tiny.en, English only) or 'multilingual' (small). */
-      model: 'english' | 'multilingual';
-      /** Whisper language code, or null for small to detect it. Ignored by 'english'. */
+      model: TranscribeModel;
+      /** Whisper language code, or null for small to detect it. Ignored by the other two. */
       language: string | null;
       /** 'transcribe': text in the spoken language. 'translate': English text. */
       task: SpeechTask;
@@ -31,9 +34,9 @@ export type ToWorker =
 
 export type FromWorker =
   | { type: 'download'; model: SpeechModel; loaded: number; total: number }
-  | { type: 'loaded'; model: SpeechModel }
+  | { type: 'loaded'; model: SpeechModel; device: SpeechDevice }
   | { type: 'cached'; model: SpeechModel; cached: boolean }
-  | { type: 'detected'; id: number; language: string; probability: number; english: number }
+  | { type: 'detected'; id: number; scores: LanguageScores }
   | { type: 'language'; id: number; language: string; detected: boolean }
   | { type: 'progress'; id: number; done: number; total: number }
   | { type: 'partial'; id: number; text: string }
@@ -52,7 +55,8 @@ export function isToWorker(x: unknown): x is ToWorker {
   if (m.type !== 'transcribe') return false;
   return (
     job &&
-    (m.model === 'english' || m.model === 'multilingual') &&
+    isSpeechModel(m.model) &&
+    m.model !== 'detect' &&
     (m.language === null || isWhisperLanguage(m.language)) &&
     (m.task === 'transcribe' || m.task === 'translate')
   );

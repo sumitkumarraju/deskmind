@@ -28,15 +28,13 @@ export type RecordAction =
   | { type: 'stop'; durationSec: number }
   | { type: 'download'; loaded: number; total: number }
   | { type: 'modelReady' }
+  /** Seconds of speech transcribed, of the seconds of speech recorded. */
   | { type: 'progress'; done: number; total: number }
   | { type: 'creating' }
   | { type: 'finished'; noteId: string }
   | { type: 'reset' };
 
 export const initialRecordState: RecordState = { phase: 'ready', cached: null };
-
-/** Seconds of new audio each Whisper window covers (30 s chunks with a 5 s stride on each side). */
-const SEC_PER_WINDOW = 20;
 
 export function recordReducer(s: RecordState, a: RecordAction): RecordState {
   switch (a.type) {
@@ -132,7 +130,8 @@ export function stepsFor(s: RecordState, sizes: { totalMb: number }): RecordStep
   } else if (s.creating) {
     transcribe = { id: 'transcribe', label: 'Transcribing', state: 'done' };
   } else {
-    const heard = Math.min(s.durationSec, s.done * SEC_PER_WINDOW);
+    // Most of it was transcribed while recording; pauses count as done with the speech around them.
+    const heard = s.total > 0 ? (s.done / s.total) * s.durationSec : 0;
     transcribe = {
       id: 'transcribe',
       label: 'Transcribing',

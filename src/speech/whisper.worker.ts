@@ -4,14 +4,15 @@
 // network traffic is the one-time model download from Deskmind's own origin (/models/<model>/...),
 // cached by the browser. The weights are fetched at build from pinned revisions and checked against
 // the sha256 manifest (scripts/fetch-whisper.mjs, scripts/whisper-manifest.json), so nothing goes
-// to huggingface.co (D-5). All models run q8 on single-threaded WASM.
-// Three models, loaded on demand (protocol.ts SpeechModel):
-// - 'english' whisper-tiny.en: the fast default for English (kept because multilingual tiny lost a
-//   task and the decision in the English smoke).
-// - 'detect' whisper-tiny: one encoder pass plus one decoder step per slice, to tell English from
-//   other languages.
-// - 'multilingual' whisper-small: loaded only once non-English speech is heard. 'transcribe'
-//   writes what was said in that language, 'translate' writes it in English.
+// to huggingface.co (D-5). Models load on demand (protocol.ts SpeechModel):
+// - 'english' whisper-tiny.en: the fast default for English.
+// - 'detect' whisper-tiny: one encoder pass plus one decoder step, to tell languages apart.
+// - 'hinglish' Whisper-Hindi2Hinglish-Swift: Hindi and Hinglish, written in Latin letters.
+// - 'multilingual' whisper-small: any other language, transcribed and translated to English.
+// The encoder is most of the work and always reads a 30 s window, so it runs on WebGPU where the
+// browser has it (Swift: 2000 ms down to 50 ms per piece on an M5) and on one WASM thread elsewhere. The
+// decoder is the same q8 file on WASM in both cases. Threaded WASM would need COOP/COEP headers,
+// which Amplify Gen 3 cannot send for a static site.
 import {
   env,
   ModelRegistry,
@@ -24,8 +25,8 @@ import {
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import ortMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import { SAMPLE_RATE, windowCount } from './audio.ts';
-import { collapseRepeats, effectiveTask, isWhisperLanguage, looksLooped, looksTruncated, type SpeechTask } from './languages.ts';
-import { isToWorker, type FromWorker, type SpeechModel } from './protocol.ts';
+import { HINGLISH, collapseRepeats, effectiveTask, isWhisperLanguage, looksLooped, looksTruncated, type SpeechTask } from './languages.ts';
+import { isToWorker, type FromWorker, type SpeechDevice, type SpeechModel, type TranscribeModel } from './protocol.ts';
 
 // Weights come only from our own origin: transformers requests `${localModelPath}${model}/<file>`.
 env.allowRemoteModels = false;
@@ -38,6 +39,8 @@ const TASK = 'automatic-speech-recognition';
 const MODELS: Record<SpeechModel, { id: string; revision: string }> = {
   english: { id: 'onnx-community/whisper-tiny.en', revision: '794207fec2761281fe63a23a94b7e9f53a4efbc1' },
   detect: { id: 'onnx-community/whisper-tiny', revision: 'ff4177021cc41f7db950912b73ea4fdf7d01d8e7' },
+  // Assembled by scripts/fetch-whisper.mjs from two ONNX exports of Oriserve/Whisper-Hindi2Hinglish-Swift.
+  hinglish: { id: 'deskmind/whisper-hinglish', revision: '5f3742e111fdb0ee9f6d5356e325a47bd7783b98' },
   multilingual: { id: 'onnx-community/whisper-small', revision: '36050c46d777d46dc4b5f43f6d90574fc38f8732' },
 };
 // The ASR pipeline for a Whisper model always carries a WhisperTokenizer; the pipeline type is generic.
@@ -56,24 +59,67 @@ const REPETITION_PENALTY = 1.15;
 const post = (msg: FromWorker) => self.postMessage(msg);
 const errMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Encoder file per model on WebGPU. Accuracy matches q8 on our human test sets (README, Speech accuracy). */
+const GPU_ENCODER: Record<SpeechModel, 'fp16' | 'q4'> = { english: 'fp16', detect: 'fp16', hinglish: 'fp16', multilingual: 'q4' };
+
+type Adapter = { features: { has(name: string): boolean }; isFallbackAdapter?: boolean; info?: { isFallbackAdapter?: boolean } };
+let gpu: Promise<boolean> | null = null;
+/** WebGPU with 16-bit floats, on real hardware. Software adapters are slower than WASM. */
+function gpuUsable(): Promise<boolean> {
+  gpu ??= (async () => {
+    try {
+      const api = (navigator as unknown as { gpu?: { requestAdapter(): Promise<Adapter | null> } }).gpu;
+      const adapter = await api?.requestAdapter();
+      return !!adapter && adapter.features.has('shader-f16') && !(adapter.isFallbackAdapter ?? adapter.info?.isFallbackAdapter);
+    } catch {
+      return false;
+    }
+  })();
+  return gpu;
+}
+const devices = new Map<SpeechModel, SpeechDevice>();
+const loaded = (model: SpeechModel): FromWorker => ({ type: 'loaded', model, device: devices.get(model) ?? 'wasm' });
+
+function backend(model: SpeechModel, device: SpeechDevice) {
+  return device === 'webgpu'
+    ? ({ dtype: { encoder_model: GPU_ENCODER[model], decoder_model_merged: 'q8' }, device: { encoder_model: 'webgpu', decoder_model_merged: 'wasm' } } as const)
+    : ({ dtype: 'q8', device: 'wasm' } as const);
+}
+
 const pipes = new Map<SpeechModel, Promise<AutomaticSpeechRecognitionPipeline>>();
 
 function load(model: SpeechModel): Promise<AutomaticSpeechRecognitionPipeline> {
   const existing = pipes.get(model);
   if (existing) return existing;
   const { id, revision } = MODELS[model];
-  const p = pipeline(TASK, id, {
-    revision,
-    dtype: 'q8',
-    device: 'wasm',
-    progress_callback: (info: unknown) => {
-      // v4 aggregates bytes across every model file in 'progress_total' events.
-      const i = info as { status?: string; loaded?: number; total?: number };
-      if (i.status === 'progress_total' && typeof i.loaded === 'number' && typeof i.total === 'number') {
-        post({ type: 'download', model, loaded: i.loaded, total: i.total });
-      }
-    },
-  }) as Promise<AutomaticSpeechRecognitionPipeline>;
+  const create = async (device: SpeechDevice): Promise<AutomaticSpeechRecognitionPipeline> => {
+    const pipe = (await pipeline(TASK, id, {
+      revision,
+      ...backend(model, device),
+      progress_callback: (info: unknown) => {
+        // v4 aggregates bytes across every model file in 'progress_total' events.
+        const i = info as { status?: string; loaded?: number; total?: number };
+        if (i.status === 'progress_total' && typeof i.loaded === 'number' && typeof i.total === 'number') {
+          post({ type: 'download', model, loaded: i.loaded, total: i.total });
+        }
+      },
+    })) as AutomaticSpeechRecognitionPipeline;
+    // Compiles the shaders now, not on the first sentence.
+    if (device === 'webgpu') await warmUp(pipe);
+    devices.set(model, device);
+    return pipe;
+  };
+  const p = (async () => {
+    if (!(await gpuUsable())) return create('wasm');
+    try {
+      return await create('webgpu');
+    } catch (e) {
+      // A driver that cannot run the encoder: use WASM for every model from here on.
+      console.warn('Speech: WebGPU failed, using WebAssembly.', errMessage(e));
+      gpu = Promise.resolve(false);
+      return create('wasm');
+    }
+  })();
   // A failed download must not stay memoized, or retry would never fetch again (Pitfall 7).
   const memo = p.catch((e: unknown) => {
     pipes.delete(model);
@@ -83,11 +129,15 @@ function load(model: SpeechModel): Promise<AutomaticSpeechRecognitionPipeline> {
   return memo;
 }
 
+async function warmUp(p: AutomaticSpeechRecognitionPipeline): Promise<void> {
+  const config = p.model.generation_config as unknown as { decoder_start_token_id: number };
+  const { input_features } = (await p.processor(new Float32Array(SAMPLE_RATE))) as { input_features: Tensor };
+  const start = new Tensor('int64', BigInt64Array.from([BigInt(config.decoder_start_token_id)]), [1, 1]);
+  await p.model({ input_features, decoder_input_ids: start });
+}
+
 /** Language probabilities for the opening 30 s: softmax over Whisper's language tokens after <|startoftranscript|>. */
-async function languageScores(
-  p: AutomaticSpeechRecognitionPipeline,
-  audio: Float32Array,
-): Promise<{ language: string; probability: number; english: number }> {
+async function languageScores(p: AutomaticSpeechRecognitionPipeline, audio: Float32Array): Promise<Record<string, number>> {
   const config = p.model.generation_config as unknown as { decoder_start_token_id: number; lang_to_id: Record<string, number> };
   const { input_features } = (await p.processor(audio.subarray(0, CHUNK_S * SAMPLE_RATE))) as { input_features: Tensor };
   const start = new Tensor('int64', BigInt64Array.from([BigInt(config.decoder_start_token_id)]), [1, 1]);
@@ -95,39 +145,29 @@ async function languageScores(
   const logits = out.logits.data as Float32Array;
   const vocab = out.logits.dims[out.logits.dims.length - 1];
   const offset = logits.length - vocab;
-  const scores: [string, number][] = [];
+  const raw: [string, number][] = [];
   for (const [token, tokenId] of Object.entries(config.lang_to_id)) {
     const code = token.slice(2, -2); // '<|hi|>' → 'hi'
-    if (isWhisperLanguage(code)) scores.push([code, logits[offset + tokenId]]);
+    if (isWhisperLanguage(code)) raw.push([code, logits[offset + tokenId]]);
   }
-  const max = Math.max(...scores.map((s) => s[1]));
-  let sum = 0;
-  for (const s of scores) sum += Math.exp(s[1] - max);
-  let best = 'en';
-  let bestP = 0;
-  let english = 0;
-  for (const [code, v] of scores) {
-    const prob = Math.exp(v - max) / sum;
-    if (code === 'en') english = prob;
-    if (prob > bestP) {
-      bestP = prob;
-      best = code;
-    }
-  }
-  return { language: best, probability: bestP, english };
+  const max = Math.max(...raw.map((s) => s[1]));
+  const sum = raw.reduce((t, s) => t + Math.exp(s[1] - max), 0);
+  return Object.fromEntries(raw.map(([code, v]) => [code, Math.exp(v - max) / sum]));
 }
+
+const topLanguage = (scores: Record<string, number>) => Object.entries(scores).reduce((a, b) => (b[1] > a[1] ? b : a), ['en', 0])[0];
 
 async function detect(id: number, audio: Float32Array): Promise<void> {
   let p: AutomaticSpeechRecognitionPipeline;
   try {
     p = await load('detect');
-    post({ type: 'loaded', model: 'detect' });
+    post(loaded('detect'));
   } catch (e) {
     post({ type: 'error', id, model: 'detect', stage: 'load', message: errMessage(e) });
     return;
   }
   try {
-    post({ type: 'detected', id, ...(await languageScores(p, audio)) });
+    post({ type: 'detected', id, scores: await languageScores(p, audio) });
   } catch (e) {
     post({ type: 'error', id, model: 'detect', stage: 'transcribe', message: errMessage(e) });
   }
@@ -136,14 +176,14 @@ async function detect(id: number, audio: Float32Array): Promise<void> {
 async function transcribe(
   id: number,
   audio: Float32Array,
-  model: 'english' | 'multilingual',
+  model: TranscribeModel,
   picked: string | null,
   requested: SpeechTask,
 ): Promise<void> {
   let p: AutomaticSpeechRecognitionPipeline;
   try {
     p = await load(model);
-    post({ type: 'loaded', model });
+    post(loaded(model));
   } catch (e) {
     post({ type: 'error', id, model, stage: 'load', message: errMessage(e) });
     return;
@@ -151,9 +191,13 @@ async function transcribe(
   try {
     const english = model === 'english';
     // tiny.en is English-only and rejects language/task options.
-    const language = english ? 'en' : (picked ?? (await languageScores(p, audio)).language);
-    post({ type: 'language', id, language, detected: !english && picked === null });
-    const task = effectiveTask(language, requested);
+    // Swift is asked for 'en' because it writes Latin letters; what it hears is Hindi, English or both.
+    const own = english || model === 'hinglish';
+    const language = own ? 'en' : (picked ?? topLanguage(await languageScores(p, audio)));
+    const reported = model === 'hinglish' ? HINGLISH : language;
+    post({ type: 'language', id, language: reported, detected: !own && picked === null });
+    const task = own ? 'transcribe' : effectiveTask(language, requested);
+    const short = audio.length <= CHUNK_S * SAMPLE_RATE;
     const total = windowCount(audio.length);
     let done = 0;
     const run = async (penalty: number | undefined, counts: boolean, timestamps = true): Promise<string> => {
@@ -167,8 +211,7 @@ async function transcribe(
         },
       });
       const out = await p(audio, {
-        chunk_length_s: CHUNK_S,
-        stride_length_s: STRIDE_S,
+        ...(short ? {} : { chunk_length_s: CHUNK_S, stride_length_s: STRIDE_S }),
         ...(timestamps ? { return_timestamps: true } : { return_timestamps: false }),
         ...(english ? {} : { language, task }),
         ...(penalty ? { repetition_penalty: penalty } : {}),
@@ -177,19 +220,20 @@ async function transcribe(
       const first = Array.isArray(out) ? out[0] : out;
       return typeof first?.text === 'string' ? first.text : '';
     };
-    let text = await run(undefined, true);
+    // Small skips ahead when it may write timestamps, and one window does not need them.
+    let text = await run(undefined, true, model !== 'multilingual' || !short);
     if (!english && looksLooped(text)) {
-      const again = await run(REPETITION_PENALTY, false);
+      const again = await run(REPETITION_PENALTY, false, model !== 'multilingual' || !short);
       if (!looksLooped(again) || collapseRepeats(again).length > collapseRepeats(text).length) text = again;
     }
     // A single window that came back nearly empty: decode it once more without timestamps, which
     // cannot skip ahead. Longer audio keeps the timestamped, chunked result.
     const seconds = audio.length / SAMPLE_RATE;
-    if (!english && seconds <= CHUNK_S && looksTruncated(collapseRepeats(text), seconds)) {
+    if (model === 'hinglish' && short && looksTruncated(collapseRepeats(text), seconds)) {
       const again = await run(undefined, false, false);
       if (collapseRepeats(again).trim().length > collapseRepeats(text).trim().length) text = again;
     }
-    post({ type: 'result', id, text: (english ? text : collapseRepeats(text)).trim(), language, task });
+    post({ type: 'result', id, text: (english ? text : collapseRepeats(text)).trim(), language: reported, task });
   } catch (e) {
     post({ type: 'error', id, model, stage: 'transcribe', message: errMessage(e) });
   }
@@ -205,7 +249,7 @@ self.onmessage = async (e: MessageEvent) => {
     case 'load':
       try {
         await load(msg.model);
-        post({ type: 'loaded', model: msg.model });
+        post(loaded(msg.model));
       } catch (err) {
         post({ type: 'error', id: null, model: msg.model, stage: 'load', message: errMessage(err) });
       }
@@ -214,7 +258,7 @@ self.onmessage = async (e: MessageEvent) => {
       let cached = false;
       try {
         const { id, revision } = MODELS[msg.model];
-        cached = await ModelRegistry.is_pipeline_cached(TASK, id, { revision, dtype: 'q8' });
+        cached = await ModelRegistry.is_pipeline_cached(TASK, id, { revision, ...backend(msg.model, (await gpuUsable()) ? 'webgpu' : 'wasm') });
       } catch {
         cached = false;
       }

@@ -71,10 +71,12 @@ test('whisper worker pins the model revision, timestamps and self-hosted wasm', 
     return;
   }
   const src = readFileSync(WORKER, 'utf8');
-  for (const rev of ['794207fec2761281fe63a23a94b7e9f53a4efbc1', 'ff4177021cc41f7db950912b73ea4fdf7d01d8e7', '36050c46d777d46dc4b5f43f6d90574fc38f8732']) {
+  for (const rev of ['794207fec2761281fe63a23a94b7e9f53a4efbc1', 'ff4177021cc41f7db950912b73ea4fdf7d01d8e7', '36050c46d777d46dc4b5f43f6d90574fc38f8732', '5f3742e111fdb0ee9f6d5356e325a47bd7783b98']) {
     assert.ok(src.includes(rev), `pinned revision ${rev} missing`);
   }
   assert.ok(src.includes('return_timestamps: true'), 'return_timestamps: true missing');
+  assert.ok(src.includes('allowRemoteModels = false'), 'remote models must stay off');
+  assert.ok(!src.includes('trust_remote_code'), 'never run code from a model repo');
   assert.ok(src.includes('wasmPaths'), 'self-hosted wasmPaths missing');
 });
 

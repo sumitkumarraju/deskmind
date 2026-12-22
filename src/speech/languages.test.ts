@@ -4,7 +4,6 @@ import {
   LANGUAGE_CHOICES,
   TRANSLATION_HEADING,
   WHISPER_LANGUAGES,
-  classifyDetection,
   collapseRepeats,
   composeNoteBody,
   isWhisperLanguage,
@@ -13,6 +12,8 @@ import {
   languageForWorker,
   languageName,
   effectiveTask,
+  likelyHindiSpeaker,
+  routeSpeech,
 } from './languages.ts';
 
 test('Whisper knows 99 languages, each once', () => {
@@ -51,14 +52,15 @@ test('effectiveTask: English is always a transcribe pass', () => {
   assert.equal(effectiveTask('hi', 'transcribe'), 'transcribe');
 });
 
-test('composeNoteBody keeps the spoken language and appends the English translation', () => {
-  const body = composeNoteBody({ original: 'प्रिया शुक्रवार तक भेजेगी।', english: 'Priya will send it by Friday.', language: 'hi' });
-  assert.equal(body, `Transcript (Hindi)\nप्रिया शुक्रवार तक भेजेगी।\n\n${TRANSLATION_HEADING}\nPriya will send it by Friday.`);
+test('composeNoteBody puts the English first and what was said after it', () => {
+  const body = composeNoteBody({ original: 'WhatsApp install karo.', english: 'Please install WhatsApp.', language: 'hinglish' });
+  assert.equal(body, `${TRANSLATION_HEADING}\nPlease install WhatsApp.\n\nTranscript (Hinglish)\nWhatsApp install karo.`);
   // English, identical text, or a missing side give a single plain transcript.
   assert.equal(composeNoteBody({ original: 'Ship it.', english: 'Ship it.', language: 'en' }), 'Ship it.');
   assert.equal(composeNoteBody({ original: 'Ship it.', english: 'Ship it.', language: 'es' }), 'Ship it.');
-  assert.equal(composeNoteBody({ original: 'Lo enviamos.', english: null, language: 'es' }), 'Lo enviamos.');
-  assert.equal(composeNoteBody({ original: null, english: 'We ship.', language: 'es' }), 'We ship.');
+  assert.equal(composeNoteBody({ original: 'Namaste.', english: '', language: 'hinglish' }), 'Transcript (Hinglish)\nNamaste.');
+  // The transcript is still being written: the heading is there, so it can be added below.
+  assert.equal(composeNoteBody({ original: null, english: 'We ship.', language: 'es' }), `${TRANSLATION_HEADING}\nWe ship.`);
 });
 
 test('collapseRepeats removes Whisper loops but keeps normal text, digits and dots', () => {
@@ -85,12 +87,44 @@ test('looksTruncated flags a near-empty pass over long audio only', () => {
   assert.equal(looksTruncated('我们决定把演示改到下周二。', 6), false);
 });
 
-test('classifyDetection switches only on a clear non-English result', () => {
-  assert.equal(classifyDetection({ language: 'en', english: 0.98 }), 'en');
-  assert.equal(classifyDetection({ language: 'hi', english: 0.13 }), 'other');
-  assert.equal(classifyDetection({ language: 'ja', english: 0.0 }), 'other');
-  // Hinglish opener: mostly English, stays on the English path.
-  assert.equal(classifyDetection({ language: 'en', english: 0.61 }), 'en');
-  assert.equal(classifyDetection({ language: 'te', english: 0.4 }), 'unsure');
-  assert.equal(classifyDetection({ language: 'en', english: 0.28 }), 'unsure');
+// Detection scores below were measured on human recordings and on the reported phrase.
+test('routeSpeech: the reported bug, "WhatsApp install karo", never goes straight to the English model', () => {
+  const heard = [
+    { en: 0.285, hi: 0.463, te: 0.062 },
+    { en: 0.528, ro: 0.07, hi: 0.055, it: 0.054 },
+    { en: 0.411, hi: 0.3, ta: 0.076, te: 0.064 },
+    { en: 0.371, pl: 0.112, ru: 0.091, hi: 0.046 },
+    { en: 0.674, hi: 0.137, bn: 0.092 },
+    { pl: 0.518, it: 0.137, ro: 0.106, en: 0.035, hi: 0.018 },
+    { bn: 0.775, en: 0.122, hi: 0.036 },
+  ];
+  for (const s of heard) assert.ok(['check', 'hinglish'].includes(routeSpeech(s, true).to), JSON.stringify(s));
+  // Without any hint that the speaker knows Hindi, the unclear English-looking ones are still checked.
+  for (const s of heard.slice(0, 5)) assert.ok(['check', 'hinglish'].includes(routeSpeech(s, false).to), JSON.stringify(s));
+});
+
+test('routeSpeech: clear English stays on the English model and needs no other download', () => {
+  for (const en of [0.7, 0.82, 0.95, 0.99]) assert.equal(routeSpeech({ en, de: 0.01 }, false).to, 'english');
+  assert.equal(routeSpeech({ en: 0.97, hi: 0.01 }, true).to, 'english');
+  // Code-mixed speech was measured as high as 0.91, so a Hindi speaker's line at 0.9 is checked.
+  assert.equal(routeSpeech({ en: 0.9, hi: 0.02 }, true).to, 'check');
+});
+
+test('routeSpeech: Hindi and its close relatives go to the Hinglish model', () => {
+  assert.equal(routeSpeech({ hi: 0.99 }, false).to, 'hinglish');
+  assert.equal(routeSpeech({ ur: 0.4, hi: 0.3, pa: 0.1 }, false).to, 'hinglish');
+});
+
+test('routeSpeech: other languages go to Whisper small by name', () => {
+  assert.deepEqual(routeSpeech({ es: 0.98, en: 0.01 }, false), { to: 'other', language: 'es' });
+  assert.deepEqual(routeSpeech({ ja: 0.99 }, true), { to: 'other', language: 'ja' });
+  assert.deepEqual(routeSpeech({ ta: 0.6, ml: 0.35 }, false), { to: 'other', language: 'ta' });
+});
+
+test('likelyHindiSpeaker reads browser languages and time zone', () => {
+  assert.equal(likelyHindiSpeaker(['en-US', 'hi']), true);
+  assert.equal(likelyHindiSpeaker(['en-IN']), true);
+  assert.equal(likelyHindiSpeaker(['en-US'], 'Asia/Kolkata'), true);
+  assert.equal(likelyHindiSpeaker(['en-US', 'es'], 'America/New_York'), false);
+  assert.equal(likelyHindiSpeaker(['hil']), false);
 });
