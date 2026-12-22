@@ -35,9 +35,30 @@ The problem: AI meeting assistants do this well, but they work by sending the re
 
 **On-device extraction engine and our own classifier.** A TypeScript pipeline with no ML or NLP libraries. It reads 9 transcript formats (WebVTT, SRT, Zoom, Teams, Meet, Otter, name-colon, plain notes), splits sentences and clauses, resolves "I'll" to the speaker and "you" to the person addressed, matches names against the roster (typos, nicknames, @mentions), and parses relative dates such as "end of month", "in 3 days" or "by the 5th". Each sentence is labelled action, decision, question or info by our own hashed-feature softmax classifier, trained by `npm run train` on 2,243 sentences we wrote, quantized to int8 and temperature-calibrated. The weights file (`src/engine/weights/classifier.v1.json`) is about 86 KB. It runs in a Web Worker; a 2,000-word transcript takes a median of about 6.5 ms.
 
-**On-device Whisper recording and live capture, in any language.** Record a meeting in the browser and get a transcript note that is extracted straight away. Speech-to-text runs Whisper (8-bit, WebAssembly) through transformers.js in its own Web Worker. The weights download once from this site (pinned revisions, verified by hash at build), never from a third party. During recording, tasks and decisions type into the dialog every 8 seconds while people are still talking.
+**On-device recording that writes as you talk, in English, Hindi and Hinglish.** Record a meeting in the browser and the tasks are there when you press Stop. Speech-to-text runs Whisper models through transformers.js in its own Web Worker: the encoder on WebGPU where the browser has it, on WebAssembly otherwise. The recording is cut at pauses and every piece is transcribed while people are still talking, so only the last piece is left after Stop and the wait does not grow with the length of the meeting. Tasks and decisions appear in the dialog as they are said.
 
-Language switching is automatic, like a dictation app. Each live slice is checked by multilingual Whisper tiny. English goes through fast Whisper tiny.en (both together about 87 MB, the only download for English speakers). When another language is heard (Hindi, Hinglish, Bengali, Tamil, Telugu, Japanese, Chinese, Spanish or any of the 99 Whisper languages), the dialog shows "Downloading Hindi support… N%" and fetches Whisper small (about 252 MB, once, then cached) while recording continues; the audio is buffered and processed once small is ready, and a meeting that switches language mid-way is caught on the next slice. The note keeps the transcript in the spoken language, followed by an on-device English translation, which the English-only extraction engine reads, so tasks and decisions are written in English. An optional picker (Auto by default) can force a language. Non-English recordings run on one WebAssembly thread, so they take a few times their length to finish after Stop (2.4x for a 16 s Hindi clip in our headless Chrome test); English finishes in about 3 s. Verified with synthetic voices in Hindi, Hinglish, Japanese, Chinese, Spanish and English; Tamil, Bengali and Telugu are detected but their translations are weak with Whisper small, so check those tasks in review.
+Languages switch by themselves, piece by piece. English goes to Whisper tiny.en. Hindi and Hinglish go to an open Whisper fine-tune that writes them in Latin letters ("WhatsApp install karo"), and our own rules (`src/speech/hinglish.ts`, no model) turn the requests, plans and decisions into the English the engine reads ("Install WhatsApp"). When it is unclear whether a piece is English or Hinglish, it is checked with the Hinglish model and the words decide. Any other language goes to Whisper small, which translates it to English for the tasks first and adds the transcript to the note afterwards. The note keeps what was said, below the English. "I also speak Hindi or Hinglish" is on by default for browsers set to Hindi or an Indian locale or time zone; it loads that model up front and tips unclear pieces towards a check. The picker can force a language.
+
+Downloads happen once and are cached: about 100 MB for English and language detection (87 MB without WebGPU), 125 MB more for Hindi and Hinglish, and up to 252 MB more the first time another language is heard. English speakers need only the first.
+
+<a id="speech-accuracy"></a>**Speech accuracy, measured on human recordings.** Word error rate (character error rate for Japanese and Chinese), lower is better. Hindi and Hinglish are scored by sound, because the same word can be spelled in two scripts. The sets are small (12 to 35 clips each), so read them as a guide, not a benchmark.
+
+| Speech | Before | Now | Good enough to rely on |
+|--------|--------|-----|------------------------|
+| English, native speakers (FLEURS) | 11.7% | 9.5% | Yes |
+| English, Hindi speakers, spontaneous (HiACC) | 18.4% | 19.3% | Yes, check names |
+| Hinglish, spontaneous (HiACC) | over 100% | 25.2% | Yes for tasks, check details |
+| Hindi, spontaneous (HiACC) | 49.1% | 22.3% | Yes for the transcript; tasks from everyday phrases |
+| Spanish (FLEURS) | 5.2% | 5.2% | Yes |
+| Japanese (FLEURS) | 13.4% | 13.8% | Yes, check the translated wording |
+| Chinese (FLEURS) | 21.8% | 19.9% | Usable, check the translated wording |
+| Tamil (FLEURS) | 69.9% | 69.9% | No |
+| Bengali (FLEURS) | over 100% | over 100% | No |
+| Telugu (FLEURS) | over 100% | over 100% | No |
+
+Whisper knows 99 languages and the app will try any of them, but we have only measured the ones above. Better Tamil, Bengali and Telugu models exist; the ones we found with a usable licence and format are 600 MB or more, too large for a browser download.
+
+From Stop to tasks on screen, in Chrome on an Apple M5 with the models cached: English 0.3 s and Hinglish 0.5 s, the same for a 1-minute and a 5-minute recording. Without WebGPU, English takes about 1 s and Hinglish about 3 s.
 
 **Record a call, both sides.** Two ways, one engine. In the workspace, "Record a call" uses the browser's own tab picker and mixes that tab's sound with your microphone. The browser extension (`extension/`, Chrome, Edge and Brave) starts from a click on the meeting tab and shows live tasks and open questions in a side panel beside the call. The extension holds no audio and makes no network request: the browser hands the tab's sound to the Deskmind tab, which plays it back to you and transcribes it on the device. See [Browser extension](#browser-extension).
 
@@ -70,7 +91,7 @@ Language switching is automatic, like a dictation app. Each live slice is checke
 
 What syncs is limited to structured outcomes: team name and members; task title, status, assignee, due date, priority, board position, blockers and source note title; decision text, date and source note title. The database schema (`migrations/`) has no column for a note body, transcript or audio, and the sync module only sends a whitelisted set of fields (`src/lib/cloud/merge.ts`, covered by tests). Every table has row-level security: you can read and write only your own teams' rows, and deletes are tombstones.
 
-**Zero AI-provider requests.** There is no OpenAI, Anthropic, Bedrock, Gemini or other AI API anywhere in the app. You can check this in the browser network tab while extracting. The Whisper weights (about 87 MB, plus 252 MB the first time another language is heard) download once from this site and the browser caches them; they are fetched at build time from a pinned revision and verified by sha256, so recording makes no request to huggingface.co or any other third party. The WebAssembly runtime is served from Deskmind's own origin. Chrome's Web Speech API is not used, because it sends audio to Google.
+**Zero AI-provider requests.** There is no OpenAI, Anthropic, Bedrock, Gemini or other AI API anywhere in the app. You can check this in the browser network tab while extracting. The speech models (sizes above) download once from this site and the browser caches them; they are fetched at build time from pinned revisions and verified by sha256, so recording makes no request to huggingface.co or any other third party. The WebAssembly runtime is served from Deskmind's own origin. Chrome's Web Speech API is not used, because it sends audio to Google.
 
 ## Architecture
 
@@ -83,7 +104,7 @@ What syncs is limited to structured outcomes: team name and members; task title,
           |                               |                         |
    Engine Web Worker              Whisper Web Worker         Local storage
    ingest > segment >             (transformers.js,          (notes, tasks,
-   classify > refine >            tiny.en / tiny / small)    decisions)
+   classify > refine >            4 speech models)           decisions)
    owner/date/title                                                |
                                                           sync loop (10 s,
                                                           tasks + decisions only)
@@ -99,7 +120,7 @@ What syncs is limited to structured outcomes: team name and members; task title,
 | Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion |
 | UI | Hand-built components plus Aceternity UI components, Phosphor icons, Geist font, three.js (landing only) |
 | Extraction engine | Our own TypeScript NLP pipeline and softmax classifier, in a Web Worker |
-| Speech-to-text | Whisper tiny.en for English, multilingual tiny for language detection, multilingual small on demand for other languages and English translation (ONNX, q8) via `@huggingface/transformers` 4.3.2, in a Web Worker |
+| Speech-to-text | Whisper tiny.en for English, tiny for language detection, Whisper-Hindi2Hinglish-Swift for Hindi and Hinglish, small for other languages (ONNX; encoder on WebGPU or WebAssembly, q8 decoder on WebAssembly) via `@huggingface/transformers` 4.3.2, in a Web Worker |
 | Search, Summary, Ask | Our own BM25 index |
 | Local data | Browser local storage, schema v4 with migrations |
 | Backend | AWS Amplify Gen 3: hosting, email+password auth, managed Postgres with row-level security |
@@ -142,7 +163,7 @@ npm install
 npm run fetch-whisper
 ```
 
-`npm run fetch-whisper` downloads all three Whisper models (about 339 MB) once into `public/models/` from the pinned revisions in `scripts/whisper-manifest.json` and checks each file's sha256. The folder is gitignored; the Amplify build runs the same script before `npm run build`. Everything except recording works without it.
+`npm run fetch-whisper` downloads all four speech models (about 586 MB, with both the WebGPU and the WebAssembly encoders) once into `public/models/` from the pinned revisions in `scripts/whisper-manifest.json` and checks each file's sha256. The folder is gitignored; the Amplify build runs the same script before `npm run build`. Everything except recording works without it.
 
 ### Frontend only
 
@@ -310,6 +331,8 @@ Deskmind is released under the MIT license. The training and eval data are MIT a
 
 - **Aceternity UI**: MacBook Scroll, Background Cubes Grid, Cloud Shader, Text Generate Effect, Typewriter Effect and Signup Form components, plus patterns re-authored in `src/components/ui/`. https://ui.aceternity.com
 - **Whisper tiny.en, tiny and small**: `onnx-community/whisper-tiny.en`, `onnx-community/whisper-tiny`, `onnx-community/whisper-small`, Apache-2.0 ONNX exports of OpenAI Whisper (original MIT). Used only for speech-to-text, language detection and speech translation; extraction is our own engine.
+- **Whisper-Hindi2Hinglish-Swift** by Oriserve: Apache-2.0 fine-tune of Whisper base for Hindi and Hinglish, from community ONNX exports whose weights we compared with the original.
+- **Test recordings** (not included in this repository): HiACC by Shruti Singh (CC BY 4.0), FLEURS by Google (CC BY 4.0), MUCS Hindi-English (CC BY 4.0) and CMU ARCTIC.
 - **transformers.js** (`@huggingface/transformers`): Apache-2.0. Runs Whisper in the browser.
 - **ONNX Runtime Web**: MIT. WebAssembly inference backend, served from our own origin.
 - **three.js**: MIT. Landing intro only.

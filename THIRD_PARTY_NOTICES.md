@@ -21,13 +21,23 @@ Task extraction uses Deskmind's own engine and trained model. Whisper is a third
 ## Whisper weights: tiny.en, tiny and small
 
 - Models and pinned revisions:
-  - `onnx-community/whisper-tiny.en` at `794207fec2761281fe63a23a94b7e9f53a4efbc1` (English speech, about 44 MB)
-  - `onnx-community/whisper-tiny` at `ff4177021cc41f7db950912b73ea4fdf7d01d8e7` (language detection, about 44 MB)
-  - `onnx-community/whisper-small` at `36050c46d777d46dc4b5f43f6d90574fc38f8732` (other languages and English translation, about 252 MB, loaded by the browser only when non-English speech is heard)
+  - `onnx-community/whisper-tiny.en` at `794207fec2761281fe63a23a94b7e9f53a4efbc1` (English speech, about 60 MB with both encoders)
+  - `onnx-community/whisper-tiny` at `ff4177021cc41f7db950912b73ea4fdf7d01d8e7` (language detection, about 60 MB with both encoders)
+  - `onnx-community/whisper-small` at `36050c46d777d46dc4b5f43f6d90574fc38f8732` (other languages and English translation, about 318 MB with both encoders, loaded by the browser only when another language is heard)
 - Licence: Apache-2.0 ONNX exports of OpenAI Whisper (`openai/whisper-*`, Apache-2.0; original Whisper code and weights MIT, https://github.com/openai/whisper/blob/main/LICENSE)
 - Source: https://huggingface.co/onnx-community/whisper-tiny.en, https://huggingface.co/onnx-community/whisper-tiny and https://huggingface.co/onnx-community/whisper-small, at the revisions above
-- Redistribution: Deskmind serves an unmodified copy of seven files from each revision (the configs, tokenizer and the q8 encoder and decoder) from its own origin under `/models/onnx-community/<model>/`, under the Apache-2.0 licence (https://www.apache.org/licenses/LICENSE-2.0). The files are not committed to this repository: `scripts/fetch-whisper.mjs` downloads them at build time from the pinned revisions and fails the build unless each one matches the sha256 and size in `scripts/whisper-manifest.json`.
+- Redistribution: Deskmind serves an unmodified copy of eight files from each revision (the configs, tokenizer, the q8 encoder and decoder, and one encoder for WebGPU) from its own origin under `/models/onnx-community/<model>/`, under the Apache-2.0 licence (https://www.apache.org/licenses/LICENSE-2.0). The files are not committed to this repository: `scripts/fetch-whisper.mjs` downloads them at build time from the pinned revisions and fails the build unless each one matches the sha256 and size in `scripts/whisper-manifest.json`.
 - Use: speech-to-text, language detection and speech-to-English translation only. The browser downloads the weights once from Deskmind's own site and caches them. Audio is processed in the browser and is never uploaded or stored.
+
+## Whisper-Hindi2Hinglish-Swift
+
+- Model: `Oriserve/Whisper-Hindi2Hinglish-Swift` (https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift), a fine-tune of OpenAI Whisper base by Oriserve
+- Licence: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+- ONNX files, unmodified, both Apache-2.0:
+  - `Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX` at `5f3742e111fdb0ee9f6d5356e325a47bd7783b98`: configs, tokenizer, q8 encoder and decoder
+  - `chiragbhatheja/whisper-hindi2hinglish-swift-ONNX` at `f95632efe0ce629d4e506415d6fc65e6873f34f8`: fp16 encoder
+- Provenance check: every weight tensor in the full-precision exports and in the fp16 encoder was compared with Oriserve's original safetensors file and matches (fp16 within rounding). The graphs use standard ONNX operators only. The q8 files were not compared tensor by tensor; their transcripts score the same as full precision on our test sets.
+- Use: Hindi and Hinglish speech-to-text, in the browser. Served from Deskmind's own origin under `/models/deskmind/whisper-hinglish/`, about 148 MB with both encoders, pinned and hash-checked like the models above.
 
 ## Aceternity UI
 
