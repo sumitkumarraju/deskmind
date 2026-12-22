@@ -305,6 +305,41 @@ body {
   }
 }
 
+/* Floating navbar: .glass, clearer, with the same bevelled rim as .liquid. */
+.glass-bar {
+  background: color-mix(in oklch, var(--surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  border-color: transparent;
+  box-shadow:
+    0 0 0 0.5px oklch(0.3 0.02 50 / 0.14),
+    0 12px 32px -14px oklch(0.3 0.04 50 / 0.35),
+    inset 0 1px 0.5px rgb(255 255 255 / 0.95),
+    inset 1.5px 0 1px -0.5px rgb(255 255 255 / 0.8),
+    inset 0 -1px 1px -0.5px oklch(0.3 0.03 50 / 0.18),
+    inset 0 0 10px 3px rgb(255 255 255 / 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+  .glass-bar {
+    box-shadow:
+      0 0 0 0.5px rgb(0 0 0 / 0.6),
+      0 12px 32px -14px rgb(0 0 0 / 0.8),
+      inset 0 1px 0.5px rgb(255 255 255 / 0.36),
+      inset 1.5px 0 1px -0.5px rgb(255 255 255 / 0.2),
+      inset -1.5px -1px 1px -0.5px rgb(255 255 255 / 0.18),
+      inset 0 0 10px 3px rgb(255 255 255 / 0.04);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Avatar orb: tinted glass lit from the top left. --orb-hue comes from the name. */
 .orb {
   color: oklch(0.3 0.07 var(--orb-hue));

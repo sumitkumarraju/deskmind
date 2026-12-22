@@ -58,22 +58,48 @@ const reveal = {
   transition: { duration: 0.6, ease: EASE },
 };
 
+const NAV_LINKS = [
+  { href: '#how', label: 'How it works' },
+  { href: '#features', label: 'Features' },
+  { href: '#try', label: 'Try it' },
+];
+
 function Nav() {
+  const [lit, setLit] = useState<string | null>(null);
   return (
     <Glass
       as="header"
-      className="fixed inset-x-3 top-3 z-50 rounded-full md:inset-x-auto md:left-1/2 md:w-max md:-translate-x-1/2"
+      className="glass-bar fixed inset-x-3 top-3 z-50 rounded-full md:inset-x-auto md:left-1/2 md:w-max md:-translate-x-1/2"
     >
-      <div className="flex h-14 items-center justify-between gap-4 pl-5 pr-2 lg:gap-8">
+      <div className="flex h-14 items-center justify-between gap-4 pl-5 pr-1.5 lg:gap-6">
         <Logo className="min-h-11" />
-        <nav aria-label="Main" className="hidden items-center gap-5 whitespace-nowrap text-[14px] text-muted md:flex lg:gap-6">
-          <a href="#how" className="transition-colors duration-150 hover:text-ink">How it works</a>
-          <a href="#features" className="transition-colors duration-150 hover:text-ink">Features</a>
-          <a href="#try" className="transition-colors duration-150 hover:text-ink">Try it</a>
-        </nav>
-        <WorkspaceLink
-          className="press inline-flex h-11 items-center whitespace-nowrap rounded-full bg-ink px-4 text-[14px] font-medium text-bg hover:opacity-90"
+        <nav
+          aria-label="Main"
+          onPointerLeave={() => setLit(null)}
+          onBlur={() => setLit(null)}
+          className="hidden items-center whitespace-nowrap text-[14px] text-ink md:flex"
         >
+          {NAV_LINKS.map(({ href, label }) => (
+            <a
+              key={href}
+              href={href}
+              onPointerEnter={() => setLit(href)}
+              onFocus={() => setLit(href)}
+              className="relative inline-flex h-10 items-center rounded-full px-3.5"
+            >
+              {lit === href && (
+                <motion.span
+                  layoutId="landing-nav-pill"
+                  aria-hidden
+                  className="liquid absolute inset-0 rounded-full"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
+              <span className="relative">{label}</span>
+            </a>
+          ))}
+        </nav>
+        <WorkspaceLink className="press accent-glass inline-flex h-11 items-center whitespace-nowrap px-5 text-[14px] font-medium">
           Open workspace
         </WorkspaceLink>
       </div>
