@@ -19,7 +19,8 @@ import {
   type BackendClient,
 } from '../lib/cloud/backend.ts';
 
-// Dark theme sky: a warm dusk instead of the source's daytime blue (light theme keeps the source defaults).
+// Warm skies in the product's own colours, instead of the source's daytime blue.
+const DAWN = { skyTopColor: '#e39a70', skyBottomColor: '#fbe0cb', cloudColor: '#fffaf5' } as const;
 const DUSK = { skyTopColor: '#1a1420', skyBottomColor: '#6b3a24', cloudColor: '#f2d9c4' } as const;
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -235,7 +236,7 @@ export function Login() {
     <div className="relative min-h-svh">
       <title>Sign in to Deskmind</title>
       <div aria-hidden className="fixed inset-0">
-        <CloudShader className="h-full min-h-0" {...(dark ? DUSK : {})} />
+        <CloudShader className="h-full min-h-0" {...(dark ? DUSK : DAWN)} />
       </div>
 
       <Glass as="header" className="fixed left-3 top-3 z-20 rounded-full pt-[env(safe-area-inset-top)]">
@@ -407,8 +408,8 @@ function SocialButton({ icon, label, onClick }: { icon: ReactNode; label: string
 const BottomGradient = () => {
   return (
     <>
-      <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-gradient-to-r from-transparent via-cyan-500 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
-      <span className="absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-gradient-to-r from-transparent via-indigo-500 to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100" />
+      <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-gradient-to-r from-transparent via-accent to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
+      <span className="absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-gradient-to-r from-transparent via-accent to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100" />
     </>
   );
 };
