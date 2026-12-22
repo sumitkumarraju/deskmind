@@ -542,7 +542,7 @@ export function Workspace() {
                     aria-label={`Account and workspace: ${profileName ?? 'Guest'}`}
                     className="press liquid flex h-11 w-full items-center gap-2.5 rounded-full px-2 text-left"
                   >
-                    <Avatar name={profileName ?? 'Guest'} />
+                    <Avatar name={profileName || null} />
                     <span className="min-w-0 flex-1 truncate text-[14px] leading-5 text-ink">{profileName ?? 'Guest'}</span>
                     <CaretUpDown size={14} aria-hidden className="mr-1 shrink-0 text-muted" />
                   </button>
@@ -579,7 +579,7 @@ export function Workspace() {
                 panelClassName="bottom-0 left-full ml-2 w-64"
                 trigger={(t) => (
                   <IconButton {...t} label="Account and workspace" tooltip={false}>
-                    <Avatar name={profileName ?? 'Guest'} />
+                    <Avatar name={profileName || null} />
                   </IconButton>
                 )}
               >

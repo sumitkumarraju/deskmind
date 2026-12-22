@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { CalendarBlank, ClockCounterClockwise, Flag, LinkSimple, Lock, WarningCircle } from '@phosphor-icons/react';
+import type { CSSProperties, ReactNode } from 'react';
+import { CalendarBlank, ClockCounterClockwise, Flag, LinkSimple, Lock, User, WarningCircle } from '@phosphor-icons/react';
 import type { Priority } from '../engine/types.ts';
 import type { Status } from '../lib/store.ts';
 import { formatDue as formatRelativeDue, historyLabel, isOverdue, type TaskHistory } from '../lib/format.ts';
@@ -11,20 +11,20 @@ function formatDue(iso: string): string {
 
 const PRIORITY_LABEL: Record<Priority, string> = { high: 'High priority', medium: 'Medium priority', low: 'Low priority' };
 
-/** Theme-aware initial avatar (UI-SPEC Color > Avatars): hue from the name, chroma at or below 0.08. */
-export function Avatar({ name }: { name: string }) {
-  // Warm to green only (15 to 155), so avatars sit with the orange accent.
-  const hue = 15 + ([...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 141);
+/**
+ * Glass orb avatar (index.css .orb): the initial over a hue from the name, or a person icon in the
+ * accent hue when there is no name (guests). Hues run warm to green only (15 to 155), so they sit
+ * with the orange accent.
+ */
+export function Avatar({ name }: { name: string | null }) {
+  const hue = name ? 15 + ([...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 141) : 45;
   return (
     <span
       aria-hidden
-      className="grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-medium leading-4"
-      style={{
-        background: `light-dark(oklch(0.9 0.05 ${hue}), oklch(0.36 0.06 ${hue}))`,
-        color: `light-dark(oklch(0.32 0.08 ${hue}), oklch(0.92 0.04 ${hue}))`,
-      }}
+      className="orb grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-medium leading-4"
+      style={{ '--orb-hue': hue } as CSSProperties}
     >
-      {name.slice(0, 1).toUpperCase()}
+      {name ? [...name][0].toUpperCase() : <User size={14} weight="fill" />}
     </span>
   );
 }
