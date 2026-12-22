@@ -13,7 +13,7 @@ type Props = {
 const CHIP =
   'press inline-flex h-8 shrink-0 snap-start items-center gap-2 rounded-full px-3 text-[14px] leading-5 transition-colors duration-150 [@media(pointer:coarse)]:h-11';
 const ON = 'bg-ink text-bg';
-const OFF = 'border border-line bg-surface text-ink hover:bg-sunken';
+const OFF = 'liquid text-ink hover:brightness-105';
 
 /** Assignee filter chips (D-07): All clears, member and Unassigned chips toggle (multi-select). */
 export function AssigneeFilter({ members, tasks, selected, onChange }: Props) {
@@ -35,7 +35,7 @@ export function AssigneeFilter({ members, tasks, selected, onChange }: Props) {
 
   const all = selected.size === 0;
   return (
-    <div role="group" aria-label="Filter by assignee" className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0">
+    <div role="group" aria-label="Filter by assignee" className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
       <button type="button" aria-pressed={all} onClick={() => onChange(new Set())} className={cn(CHIP, all ? ON : OFF)}>
         All
         <span className={cn('font-mono text-[12px] leading-4 tabular-nums', all ? 'opacity-80' : 'text-muted')}>{boardCount(tasks)}</span>
