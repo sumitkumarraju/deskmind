@@ -6,6 +6,7 @@
 // be decoded or resampled again, and one at the device rate that plays a captured tab back to the
 // user at full quality. Both are created after the capture starts: a background tab may not run an
 // AudioContext until the page is capturing.
+import { recordingContext } from '../recordingContext.ts';
 import { SAMPLE_RATE, rms, smoothLevel } from '../../speech/audio.ts';
 import { canShareTabAudio, dropBefore, joinFrom, planMix, type MixPlan } from './mix.ts';
 import tapUrl from './tap.worklet.ts?worker&url';
@@ -140,7 +141,7 @@ export async function startCall(source: CallSource, events: CallEvents = {}): Pr
       playback.createMediaStreamSource(tab).connect(playback.destination);
       await running(playback);
     }
-    ctx = mixer = new AudioContext({ sampleRate: SAMPLE_RATE });
+    ctx = mixer = recordingContext({ sampleRate: SAMPLE_RATE });
     await running(ctx);
     await ctx.audioWorklet.addModule(tapUrl);
     tap = new AudioWorkletNode(ctx, 'deskmind-tap', { numberOfInputs: 1, numberOfOutputs: 0 });

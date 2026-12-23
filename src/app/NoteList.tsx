@@ -1,14 +1,14 @@
 import { useId, useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { CalendarBlank, CaretDown, Microphone, Plus, UploadSimple } from '@phosphor-icons/react';
+import { CalendarBlank, CaretDown, Microphone, Notepad, Plus, UploadSimple } from '@phosphor-icons/react';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { Menu, MenuItem } from '../components/ui/Menu.tsx';
 import { cn } from '../lib/cn.ts';
 import { IMPORT_LABEL } from '../lib/importFile.ts';
 import { formatUpcoming, upcomingNotes } from '../lib/calendarNotes.ts';
-import { formatListDate, plural, wordCount } from '../lib/format.ts';
 import { navigate } from '../lib/router.ts';
 import { folderCounts } from '../lib/tags.ts';
-import { setFolder, useUi } from '../lib/ui.ts';
+import { openRecordForMeeting, openSchedule, setFolder, useUi } from '../lib/ui.ts';
+import { meetingLink } from '../lib/schedule.ts';
 import { TagDot } from './NoteTags.tsx';
 import { noteHref, sortNotes } from './noteNav.ts';
 import type { Note } from '../lib/store.ts';
@@ -33,14 +33,6 @@ const MAX_FOLDERS = 8;
 
 function Count({ n }: { n: number }) {
   return <span className="font-mono text-[12px] tabular-nums leading-4 text-muted">{n}</span>;
-}
-
-/** One quiet line under a title: when it was edited and what came out of it. */
-function noteMeta(n: Note): string {
-  const x = n.extraction;
-  if (!x) return `${formatListDate(n.updatedAt)} · ${plural(wordCount(n.body), 'word', 'words')}`;
-  const found = [x.actionCount > 0 && plural(x.actionCount, 'task', 'tasks'), x.decisions.length > 0 && plural(x.decisions.length, 'decision', 'decisions')].filter(Boolean).join(', ');
-  return `${formatListDate(n.updatedAt)} · ${found || 'No tasks'}`;
 }
 
 export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth, sidebar, onFolderPick, empty, className }: Props) {
@@ -82,10 +74,10 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
   };
 
   // The sidebar sits on the sunken backdrop, so its rows tint with ink instead of the sunken token.
-  const rowRound = sidebar ? 'rounded-2xl' : 'rounded-lg';
-  const rowOn = sidebar ? 'liquid' : 'bg-sunken';
+  const rowRound = sidebar ? 'rounded-full' : 'rounded-lg';
+  const rowOn = sidebar ? 'bg-ink/[0.07]' : 'bg-sunken';
   const rowHover = sidebar ? 'hover:bg-ink/5' : 'hover:bg-sunken';
-  const rowPad = sidebar ? 'px-3 py-2' : 'p-3';
+  const rowPad = sidebar ? 'px-3 py-2.5' : 'p-3';
 
   const Heading = fullWidth ? 'h1' : 'h2';
 
@@ -105,7 +97,7 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                 className="press flex h-8 max-w-full items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium leading-5 text-muted hover:bg-ink/5 hover:text-ink"
               >
                 {folder && <TagDot tag={folder} />}
-                <span className="truncate">{folder ?? 'All notes'}</span>
+                <span className="truncate first-letter:uppercase">{folder ?? 'All notes'}</span>
                 <CaretDown size={12} weight="bold" aria-hidden className="shrink-0" />
               </button>
             )}
@@ -115,27 +107,43 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
             </MenuItem>
             {folders.slice(0, MAX_FOLDERS).map((f) => (
               <MenuItem key={f.tag} checked={f.tag === folder} onSelect={() => pick(f.tag)} icon={<TagDot tag={f.tag} />} trailing={<Count n={f.count} />}>
-                {f.tag}
+                <span className="block truncate first-letter:uppercase">{f.tag}</span>
               </MenuItem>
             ))}
           </Menu>
         )}
         <Heading
           tabIndex={fullWidth ? -1 : undefined}
-          className={`min-w-0 flex-1 truncate text-[13px] font-medium leading-5 text-muted outline-none max-md:text-[24px] max-md:leading-8 max-md:tracking-[-0.02em] max-md:text-ink${folders.length > 0 ? ' md:sr-only' : ' md:pl-2'}`}
+          className={`min-w-0 flex-1 truncate text-[13px] font-medium leading-5 text-ink outline-none md:text-muted max-md:text-[24px] max-md:leading-8 max-md:tracking-[-0.02em] ${folders.length > 0 ? ' md:sr-only' : ' md:pl-2'}`}
         >
           Notes
         </Heading>
-        <span data-tour="capture" className="flex items-center gap-1 rounded-lg">
-        <IconButton label="New note" onClick={onNew} className="max-md:size-11">
-          <Plus size={16} aria-hidden />
-        </IconButton>
-        <IconButton label={IMPORT_LABEL} onClick={onImport} className="max-md:size-11">
-          <UploadSimple size={16} aria-hidden />
-        </IconButton>
-        <IconButton label="Record meeting" onClick={onRecord} className="max-md:size-11">
-          <Microphone size={16} aria-hidden />
-        </IconButton>
+        {/* The desktop sidebar and the phone tab bar have their own Record button. */}
+        <span className="flex items-center gap-1">
+          {!sidebar && (
+            <IconButton label="Record a meeting" data-tour="capture" onClick={onRecord} className="max-md:hidden">
+              <Microphone size={16} aria-hidden />
+            </IconButton>
+          )}
+          <Menu
+            label="Add"
+            panelClassName="right-0 top-full mt-1 w-72 max-w-[calc(100vw-32px)]"
+            trigger={(t) => (
+              <IconButton {...t} label="Add a note" tooltip={!t['aria-expanded']} className="max-md:size-11">
+                <Plus size={16} aria-hidden />
+              </IconButton>
+            )}
+          >
+            <MenuItem icon={<Notepad size={16} aria-hidden />} onSelect={onNew}>
+              New note
+            </MenuItem>
+            <MenuItem icon={<CalendarBlank size={16} aria-hidden />} onSelect={openSchedule}>
+              Schedule a meeting or task
+            </MenuItem>
+            <MenuItem icon={<UploadSimple size={16} aria-hidden />} onSelect={onImport}>
+              {IMPORT_LABEL}
+            </MenuItem>
+          </Menu>
         </span>
       </div>
       {folders.length > 0 && (
@@ -154,7 +162,7 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                 )}
               >
                 <TagDot tag={f.tag} />
-                {f.tag}
+                <span className="inline-block first-letter:uppercase">{f.tag}</span>
                 <span className={cn('font-mono text-[12px] tabular-nums', on ? 'text-bg/70' : 'text-muted')}>{f.count}</span>
               </button>
             );
@@ -190,7 +198,7 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                       </a>
                       <button
                         type="button"
-                        onClick={onRecord}
+                        onClick={() => openRecordForMeeting({ id: n.id, mode: n.plan ?? (meetingLink(n.body) ? 'call' : 'mic'), auto: false })}
                         aria-label={`Record ${n.title.trim() || 'meeting'}`}
                         className="press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[12px] font-medium leading-4 text-ink hover:border-line-strong max-md:h-11"
                       >
@@ -222,7 +230,6 @@ export function NoteList({ notes, activeId, onNew, onImport, onRecord, fullWidth
                     )}
                   >
                     <span className="block truncate text-[14px] leading-5">{n.title.trim() || 'Untitled note'}</span>
-                    <span className="mt-0.5 block truncate text-[12px] leading-4 text-muted">{noteMeta(n)}</span>
                   </a>
                 </li>
               );

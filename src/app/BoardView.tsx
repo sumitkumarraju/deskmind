@@ -3,6 +3,7 @@ import { Kanban, Path, UsersThree } from '@phosphor-icons/react';
 import { AssigneeFilter } from './AssigneeFilter.tsx';
 import { BoardColumn } from './BoardColumn.tsx';
 import { TaskDrawer } from './TaskDrawer.tsx';
+import { UpNextCard } from './UpNextCard.tsx';
 import { useBoardDrag, type DragActive, type DragDrop } from './useBoardDrag.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
@@ -326,18 +327,19 @@ export function BoardView() {
           <div className="flex shrink-0 items-center gap-3">
             {showCritical && pathIds.length === 0 && <span className="text-[12px] leading-4 text-muted">No blocked tasks yet.</span>}
             <Button
-              variant={showCritical ? 'ink' : 'secondary'}
+              variant={showCritical ? 'ink' : 'ghost'}
               size="sm"
               aria-pressed={showCritical}
               onClick={() => setShowCritical((v) => !v)}
               icon={<Path size={16} weight="bold" aria-hidden />}
-              className="[@media(pointer:coarse)]:h-11"
+              className="max-md:-my-3 max-md:-ml-3.5 [@media(pointer:coarse)]:h-11"
             >
               Critical path
             </Button>
           </div>
         </div>
       )}
+      <UpNextCard tasks={tasks} notes={notes} />
     </div>
   );
   const drawer = <TaskDrawer task={openTaskObj} members={members} notes={notes} onClose={() => navigate('/app/board')} />;

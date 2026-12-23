@@ -26,13 +26,14 @@ import { formatDuration } from '../lib/format.ts';
 import { prefersReducedMotion } from '../lib/platform.ts';
 import { navigate } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
-import { createNote, getState, updateNote } from '../lib/store.ts';
+import { createNote, getState, saveRecording, updateNote } from '../lib/store.ts';
 import { todayIso } from '../engine/dates.ts';
 import { extract } from '../engine/client.ts';
 import { findGaps, resolveBackReferences, type GapInput } from '../engine/gaps.ts';
 import { appendSlice, createLive, mergeLive, type LiveItem, type LiveState } from '../engine/incremental.ts';
 import { toast } from '../lib/toast.ts';
-import { closeRecord, requestAutoExtract, requestImport } from '../lib/ui.ts';
+import { closeRecord, requestAutoExtract, requestImport, type RecordMeeting } from '../lib/ui.ts';
+import { meetingLink } from '../lib/schedule.ts';
 import { HINGLISH_MODEL_MB, MAX_RECORD_SEC, MODEL_MB, SMALL_MODEL_MB, WARN_AT_SEC, recordingNoteTitle, suspiciousTranscript } from '../speech/audio.ts';
 import {
   RecordError,
@@ -58,6 +59,8 @@ const LANGUAGE_ID = 'record-language';
 const LANGUAGE_HINT_ID = 'record-language-hint';
 const CONFIRM_ID = 'record-discard-title';
 const CLOSE_MS = 150;
+/** Time to say no before a planned meeting starts recording. */
+const COUNTDOWN_SEC = 10;
 /** How often new audio is handed to the speech session, which decides where to cut it. */
 const FEED_EVERY_MS = 300;
 const HINDI_KEY = 'deskmind:speaks-hindi';
@@ -220,12 +223,16 @@ const MODES = [
 const PANEL_ERROR: Partial<Record<RecordErrorKind, CallErrorCode>> = { silent: 'silent', download: 'download', 'no-tab-audio': 'no-tab-audio' };
 
 /** `callCode`: opened by the browser extension, which hands over the call and shows the live state. */
-export default function RecordDialog({ onClose, callCode = null }: { onClose(): void; callCode?: string | null }) {
+export default function RecordDialog({ onClose, callCode = null, meeting = null }: { onClose(): void; callCode?: string | null; meeting?: RecordMeeting | null }) {
   const [state, dispatch] = useReducer(recordReducer, initialRecordState);
   const [open, setOpen] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>(callCode ? 'call' : 'mic');
+  const [mode, setMode] = useState<Mode>(callCode ? 'call' : (meeting?.mode ?? 'mic'));
+  /** The planned meeting this records, as it was when the dialog opened. */
+  const [planned] = useState(() => (meeting ? (getState().notes.find((n) => n.id === meeting.id) ?? null) : null));
+  const [countdown, setCountdown] = useState<number | null>(meeting?.auto && meeting.mode === 'mic' ? COUNTDOWN_SEC : null);
   const modeRef = useRef<Mode>(mode);
+  const fromExtension = useRef(callCode !== null);
   const [callMic, setCallMic] = useState<'asking' | 'on' | 'off'>('on');
   const [canCall] = useState(callSupported);
   const limitSec = mode === 'call' ? MAX_CALL_SEC : MAX_RECORD_SEC;
@@ -418,7 +425,10 @@ export default function RecordDialog({ onClose, callCode = null }: { onClose(): 
         return;
       }
       dispatch({ type: 'creating' });
-      const note = createNote(modeRef.current === 'call' ? recordingNoteTitle(new Date()).replace('Recording', 'Call') : recordingNoteTitle(new Date()), composeNoteBody(result));
+      const text = composeNoteBody(result);
+      const source = modeRef.current !== 'call' ? 'recording' : fromExtension.current ? 'extension' : 'call';
+      const title = recordingNoteTitle(new Date());
+      const note = (planned && saveRecording(planned.id, text, source)) ?? createNote(source === 'recording' ? title : title.replace('Recording', 'Call'), text, source);
       requestAutoExtract(note.id);
       navigate(formatRoute({ view: 'note', id: note.id, decisionStart: null, query: null }));
       // The session lives on only to write the rest of the transcript, then its audio is gone.
@@ -431,7 +441,7 @@ export default function RecordDialog({ onClose, callCode = null }: { onClose(): 
       } else toast({ text: 'Transcript ready. Audio was not saved.' });
       finish();
     },
-    [dropAudio, finish],
+    [dropAudio, finish, planned],
   );
 
   /** One finished piece of speech, in English: re-extract the open tail of the live transcript. */
@@ -473,6 +483,7 @@ export default function RecordDialog({ onClose, callCode = null }: { onClose(): 
 
   const start = useCallback(async (source: CallSource = { via: 'share' }) => {
     dispatch({ type: 'start' });
+    setCountdown(null);
     // Download (or load from cache) the models while the user talks.
     if (!bgRef.current.ready) void loadDefaults().catch(() => {});
     const picked = languageForWorker(choiceRef.current);
@@ -529,6 +540,17 @@ export default function RecordDialog({ onClose, callCode = null }: { onClose(): 
     setOverrides(new Map());
     dispatch({ type: 'granted', at: Date.now() });
   }, [addLive, ensureExtra, loadDefaults]);
+
+  const counting = countdown !== null && state.phase === 'ready';
+  useEffect(() => {
+    if (!counting) return undefined;
+    const end = Date.now() + COUNTDOWN_SEC * 1000;
+    return startTicker(() => {
+      const left = Math.ceil((end - Date.now()) / 1000);
+      if (left > 0) setCountdown(left);
+      else void start();
+    });
+  }, [counting, start]);
 
   const stop = useCallback(async () => {
     const rec = recorderRef.current;
@@ -698,6 +720,7 @@ export default function RecordDialog({ onClose, callCode = null }: { onClose(): 
     callDoneRef.current = callDone;
   }, [callDone]);
 
+  const callUrl = planned ? meetingLink(planned.body) : null;
   const steps = stepsFor(state, { totalMb: MODEL_MB });
   const transcribingNow = state.phase === 'transcribing';
 
@@ -811,6 +834,21 @@ export default function RecordDialog({ onClose, callCode = null }: { onClose(): 
           </p>
         ) : (
           <>
+            {planned && (
+              <p dir="auto" className="mt-1 truncate text-[14px] leading-5 text-muted">
+                {planned.title}
+              </p>
+            )}
+            {counting && (
+              <p role="timer" aria-live="off" className="mt-3 text-[14px] font-medium leading-5 text-ink">
+                Recording starts in <span className="tabular-nums">{countdown}</span> {countdown === 1 ? 'second' : 'seconds'}. Tell everyone they are being recorded.
+              </p>
+            )}
+            {mode === 'call' && callUrl && (
+              <a href={callUrl} target="_blank" rel="noopener noreferrer" className="press mt-3 inline-flex h-9 items-center rounded-full border border-line-strong px-4 text-[14px] font-medium leading-5 text-ink hover:bg-sunken max-md:h-11">
+                Open the call
+              </a>
+            )}
             <Segmented
               label="What to record"
               layoutId="record-mode"
@@ -820,6 +858,7 @@ export default function RecordDialog({ onClose, callCode = null }: { onClose(): 
               onChange={(m) => {
                 modeRef.current = m;
                 setMode(m);
+                setCountdown(null);
               }}
             />
             <p className="mt-4 text-[14px] leading-5 text-muted">
@@ -884,10 +923,10 @@ export default function RecordDialog({ onClose, callCode = null }: { onClose(): 
         )}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" size="lg" onClick={requestClose}>
-            Not now
+            {counting ? 'Do not record' : 'Not now'}
           </Button>
           <Button ref={startRef} variant="primary" size="lg" disabled={waiting || connecting || (mode === 'call' && !canCall)} onClick={() => void start()}>
-            {connecting ? 'Connecting' : waiting ? (mode === 'call' ? 'Waiting for the tab' : 'Waiting for microphone') : mode === 'call' ? 'Choose the call' : 'Start recording'}
+            {connecting ? 'Connecting' : waiting ? (mode === 'call' ? 'Waiting for the tab' : 'Waiting for microphone') : mode === 'call' ? 'Choose the call' : counting ? 'Start now' : 'Start recording'}
           </Button>
         </div>
       </div>

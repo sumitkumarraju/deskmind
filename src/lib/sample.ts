@@ -81,9 +81,10 @@ export function sampleState(today: string, uuid: () => string, now: string = `${
   return {
     teamName: 'Northwind Product',
     members: [...SAMPLE_MEMBERS],
+    // One category each, the kind of meeting: never its language or topic.
     notes: [
-      { id: earlierId, title: EARLIER_TITLE, body: EARLIER_NOTE, createdAt: earlierAt, updatedAt: earlierAt, extraction: null, tags: ['launch'] },
-      { id: currentId, title: 'Weekly product sync', body: SAMPLE_NOTE, createdAt: now, updatedAt: now, extraction: null, tags: ['product', 'launch'] },
+      { id: earlierId, title: EARLIER_TITLE, body: EARLIER_NOTE, createdAt: earlierAt, updatedAt: earlierAt, extraction: null, tags: ['planning'] },
+      { id: currentId, title: 'Weekly product sync', body: SAMPLE_NOTE, createdAt: now, updatedAt: now, extraction: null, tags: ['weekly sync'] },
     ],
     tasks: [billing, hiring, statusPage, venueThen, venueNow, csv, demo, send],
   };

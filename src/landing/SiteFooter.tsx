@@ -1,5 +1,5 @@
 import { ArrowRight, Play } from '@phosphor-icons/react';
-import SmokeWindFooter from '../components/ui/smoke-wind-footer.tsx';
+import HalftoneWordmarkFooter from '../components/ui/halftone-wordmark-footer.tsx';
 import { DemoLink } from './DemoLink.tsx';
 import { ExtensionLink } from './ExtensionLink.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
@@ -10,7 +10,7 @@ const REPO = 'https://github.com/sumitkumarraju/deskmind';
 const anchor = (label: string, href: string) => ({
   key: label,
   node: (
-    <a className="sm-a" href={href}>
+    <a className="hw-a" href={href}>
       {label}
     </a>
   ),
@@ -24,9 +24,9 @@ const COLUMNS = [
   {
     title: 'Workspace',
     links: [
-      { key: 'open', node: <WorkspaceLink className="sm-a">Open app</WorkspaceLink> },
-      { key: 'extension', node: <ExtensionLink className="sm-a">Browser extension</ExtensionLink> },
-      { key: 'demo', node: <DemoLink className="sm-a">Demo meeting</DemoLink> },
+      { key: 'open', node: <WorkspaceLink className="hw-a">Open app</WorkspaceLink> },
+      { key: 'extension', node: <ExtensionLink className="hw-a">Browser extension</ExtensionLink> },
+      { key: 'demo', node: <DemoLink className="hw-a">Demo meeting</DemoLink> },
     ],
   },
   {
@@ -37,8 +37,8 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <SmokeWindFooter
-      word="DESKMIND"
+    <HalftoneWordmarkFooter
+      word="deskmind"
       heading="Run your next meeting through it."
       note="No sign up needed. Your notes stay in this browser."
       actions={
@@ -57,7 +57,7 @@ export function SiteFooter() {
       legal={
         <>
           <span>© 2026 Deskmind. Open source under MIT.</span>
-          <a className="sm-a" href="#top">
+          <a className="hw-a" href="#top">
             Back to top
           </a>
         </>

@@ -216,13 +216,13 @@ function showCorner(): void {
   account.hidden = current !== null;
   status.hidden = current === null;
   account.textContent = workspace?.account ?? (DESKMIND_ACCOUNTS ? 'Sign in' : 'Workspace');
-  account.title = workspace?.account ? 'Open your workspace' : 'Optional: share tasks with your team';
+  account.title = workspace?.account ? 'Open your profile and meeting history' : 'Optional: share tasks with your team';
 }
 
 function buildIdle(): void {
   const notes = workspace?.notes ?? [];
   const focused = document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('accent-glass');
-  const all = h('button', { type: 'button', class: 'link' }, 'Open workspace');
+  const all = h('button', { type: 'button', class: 'link' }, 'See all');
   all.addEventListener('click', () => send({ type: 'openWorkspace' }));
   main.replaceChildren(
     ...(gone ? [h('p', { class: 'notice', role: 'alert' }, 'That meeting is no longer in your workspace, so it was taken off this list.')] : []),

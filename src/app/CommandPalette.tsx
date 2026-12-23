@@ -12,6 +12,7 @@ import {
   Scales,
   UploadSimple,
   type Icon,
+  ClockCounterClockwise,
 } from '@phosphor-icons/react';
 import { Dialog } from '../components/ui/Dialog.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
@@ -27,7 +28,7 @@ import { formatRoute } from '../lib/routes.ts';
 import { highlight, snippet } from '../lib/search/index.ts';
 import { parseDecisionDocId, useSearch } from '../lib/search/live.ts';
 import { createNote, getState, useWorkspace } from '../lib/store.ts';
-import { closePalette, openRecord, requestDemo, requestImport, useUi } from '../lib/ui.ts';
+import { closePalette, openRecord, openSchedule, requestDemo, requestImport, useUi } from '../lib/ui.ts';
 
 // Rotating placeholder adapted from https://ui.aceternity.com/components/placeholders-and-vanish-input
 // (rotation only: fade + translateY(8px -> 0), 200 ms, every 3 s; the canvas vanish effect is dropped).
@@ -239,8 +240,20 @@ function PaletteBody() {
             openRecord();
           },
         },
+        {
+          id: 'pa-schedule',
+          group: 'Actions',
+          icon: CalendarBlank,
+          title: 'Schedule a meeting or task',
+          preview: { heading: 'Schedule a meeting or task', text: 'Choose a day and time. The recorder opens by itself when a meeting starts, and a task goes on the board.' },
+          run: () => {
+            closePalette();
+            openSchedule();
+          },
+        },
         { id: 'pa-board', group: 'Actions', icon: Kanban, title: 'Go to board', preview: { heading: 'Board', text: 'Every task by status, with owners, due dates and what is blocking what.' }, run: () => go('/app/board') },
         { id: 'pa-decisions', group: 'Actions', icon: Scales, title: 'Go to decisions', preview: { heading: 'Decisions', text: 'What was decided, in which meeting, and which decisions changed later.' }, run: () => go('/app/decisions') },
+        { id: 'pa-profile', group: 'Actions', icon: ClockCounterClockwise, title: 'Go to profile and history', preview: { heading: 'Profile and history', text: 'Every meeting you recorded, here or with the extension. Download its transcript or report again.' }, run: () => go('/app/profile') },
       ];
       const out = [];
       if (recent.length) {

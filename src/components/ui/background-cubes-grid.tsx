@@ -1,14 +1,142 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { useAnimationFrame, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { cn } from "../../lib/utils.ts";
+
+/* -------------------------------------------------------------------------- */
+/* Frame loop shared by both variants.                                        */
+/* -------------------------------------------------------------------------- */
+
+type CubesScene = {
+  update: (delta: number) => void;
+  /** Scale the drawing buffer; 1 is the sharpest the scene allows. */
+  setQuality: (quality: number) => void;
+  /** Resolves once the shaders are compiled, so the first frame does not stall the page. */
+  ready: Promise<unknown>;
+  dispose: () => void;
+};
+
+/** Phones have dense screens and small GPUs, so they start at a lower pixel ratio. */
+const pixelRatioCap = () => (window.matchMedia("(pointer: coarse)").matches ? 1.25 : 1.5);
+const pixelRatioFor = (quality: number) =>
+  Math.min(window.devicePixelRatio || 1, pixelRatioCap()) * quality;
+
+const QUALITY_STEPS = [1, 0.75, 0.55];
+/** Average frame time that counts as slow (under about 48 frames per second). */
+const SLOW_FRAME_MS = 21;
+const SAMPLE_FRAMES = 24;
+/** Keep the canvas still until this long after the last scroll event. */
+const SCROLL_REST_MS = 140;
+
+/**
+ * Runs a scene only while it is on screen, the tab is visible and the page is not scrolling: a
+ * still canvas costs the compositor nothing, so scrolling gets the whole frame. When frames run
+ * slow it lowers the resolution, and if the lowest step is still slow it calls `onTooSlow`.
+ */
+function useCubesLoop(
+  containerRef: RefObject<HTMLDivElement | null>,
+  create: () => CubesScene | null,
+  deps: unknown[],
+  onTooSlow?: () => void,
+) {
+  const tooSlow = useRef(onTooSlow);
+  useEffect(() => {
+    tooSlow.current = onTooSlow;
+  });
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const scene = create();
+    if (!container || !scene) return;
+    let raf = 0;
+    let last = 0;
+    let visible = false;
+    let compiled = false;
+    let scrolling = false;
+    let rest = 0;
+    let quality = 0;
+    let samples = 0;
+    let total = 0;
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const delta = last ? now - last : 1000 / 60;
+      // The first frames after a start include setup work, so they are not timed.
+      if (last && delta < 250 && ++samples > 0) total += delta;
+      last = now;
+      if (samples >= SAMPLE_FRAMES) {
+        const average = total / samples;
+        samples = 0;
+        total = 0;
+        if (average > SLOW_FRAME_MS) {
+          quality += 1;
+          if (quality >= QUALITY_STEPS.length) {
+            stop();
+            tooSlow.current?.();
+            return;
+          }
+          scene.setQuality(QUALITY_STEPS[quality]);
+          samples = -4;
+        }
+      }
+      scene.update(Math.min(delta / 1000, 0.1));
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const sync = () => {
+      const run = compiled && visible && !scrolling && !document.hidden && quality < QUALITY_STEPS.length;
+      if (run && !raf) {
+        last = 0;
+        samples = -4;
+        total = 0;
+        raf = requestAnimationFrame(frame);
+      } else if (!run && raf) stop();
+    };
+    const onScroll = () => {
+      scrolling = true;
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => {
+        scrolling = false;
+        sync();
+      }, SCROLL_REST_MS);
+      sync();
+    };
+
+    let live = true;
+    const start = () => {
+      if (!live) return;
+      compiled = true;
+      sync();
+    };
+    scene.ready.then(start, start);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(container);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      live = false;
+      stop();
+      window.clearTimeout(rest);
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", sync);
+      scene.dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller lists what rebuilds the scene
+  }, deps);
+}
 
 /* -------------------------------------------------------------------------- */
 /* Isometric variant: a flat field of cubes that ripples under the pointer.   */
@@ -46,6 +174,8 @@ export type IsometricCubesProps = {
   glowColor?: string;
   /** Glow strength. Use 0 to turn it off. */
   glow?: number;
+  /** Called when the device cannot keep up even at the lowest resolution. */
+  onTooSlow?: () => void;
 };
 
 const isoVertexShader = `
@@ -103,7 +233,7 @@ const isoFragmentShader = `
 function createIsometricScene(
   canvas: HTMLCanvasElement,
   container: HTMLDivElement,
-  options: Required<Omit<IsometricCubesProps, "className" | "variant">>,
+  options: Required<Omit<IsometricCubesProps, "className" | "variant" | "onTooSlow">>,
 ) {
   const {
     cellSize,
@@ -203,10 +333,11 @@ function createIsometricScene(
   };
 
   let awake = true;
+  let quality = 1;
   const resize = () => {
     const width = container.clientWidth;
     const viewHeight = container.clientHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(pixelRatioFor(quality));
     renderer.setSize(width, viewHeight, false);
 
     // A tile's top face spans sqrt(2) world units across the screen.
@@ -380,6 +511,13 @@ function createIsometricScene(
     if (energy < 1e-4) awake = false;
   };
 
+  const setQuality = (next: number) => {
+    quality = next;
+    resize();
+  };
+
+  resize();
+  const ready = renderer.compileAsync(scene, camera);
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   window.addEventListener("pointermove", onPointerMove);
@@ -392,7 +530,7 @@ function createIsometricScene(
     renderer.dispose();
   };
 
-  return { update, dispose };
+  return { update, setQuality, ready, dispose };
 }
 
 function IsometricCubes({
@@ -409,39 +547,37 @@ function IsometricCubes({
   idleDelay = 1.5,
   glowColor = "#a8a29e",
   glow = 0.5,
+  onTooSlow,
 }: IsometricCubesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const updateRef = useRef<((delta: number) => void) | null>(null);
   const reduceMotion = useReducedMotion();
   const idle = idleRipples && !reduceMotion;
 
-  useEffect(() => {
-    if (!canvasRef.current || !containerRef.current) return;
-    const { update, dispose } = createIsometricScene(canvasRef.current, containerRef.current, {
-      cellSize,
-      gap,
-      topColor,
-      leftColor,
-      rightColor,
-      amplitude,
-      speed,
-      damping,
-      idleRipples: idle,
-      idleDelay,
-      glowColor,
-      glow,
-    });
-    updateRef.current = update;
-    return () => {
-      updateRef.current = null;
-      dispose();
-    };
-  }, [cellSize, gap, topColor, leftColor, rightColor, amplitude, speed, damping, idle, idleDelay, glowColor, glow]);
+  useCubesLoop(
+    containerRef,
+    () => {
+      if (!canvasRef.current || !containerRef.current) return null;
+      return createIsometricScene(canvasRef.current, containerRef.current, {
+        cellSize,
+        gap,
+        topColor,
+        leftColor,
+        rightColor,
+        amplitude,
+        speed,
+        damping,
+        idleRipples: idle,
+        idleDelay,
+        glowColor,
+        glow,
+      });
+    },
+    [cellSize, gap, topColor, leftColor, rightColor, amplitude, speed, damping, idle, idleDelay, glowColor, glow],
+    onTooSlow,
+  );
 
-  useAnimationFrame((_, delta) => {
-    updateRef.current?.(Math.min(delta / 1000, 0.1));
-  });
+
 
   return (
     <div
@@ -497,6 +633,8 @@ export type PerspectiveCubesProps = {
   tilt?: number;
   /** Start random waves when the pointer stops. */
   idleRipples?: boolean;
+  /** Called when the device cannot keep up even at the lowest resolution. */
+  onTooSlow?: () => void;
 };
 
 const VignetteRGBShiftShader = {
@@ -594,7 +732,7 @@ const overrideVertexShader = (vertexShader: string) =>
 
 type TrailPoint = { x: number; z: number; age: number; distDelta: number };
 
-type SceneOptions = Required<Omit<PerspectiveCubesProps, "className" | "variant">>;
+type SceneOptions = Required<Omit<PerspectiveCubesProps, "className" | "variant" | "onTooSlow">>;
 
 function createPerspectiveScene(
   canvas: HTMLCanvasElement,
@@ -605,7 +743,8 @@ function createPerspectiveScene(
     options;
   let width = container.clientWidth;
   let height = container.clientHeight;
-  let pixelRatio = Math.min(window.devicePixelRatio, 2);
+  let quality = 1;
+  let pixelRatio = pixelRatioFor(quality);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(backgroundColor);
@@ -627,7 +766,8 @@ function createPerspectiveScene(
   };
   updateCamera(0, 0);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  // The scene renders into the composer's own buffers, so antialiasing the canvas would do nothing.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.3;
   renderer.shadowMap.enabled = true;
@@ -803,17 +943,23 @@ function createPerspectiveScene(
     randomPointTimer = 0;
   };
 
-  const resizeObserver = new ResizeObserver(() => {
+  const resize = () => {
     width = container.clientWidth;
     height = container.clientHeight;
-    pixelRatio = Math.min(window.devicePixelRatio, 2);
+    pixelRatio = pixelRatioFor(quality);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     renderer.setPixelRatio(pixelRatio);
     composer.setSize(width, height);
     composer.setPixelRatio(pixelRatio);
-  });
+  };
+  const setQuality = (next: number) => {
+    quality = next;
+    resize();
+  };
+  const ready = renderer.compileAsync(scene, camera);
+  const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
   window.addEventListener("pointermove", onPointerMove);
 
@@ -874,7 +1020,7 @@ function createPerspectiveScene(
     renderer.dispose();
   };
 
-  return { update, dispose };
+  return { update, setQuality, ready, dispose };
 }
 
 function PerspectiveCubes({
@@ -888,36 +1034,34 @@ function PerspectiveCubes({
   amplitude = 0.5,
   tilt = 0.7,
   idleRipples = true,
+  onTooSlow,
 }: PerspectiveCubesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const updateRef = useRef<((delta: number) => void) | null>(null);
   const reduceMotion = useReducedMotion();
   const idle = idleRipples && !reduceMotion;
 
-  useEffect(() => {
-    if (!canvasRef.current || !containerRef.current) return;
-    const { update, dispose } = createPerspectiveScene(canvasRef.current, containerRef.current, {
-      gridSize,
-      gap,
-      baseColor,
-      waveColor,
-      backgroundColor,
-      glow,
-      amplitude,
-      tilt,
-      idleRipples: idle,
-    });
-    updateRef.current = update;
-    return () => {
-      updateRef.current = null;
-      dispose();
-    };
-  }, [gridSize, gap, baseColor, waveColor, backgroundColor, glow, amplitude, tilt, idle]);
+  useCubesLoop(
+    containerRef,
+    () => {
+      if (!canvasRef.current || !containerRef.current) return null;
+      return createPerspectiveScene(canvasRef.current, containerRef.current, {
+        gridSize,
+        gap,
+        baseColor,
+        waveColor,
+        backgroundColor,
+        glow,
+        amplitude,
+        tilt,
+        idleRipples: idle,
+      });
+    },
+    [gridSize, gap, baseColor, waveColor, backgroundColor, glow, amplitude, tilt, idle],
+    onTooSlow,
+  );
 
-  useAnimationFrame((_, delta) => {
-    updateRef.current?.(Math.min(delta / 1000, 0.1));
-  });
+
 
   return (
     <div

@@ -16,8 +16,10 @@ type Blob = {
 };
 
 const LERP = 0.06;
-const RENDER_SCALE = 0.5;
-const MAX_DPR = 1.5;
+// The blobs are soft, so a small canvas scaled up looks the same and costs a fraction of the fill.
+const RENDER_SCALE = 0.25;
+const MAX_DPR = 1;
+const SCROLL_REST_MS = 140;
 
 // Resolve any CSS color (oklch included) to rgb by painting one pixel.
 function toRgb(ctx: CanvasRenderingContext2D, color: string, fallback: Rgb): Rgb {
@@ -41,8 +43,8 @@ function readPalette(probe: CanvasRenderingContext2D): Rgb[] {
   return [accent, soft, neutral];
 }
 
-// Pointer-reactive, theme-aware soft gradient (L-08, UI-01). Canvas 2D at half resolution,
-// paused off-screen or in a hidden tab, static under reduced motion.
+// Pointer-reactive, theme-aware soft gradient (L-08, UI-01). Canvas 2D at low resolution,
+// paused off-screen, in a hidden tab or while the page scrolls, static under reduced motion.
 export function HeroGradient({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduce = useReducedMotion();
@@ -102,12 +104,14 @@ export function HeroGradient({ className = '' }: { className?: string }) {
 
     let raf = 0;
     let visible = true;
+    let scrolling = false;
+    let rest = 0;
     const loop = (t: number) => {
       draw(t);
       raf = requestAnimationFrame(loop);
     };
     const sync = () => {
-      const run = !reduce && visible && !document.hidden;
+      const run = !reduce && visible && !scrolling && !document.hidden;
       if (run && !raf) raf = requestAnimationFrame(loop);
       if (!run && raf) {
         cancelAnimationFrame(raf);
@@ -115,14 +119,22 @@ export function HeroGradient({ className = '' }: { className?: string }) {
       }
     };
 
+    const onScroll = () => {
+      scrolling = true;
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => {
+        scrolling = false;
+        sync();
+      }, SCROLL_REST_MS);
+      sync();
+    };
+
     const onTheme = () => {
       palette = readPalette(probe);
       if (!raf) draw(performance.now());
     };
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    scheme.addEventListener('change', onTheme);
     const mo = new MutationObserver(onTheme);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     const ro = new ResizeObserver(() => {
       resize();
@@ -143,6 +155,7 @@ export function HeroGradient({ className = '' }: { className?: string }) {
     };
     if (!reduce) {
       window.addEventListener('pointermove', onPointer, { passive: true });
+      window.addEventListener('scroll', onScroll, { passive: true });
       document.addEventListener('visibilitychange', sync);
     }
     sync();
@@ -150,11 +163,12 @@ export function HeroGradient({ className = '' }: { className?: string }) {
     return () => {
       cancelAnimationFrame(raf);
       raf = 0;
-      scheme.removeEventListener('change', onTheme);
       mo.disconnect();
       ro.disconnect();
       io.disconnect();
+      window.clearTimeout(rest);
       window.removeEventListener('pointermove', onPointer);
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', sync);
     };
   }, [reduce]);

@@ -129,7 +129,10 @@ export function guardRedirect(pathname: string, search: string, signedIn: boolea
   const inApp = pathname === '/app' || pathname.startsWith('/app/');
   const inLogin = pathname === '/login' || pathname === '/login/';
   if (inApp && !signedIn) return loginPath(pathname + search);
-  if (inLogin && signedIn && hasAccount) return safeNext(new URLSearchParams(search).get('next'));
+  const params = new URLSearchParams(search);
+  // An emailed password link must open even where someone is already signed in.
+  const resetting = params.get('reset') === '1' && params.has('token');
+  if (inLogin && signedIn && hasAccount && !resetting) return safeNext(params.get('next'));
   return null;
 }
 

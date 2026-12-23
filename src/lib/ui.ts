@@ -1,13 +1,19 @@
 import { useSyncExternalStore } from 'react';
+import type { MeetingPlan } from './persist.ts';
 
 // Cross-view UI command bus: shell, notes view, palette and record dialog talk through here
 // without importing each other. No window access at import time, so node tests can import it.
+
+export type RecordMeeting = { id: string; mode: MeetingPlan; auto: boolean };
 
 export type UiState = {
   paletteOpen: boolean;
   recordOpen: boolean;
   /** One-time code from the browser extension: the dialog records the call it was opened for. */
   recordCall: string | null;
+  /** The planned meeting being recorded: its note gets the transcript. `auto` counts down and starts. */
+  recordMeeting: RecordMeeting | null;
+  scheduleOpen: boolean;
   importPending: boolean;
   autoExtract: string | null;
   /** Sidebar folder filter (a note tag), null shows all notes. */
@@ -16,7 +22,7 @@ export type UiState = {
   demoPending: boolean;
 };
 
-let ui: UiState = { paletteOpen: false, recordOpen: false, recordCall: null, importPending: false, autoExtract: null, folder: null, demoPending: false };
+let ui: UiState = { paletteOpen: false, recordOpen: false, recordCall: null, recordMeeting: null, scheduleOpen: false, importPending: false, autoExtract: null, folder: null, demoPending: false };
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<UiState>) {
@@ -25,6 +31,8 @@ function update(patch: Partial<UiState>) {
     next.paletteOpen === ui.paletteOpen &&
     next.recordOpen === ui.recordOpen &&
     next.recordCall === ui.recordCall &&
+    next.recordMeeting === ui.recordMeeting &&
+    next.scheduleOpen === ui.scheduleOpen &&
     next.importPending === ui.importPending &&
     next.autoExtract === ui.autoExtract &&
     next.folder === ui.folder &&
@@ -72,7 +80,19 @@ export function openRecordForCall(code: string): void {
 }
 
 export function closeRecord(): void {
-  update({ recordOpen: false, recordCall: null });
+  update({ recordOpen: false, recordCall: null, recordMeeting: null });
+}
+
+export function openRecordForMeeting(meeting: RecordMeeting): void {
+  update({ recordOpen: true, recordMeeting: meeting });
+}
+
+export function openSchedule(): void {
+  update({ scheduleOpen: true });
+}
+
+export function closeSchedule(): void {
+  update({ scheduleOpen: false });
 }
 
 /** Consume-once request: survives navigation until NotesView mounts and consumes it. */

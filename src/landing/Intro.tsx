@@ -30,8 +30,10 @@ export function Intro() {
   return (
     <section ref={ref} aria-label="Introduction" className={`relative ${reduce ? 'h-svh' : 'h-[180svh]'}`}>
       <div className="sticky top-0 isolate flex h-svh flex-col items-center justify-center overflow-hidden px-4">
-        <div aria-hidden className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">
+        <div aria-hidden className="absolute inset-0 -z-10">
           <HeroBackdrop />
+          {/* Fades into the page with a painted gradient: a CSS mask over a moving canvas is redrawn every frame. */}
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_65%,var(--bg))]" />
         </div>
 
         <motion.div style={reduce ? undefined : { scale, opacity, y }} className="will-change-transform">

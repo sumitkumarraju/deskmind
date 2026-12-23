@@ -10,7 +10,7 @@ import type { KV } from './persist.ts';
 export const EPHEMERAL_KEY = 'deskmind:ephemeral-owner';
 const PREFIX = 'deskmind:';
 /** Device preferences and the current sign-in, never account data. */
-const KEEP = new Set(['deskmind:session', 'deskmind:account-used', 'deskmind:auth-store', 'deskmind:tour-seen']);
+const KEEP = new Set(['deskmind:session', 'deskmind:account-used', 'deskmind:auth-store', 'deskmind:tour-seen', 'deskmind:theme']);
 
 export const accountLockName = (userId: string) => `deskmind-account:${userId}`;
 

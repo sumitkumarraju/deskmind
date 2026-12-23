@@ -34,7 +34,7 @@ export function demoState(today: string, uuid: () => string, now?: string): { st
   const base = sampleState(today, uuid, now);
   const current = base.notes.find((n) => n.body === SAMPLE_NOTE);
   if (!current) throw new Error('sample meeting missing');
-  const notes = base.notes.map((n) => (n.id === current.id ? { ...n, title: DEMO_TITLE, body: DEMO_NOTE, tags: ['product', 'launch', 'hindi'] } : n));
+  const notes = base.notes.map((n) => (n.id === current.id ? { ...n, title: DEMO_TITLE, body: DEMO_NOTE } : n));
   return { state: { ...base, notes }, noteId: current.id };
 }
 

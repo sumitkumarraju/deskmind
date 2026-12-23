@@ -47,7 +47,10 @@ export function forgetInExtension(keep: boolean): void {
 
 function show(id: string | null): ShowResult {
   if (getUi().recordOpen) return 'busy';
-  if (id === null) return 'ok';
+  if (id === null) {
+    navigate(formatRoute({ view: 'profile' }));
+    return 'ok';
+  }
   if (!getState().notes.some((n) => n.id === id)) return 'gone';
   navigate(formatRoute({ view: 'note', id, decisionStart: null, query: null }));
   return 'ok';

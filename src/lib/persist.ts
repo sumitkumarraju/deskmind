@@ -21,6 +21,9 @@ export const KEYS = {
 export type Status = 'todo' | 'doing' | 'done';
 export type DecisionRef = { text: string; start: number; end: number; confidence: number };
 export type Extraction = { bodyHash: number; at: string; ms: number; actionCount: number; decisions: DecisionRef[] };
+/** Where a meeting came from. Notes written by hand, and those saved before this was kept, have none. */
+export type NoteSource = 'recording' | 'call' | 'extension' | 'import';
+export type MeetingPlan = 'mic' | 'call';
 export type Note = {
   id: string;
   title: string;
@@ -30,6 +33,9 @@ export type Note = {
   extraction: Extraction | null;
   /** Folder tags: normalized lowercase, deduped, at most 5 (see tags.ts). */
   tags: string[];
+  source?: NoteSource;
+  /** A meeting planned to start by itself: with the microphone, or as an online call. Gone once it has started. */
+  plan?: MeetingPlan;
 };
 export type Task = {
   id: string;
@@ -69,6 +75,7 @@ const MAX_RECORDS = 10_000;
 const MAX_BLOCKERS = 20;
 
 const STATUSES: readonly Status[] = ['todo', 'doing', 'done'];
+const SOURCES: readonly unknown[] = ['recording', 'call', 'extension', 'import'] satisfies NoteSource[];
 const PRIORITIES: readonly Priority[] = ['low', 'medium', 'high'];
 const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
 const DUE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -141,6 +148,8 @@ function sanitizeNote(raw: unknown, now: string): Note | null {
   const body = typeof rawBody === 'string' ? (rawBody.length > MAX_BODY ? rawBody.slice(0, MAX_BODY) : rawBody) : '';
   const createdAt = iso(get(raw, 'createdAt'), now);
   const updatedAt = iso(get(raw, 'updatedAt'), createdAt);
+  const source = get(raw, 'source');
+  const plan = get(raw, 'plan');
   return {
     id: nid,
     title: title(get(raw, 'title'), 'Untitled note'),
@@ -149,6 +158,8 @@ function sanitizeNote(raw: unknown, now: string): Note | null {
     updatedAt,
     extraction: sanitizeExtraction(get(raw, 'extraction')),
     tags: cleanTags(get(raw, 'tags')),
+    ...(SOURCES.includes(source) ? { source: source as NoteSource } : {}),
+    ...(plan === 'mic' || plan === 'call' ? { plan } : {}),
   };
 }
 
@@ -302,7 +313,7 @@ export function writeMeta(kv: KV, state: State): WriteResult {
   const meta = {
     teamName: state.teamName,
     members: state.members,
-    notes: state.notes.map((n) => ({ id: n.id, title: n.title, createdAt: n.createdAt, updatedAt: n.updatedAt, tags: n.tags })),
+    notes: state.notes.map((n) => ({ id: n.id, title: n.title, createdAt: n.createdAt, updatedAt: n.updatedAt, tags: n.tags, source: n.source, plan: n.plan })),
     tasks: state.tasks,
   };
   return safeSet(kv, KEYS.meta, JSON.stringify(meta));
@@ -345,6 +356,8 @@ function loadStore(kv: KV): State | null {
         createdAt: get(m, 'createdAt'),
         updatedAt: get(m, 'updatedAt'),
         tags: get(m, 'tags'),
+        source: get(m, 'source'),
+        plan: get(m, 'plan'),
         body: rec ? get(rec, 'body') : '',
         extraction: rec ? get(rec, 'extraction') : null,
       });

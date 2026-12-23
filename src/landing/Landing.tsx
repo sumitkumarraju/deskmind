@@ -1,28 +1,58 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Logo } from '../components/Logo.tsx';
+import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { Glass } from './Glass.tsx';
 import { ExtensionLabel, ExtensionLink } from './ExtensionLink.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
 import { Intro } from './Intro.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
 
+const sections = {
+  MacbookScroll: () => import('./MacbookScroll.tsx'),
+  Signature: () => import('./Signature.tsx'),
+  ExtensionSection: () => import('./ExtensionSection.tsx'),
+  HeroDemo: () => import('./HeroDemo.tsx'),
+  LaunchFilm: () => import('./LaunchFilm.tsx'),
+  SiteFooter: () => import('./SiteFooter.tsx'),
+};
+
+/** Fetches the section chunks one by one in idle time after load, so none is parsed mid-scroll. */
+function usePreloadSections() {
+  useEffect(() => {
+    if (!('requestIdleCallback' in window)) return;
+    const queue = Object.values(sections);
+    let id = 0;
+    const next = () => {
+      const load = queue.shift();
+      if (load) id = window.requestIdleCallback(() => void load().then(next, next));
+    };
+    const timer = window.setTimeout(next, 2500);
+    return () => {
+      queue.length = 0;
+      window.clearTimeout(timer);
+      window.cancelIdleCallback(id);
+    };
+  }, []);
+}
+
 // Heavy sections (engine demos, commitments fixture) load as their own chunks when they near the viewport.
 // oxlint-disable-next-line react/only-export-components
-const MacbookScroll = lazy(() => import('./MacbookScroll.tsx').then((m) => ({ default: m.MacbookScroll })));
+const MacbookScroll = lazy(() => sections.MacbookScroll().then((m) => ({ default: m.MacbookScroll })));
 // oxlint-disable-next-line react/only-export-components
-const LaunchFilm = lazy(() => import('./LaunchFilm.tsx').then((m) => ({ default: m.LaunchFilm })));
+const LaunchFilm = lazy(() => sections.LaunchFilm().then((m) => ({ default: m.LaunchFilm })));
 // oxlint-disable-next-line react/only-export-components
-const Signature = lazy(() => import('./Signature.tsx').then((m) => ({ default: m.Signature })));
+const Signature = lazy(() => sections.Signature().then((m) => ({ default: m.Signature })));
 // oxlint-disable-next-line react/only-export-components
-const ExtensionSection = lazy(() => import('./ExtensionSection.tsx').then((m) => ({ default: m.ExtensionSection })));
+const ExtensionSection = lazy(() => sections.ExtensionSection().then((m) => ({ default: m.ExtensionSection })));
 // oxlint-disable-next-line react/only-export-components
-const HeroDemo = lazy(() => import('./HeroDemo.tsx').then((m) => ({ default: m.HeroDemo })));
+const HeroDemo = lazy(() => sections.HeroDemo().then((m) => ({ default: m.HeroDemo })));
 // oxlint-disable-next-line react/only-export-components
-const SiteFooter = lazy(() => import('./SiteFooter.tsx').then((m) => ({ default: m.SiteFooter })));
+const SiteFooter = lazy(() => sections.SiteFooter().then((m) => ({ default: m.SiteFooter })));
 
 /**
- * Mounts children once the placeholder is within about one viewport. The placeholder carries the
+ * Mounts children once the placeholder is within about one and a half viewports, as a transition so
+ * React builds the section in small slices between scroll frames. The placeholder carries the
  * section id, so nav anchors (#features, #try) work before the chunk has loaded. The first Tab
  * press anywhere also mounts it: the empty placeholder has nothing focusable, so keyboard users
  * would otherwise jump from the hero straight to the footer.
@@ -39,7 +69,7 @@ function Deferred({ id, minHeight, className, children }: { id?: string; minHeig
     }
     const onKey = (e: KeyboardEvent) => e.key === 'Tab' && setShow(true);
     window.addEventListener('keydown', onKey);
-    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setShow(true), { rootMargin: '100% 0px' });
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && startTransition(() => setShow(true)), { rootMargin: '150% 0px' });
     io.observe(el);
     return () => {
       io.disconnect();
@@ -75,8 +105,8 @@ function Nav() {
       as="header"
       className="glass-bar fixed inset-x-3 top-3 z-50 rounded-full md:inset-x-auto md:left-1/2 md:w-max md:-translate-x-1/2"
     >
-      <div className="flex h-14 items-center justify-between gap-4 pl-5 pr-1.5 lg:gap-6">
-        <Logo className="min-h-11" />
+      <div className="flex h-14 items-center justify-between gap-2 pl-5 pr-1.5 lg:gap-4">
+        <Logo className="min-h-11 max-[359px]:gap-0 max-[359px]:text-[0px]" />
         <nav
           aria-label="Main"
           onPointerLeave={() => setLit(null)}
@@ -116,6 +146,7 @@ function Nav() {
             );
           })}
         </nav>
+        <ThemeToggle tooltip={false} className="ml-auto size-11 rounded-full text-ink hover:bg-ink/5" />
         <WorkspaceLink className="press accent-glass inline-flex h-11 items-center whitespace-nowrap px-5 text-[14px] font-medium">
           Open workspace
         </WorkspaceLink>
@@ -165,6 +196,7 @@ function Film() {
 }
 
 export function Landing() {
+  usePreloadSections();
   // A section link from another page (/#how): the section exists only once this page has rendered.
   useEffect(() => {
     if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();

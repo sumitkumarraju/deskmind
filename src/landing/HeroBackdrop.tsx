@@ -3,6 +3,7 @@
 // Suspense fallback, the reduced-motion version and the no-WebGL version.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'motion/react';
+import { useDark } from '../lib/theme.ts';
 import { HeroGradient } from './HeroGradient.tsx';
 
 // oxlint-disable-next-line react/only-export-components
@@ -15,40 +16,45 @@ const LIGHT = { topColor: '#f9fafb', leftColor: '#eef0f3', rightColor: '#e2e5e8'
 function hasWebGL(): boolean {
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    // A browser drawing WebGL on the processor (no usable graphics chip) would stutter: refuse it.
+    return !!c.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
   } catch {
     return false;
   }
 }
 
-function useDark(): boolean {
-  const [dark, setDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const on = () => setDark(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return dark;
+/** Small devices and data savers keep the light gradient instead of a 3D scene. */
+function isLowPower(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  return (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency || 8) <= 2 || !!nav.connection?.saveData;
 }
 
+const SCROLL_REST_MS = 400;
+
 /**
- * Waits for the first sign of a person (pointer, touch, key, wheel or scroll) and then an idle slot,
- * so the 140 KB gzip WebGL chunk never competes with first paint or the main-thread budget on load.
+ * Waits for the first sign of a person (pointer, touch, key, wheel or scroll), then for scrolling to
+ * rest, then an idle slot. The 140 KB gzip WebGL chunk never competes with first paint, and on a phone
+ * it never lands in the middle of the first swipe.
  */
 function useIdleReady(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const events = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
     let idle = 0;
-    const go = () => {
+    let rest = 0;
+    const load = () => {
       for (const e of events) window.removeEventListener(e, go);
       if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => setReady(true), { timeout: 1000 });
       else setReady(true);
     };
+    const go = () => {
+      window.clearTimeout(rest);
+      rest = window.setTimeout(load, SCROLL_REST_MS);
+    };
     for (const e of events) window.addEventListener(e, go, { passive: true });
     return () => {
       for (const e of events) window.removeEventListener(e, go);
+      window.clearTimeout(rest);
       if (idle) window.cancelIdleCallback(idle);
     };
   }, []);
@@ -61,15 +67,20 @@ export function HeroBackdrop() {
   const dark = useDark();
   const ready = useIdleReady();
   const inView = useInView(ref);
-  const [webgl] = useState(hasWebGL);
-  const cubes = ready && webgl && !reduce && inView;
+  const [capable, setCapable] = useState(() => !isLowPower() && hasWebGL());
+  // Once built the scene stays mounted (it pauses itself off screen), so coming back to the top never
+  // compiles it again in the middle of a scroll.
+  const [built, setBuilt] = useState(false);
+  if (ready && inView && !built) setBuilt(true);
+  const cubes = built && capable && !reduce;
+  const tooSlow = () => setCapable(false);
 
   return (
     <div ref={ref} className="absolute inset-0">
       {cubes ? (
         <>
           <Suspense fallback={<HeroGradient />}>
-            {dark ? <BackgroundCubesGrid variant="perspective" {...DARK} /> : <BackgroundCubesGrid {...LIGHT} />}
+            {dark ? <BackgroundCubesGrid variant="perspective" {...DARK} onTooSlow={tooSlow} /> : <BackgroundCubesGrid {...LIGHT} onTooSlow={tooSlow} />}
           </Suspense>
           {/* Scrim behind the wordmark and claim so text keeps AA contrast over bright crests. */}
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_50%_52%,var(--bg)_0%,transparent_100%)] opacity-80" />

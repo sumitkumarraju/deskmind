@@ -30,6 +30,8 @@ test('board route with and without task', () => {
 
 test('decisions route', () => {
   assert.deepEqual(parseRoute('/app/decisions'), { view: 'decisions' });
+  assert.deepEqual(parseRoute('/app/profile'), { view: 'profile' });
+  assert.equal(formatRoute({ view: 'profile' }), '/app/profile');
 });
 
 test('unknown paths are not-found', () => {

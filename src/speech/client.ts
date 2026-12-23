@@ -4,6 +4,7 @@
 //   Audio lives only in memory and is dropped on stop/discard.
 // - Worker client: the Whisper worker is created lazily on first use and receives the PCM by
 //   transfer. Nothing here uploads or stores audio (enforced by src/speech/boundary.test.ts).
+import { recordingContext } from '../lib/recordingContext.ts';
 import { dropBefore, joinFrom } from '../lib/call/mix.ts';
 import tapUrl from '../lib/call/tap.worklet.ts?worker&url';
 import { MAX_RECORD_SEC, SAMPLE_RATE, createDownsampler, rms, smoothLevel } from './audio.ts';
@@ -79,9 +80,9 @@ async function openTap(stream: MediaStream): Promise<{ ctx: AudioContext; tap: A
     }
   };
   try {
-    return await connect(new AudioContext({ sampleRate: SAMPLE_RATE }));
+    return await connect(recordingContext({ sampleRate: SAMPLE_RATE }));
   } catch {
-    return connect(new AudioContext());
+    return connect(recordingContext());
   }
 }
 

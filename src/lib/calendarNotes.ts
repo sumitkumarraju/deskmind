@@ -47,9 +47,9 @@ export function noteAttendees(body: string): string[] {
   return parts.map((p) => p.trim()).filter((p) => p.length > 0 && p.length <= 40).slice(0, MAX_ATTENDEES);
 }
 
-/** Upcoming: a calendar shell whose meeting starts in the future. */
-export function isUpcoming(note: { tags: readonly string[]; createdAt: string }, nowMs: number = Date.now()): boolean {
-  if (!note.tags.includes(CALENDAR_TAG)) return false;
+/** Upcoming: a meeting in the future that has not been recorded yet. */
+export function isUpcoming(note: { tags: readonly string[]; createdAt: string; source?: unknown }, nowMs: number = Date.now()): boolean {
+  if (!note.tags.includes(CALENDAR_TAG) || note.source !== undefined) return false;
   const t = Date.parse(note.createdAt);
   return Number.isFinite(t) && t > nowMs;
 }
@@ -70,6 +70,6 @@ export function formatUpcoming(note: { createdAt: string; body: string }, locale
 }
 
 /** Upcoming calendar shells, soonest first. */
-export function upcomingNotes<N extends { tags: readonly string[]; createdAt: string }>(notes: readonly N[], nowMs: number = Date.now()): N[] {
+export function upcomingNotes<N extends { tags: readonly string[]; createdAt: string; source?: unknown }>(notes: readonly N[], nowMs: number = Date.now()): N[] {
   return notes.filter((n) => isUpcoming(n, nowMs)).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }

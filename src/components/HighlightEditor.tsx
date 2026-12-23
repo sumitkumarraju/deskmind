@@ -19,8 +19,9 @@ function spans(result: HighlightSource | null): Span[] {
 // it exactly so marks line up; the stable scrollbar gutter keeps the mirror as wide as the textarea.
 const SHARED =
   'reading-gutter relative col-start-1 row-start-1 w-full whitespace-pre-wrap break-words pb-16 pt-4 text-[16px] leading-7 font-sans [scrollbar-gutter:stable]';
-const ACTION_MARK = 'rounded-[4px] bg-accent-soft text-transparent shadow-[inset_0_-2px_0_var(--accent)]';
-const DECISION_MARK = 'rounded-[4px] bg-sunken text-transparent shadow-[inset_0_-2px_0_var(--line-strong)]';
+// A thin underline only: the text stays the loudest thing on the page.
+const ACTION_MARK = 'bg-transparent text-transparent shadow-[inset_0_-1.5px_0_color-mix(in_oklab,var(--accent)_60%,transparent)]';
+const DECISION_MARK = 'bg-transparent text-transparent shadow-[inset_0_-1.5px_0_color-mix(in_oklab,var(--ink)_24%,transparent)]';
 const FLASH_MS = 900;
 
 // A mirror layer behind a transparent textarea paints the highlights, so editing stays native.

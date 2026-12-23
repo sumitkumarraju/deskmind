@@ -145,3 +145,8 @@ test('openAsGuest keeps an existing session', () => {
   assert.equal(parseSession(a.session.map.get(SESSION_KEY)!)?.name, 'Priya');
   assert.equal(a.local.map.has(SESSION_KEY), false);
 });
+
+test('guardRedirect lets a password reset link open while signed in', () => {
+  assert.equal(guardRedirect('/login', '?reset=1&token=abc', true, true), null);
+  assert.equal(guardRedirect('/login', '?reset=1', true, true), '/app');
+});

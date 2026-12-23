@@ -13,6 +13,8 @@ import {
   writeNote,
   type KV,
   type Note,
+  type NoteSource,
+  type MeetingPlan,
   type State,
   type Status,
   type Task,
@@ -322,9 +324,9 @@ export function restoreDeleted(): boolean {
 
 // ---------- notes ----------
 
-export function createNote(title: string, body: string): Note {
+export function createNote(title: string, body: string, source?: NoteSource): Note {
   const now = new Date().toISOString();
-  const note: Note = { id: crypto.randomUUID(), title, body, createdAt: now, updatedAt: now, extraction: null, tags: [] };
+  const note: Note = { id: crypto.randomUUID(), title, body, createdAt: now, updatedAt: now, extraction: null, tags: [], ...(source ? { source } : {}) };
   set({ ...state, notes: [note, ...state.notes] });
   writeNoteNow(note);
   writeMetaNow();
@@ -332,7 +334,7 @@ export function createNote(title: string, body: string): Note {
 }
 
 /** Adds several notes in one write (calendar import). createdAt carries the meeting date. */
-export function createNotes(items: readonly { title: string; body: string; createdAt: string; tags: string[] }[]): Note[] {
+export function createNotes(items: readonly { title: string; body: string; createdAt: string; tags: string[]; plan?: MeetingPlan }[]): Note[] {
   if (items.length === 0) return [];
   const now = new Date().toISOString();
   const created: Note[] = items.map((i) => ({
@@ -343,6 +345,7 @@ export function createNotes(items: readonly { title: string; body: string; creat
     updatedAt: now,
     extraction: null,
     tags: cleanTags(i.tags),
+    ...(i.plan ? { plan: i.plan } : {}),
   }));
   set({ ...state, notes: [...created, ...state.notes] });
   for (const n of created) writeNoteNow(n);
@@ -361,6 +364,24 @@ export function updateNote(id: string, patch: Partial<Pick<Note, 'title' | 'body
   if (body !== current.body) saver.schedule(NOTE_KEY + id);
   saver.schedule('meta'); // title and updatedAt live in meta
   setSave('saving', issue);
+}
+
+/** Sets or clears how a planned meeting starts by itself. */
+export function setPlan(id: string, plan: MeetingPlan | null): void {
+  set({ ...state, notes: state.notes.map((n) => (n.id === id ? { ...n, plan: plan ?? undefined } : n)) });
+  writeMetaNow();
+}
+
+/** Puts a recording into the note of the meeting it was planned for. null when that note is gone. */
+export function saveRecording(id: string, transcript: string, source: NoteSource): Note | null {
+  const current = state.notes.find((n) => n.id === id);
+  if (!current) return null;
+  const body = current.body.trim() ? `${current.body.trimEnd()}\n\n${transcript}` : transcript;
+  const next: Note = { ...current, body, source, plan: undefined, updatedAt: new Date().toISOString() };
+  set({ ...state, notes: state.notes.map((n) => (n.id === id ? next : n)) });
+  writeNoteNow(next);
+  writeMetaNow();
+  return next;
 }
 
 /** Replaces a note's folder tags (cleaned) without touching updatedAt; tags live in meta. */

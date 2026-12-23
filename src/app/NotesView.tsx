@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { CaretLeft, DotsThree, Lightning, ListChecks, MagnifyingGlass, Microphone, Notepad, Play, SidebarSimple, Trash, UploadSimple } from '@phosphor-icons/react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { CaretLeft, DotsThree, FileText, FolderPlus, Lightning, ListChecks, MagnifyingGlass, Microphone, Notepad, Play, SidebarSimple, Trash, UploadSimple } from '@phosphor-icons/react';
 import { HighlightEditor, type SelectSpan } from '../components/HighlightEditor.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Dropzone, useFileDrop } from '../components/ui/Dropzone.tsx';
@@ -11,18 +11,19 @@ import { Menu, MenuItem } from '../components/ui/Menu.tsx';
 import { SaveIndicator } from '../components/ui/SaveIndicator.tsx';
 import { Segmented } from '../components/ui/Segmented.tsx';
 import { Skeleton } from '../components/ui/Skeleton.tsx';
-import { extract } from '../engine/client.ts';
 import type { MeetingResult } from '../engine/types.ts';
-import { todayIso } from '../engine/dates.ts';
 import { cn } from '../lib/cn.ts';
 import { resolveSpan } from '../lib/decisions.ts';
 import { checkFile, decodeText, IMPORT_ACCEPT, IMPORT_LABEL, importMessage, isCalendarFile, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
+import { readMeeting } from './readMeeting.ts';
+import { buildReport, type Report } from '../lib/report.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
 import { useRememberedOpen } from '../lib/panels.ts';
 import { navigate, useRoute } from '../lib/router.ts';
 import type { Route } from '../lib/routes.ts';
-import { CALENDAR_TAG, noteAttendees, toShell, upcomingNotes } from '../lib/calendarNotes.ts';
+import { toShell, upcomingNotes } from '../lib/calendarNotes.ts';
 import { createNote, createNotes, deleteNote, restoreDeleted, saveExtraction, updateNote, useSaveStatus, useWorkspace, type Note } from '../lib/store.ts';
+import { MAX_TAGS } from '../lib/tags.ts';
 import { toast } from '../lib/toast.ts';
 import { hasRevealed, markRevealed } from '../lib/typing.ts';
 import { consumeAutoExtract, consumeImportRequest, openPalette, openRecord, requestAutoExtract, requestDemo, useUi } from '../lib/ui.ts';
@@ -32,6 +33,8 @@ import { NoteTags } from './NoteTags.tsx';
 import { ReviewPanel } from './ReviewPanel.tsx';
 import { SummaryPanel } from './SummaryPanel.tsx';
 import { consumeTitleFocus, focusNoteItem, noteHref, requestTitleFocus, sortNotes } from './noteNav.ts';
+
+const ReportView = lazy(() => import('./ReportView.tsx'));
 
 type Tab = 'note' | 'review' | 'summary' | 'ask';
 type SideTab = Exclude<Tab, 'note'>;
@@ -70,7 +73,17 @@ function isMobile(): boolean {
 
 // ---------- overflow menu ----------
 
-function NoteMenu({ onImport, onDelete, className }: { onImport(): void; onDelete(): void; className?: string }) {
+type NoteMenuProps = {
+  /** Absent when the note already has every folder it can hold. */
+  onAddFolder?(): void;
+  /** Absent while the note is empty. */
+  onReport?(): void;
+  onImport(): void;
+  onDelete(): void;
+  className?: string;
+};
+
+function NoteMenu({ onAddFolder, onReport, onImport, onDelete, className }: NoteMenuProps) {
   return (
     <Menu
       label="Note actions"
@@ -82,6 +95,19 @@ function NoteMenu({ onImport, onDelete, className }: { onImport(): void; onDelet
         </IconButton>
       )}
     >
+      {onReport && (
+        <MenuItem icon={<FileText size={16} aria-hidden />} onSelect={onReport}>
+          Download report
+        </MenuItem>
+      )}
+      {onAddFolder && (
+        <MenuItem icon={<FolderPlus size={16} aria-hidden />} onSelect={onAddFolder}>
+          Add folder
+        </MenuItem>
+      )}
+      <MenuItem icon={<Microphone size={16} aria-hidden />} onSelect={openRecord}>
+        Record a meeting
+      </MenuItem>
       <MenuItem icon={<MagnifyingGlass size={16} aria-hidden />} onSelect={openPalette}>
         Search meetings
       </MenuItem>
@@ -130,11 +156,6 @@ function restoreState(noteId: string | null): ExState {
   return { noteId, status: 'done', result: cached.result, hash: cached.hash, errorKind: null, revealKey: cached.revealKey, animate: false, silent: false };
 }
 
-function meetingDateOf(note: Note): string {
-  const created = new Date(note.createdAt);
-  return Number.isNaN(created.getTime()) ? todayIso() : todayIso(created);
-}
-
 /** `?d=` selects the saved decision span (re-found by text if the note changed); `?q=` the first hit of the first query word. */
 function routeJump(route: Route, note: Note | null): { start: number; end: number } | null {
   if (route.view !== 'note' || !note) return null;
@@ -177,7 +198,7 @@ function ReviewSkeleton() {
 // ---------- view ----------
 
 export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
-  const { notes, members, tasks } = useWorkspace();
+  const { notes, members, tasks, teamName } = useWorkspace();
   const { status: saveStatus } = useSaveStatus();
   const { importPending, autoExtract } = useUi();
   const route = useRoute();
@@ -195,6 +216,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   const [panelPref, setPanelPref] = useRememberedOpen('deskmind:review-panel', true);
   const [panel, setPanel] = useState<boolean | null>(null);
   const [jump, setJump] = useState<SelectSpan | null>(null);
+  const [report, setReport] = useState<{ noteId: string; createdAt: string; report: Report } | null>(null);
+  const [addingFolder, setAddingFolder] = useState(false);
+  const folderReturn = useRef<HTMLElement | null>(null);
+  const sidePanel = useRef<HTMLElement>(null);
   const request = useRef(0);
   const handledFor = useRef<string | null>(null);
 
@@ -207,7 +232,10 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   if (seenNoteId !== activeId) {
     setSeenNoteId(activeId);
     setTab('note');
-    setEx(restoreState(activeId));
+    // An unchanged note rebuilds its results right after this render: silent, so nothing flashes meanwhile.
+    const willRebuild = !!note?.extraction && note.extraction.bodyHash === bodyHash(note.body);
+    setEx({ ...restoreState(activeId), silent: willRebuild });
+    setAddingFolder(false);
     setSkeleton(false);
     setJump(null);
     setPanel(null);
@@ -239,6 +267,9 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
   // Known results (or ones being rebuilt from cache) count, so the panel does not pop in late.
   const rebuilding = note !== null && !result && note.extraction !== null && note.extraction.bodyHash === currentHash;
+  // Extract is offered only when it would find something new: never read, edited since, or failed.
+  const waiting = rebuilding && (!mine || ex.silent);
+  const canExtract = note !== null && note.body.trim() !== '' && (busy || stale || (result === null && !waiting));
   const reviewable = result !== null || rebuilding || (mine && ex.status === 'error');
   const panelOpen = panel ?? (reviewable && panelPref);
 
@@ -342,7 +373,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         if (shellId) calendarId = shellId;
         continue;
       }
-      lastId = createNote(titleFromFile(file.name), body.body).id;
+      lastId = createNote(titleFromFile(file.name), body.body, 'import').id;
       imported++;
     }
     if (imported >= 2) toast({ text: `Imported ${imported} files` });
@@ -382,6 +413,16 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
   // ---------- extraction (D-09) ----------
 
+  /** The report always matches the text as it is now, so an edited or unread note is read again first. */
+  async function openReport(target: Note) {
+    try {
+      const r = result && !stale ? result : await readMeeting(target, members);
+      setReport({ noteId: target.id, createdAt: target.createdAt, report: buildReport(target, r, tasks) });
+    } catch {
+      toast({ text: 'Could not build the report. Try again.', tone: 'error' });
+    }
+  }
+
   async function runExtract(target: Note | null = note, silent = false) {
     if (!target || !target.body.trim()) return;
     if (!silent && busy && ex.noteId === target.id) return; // repeated ⌘↵ while pending
@@ -400,10 +441,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
           setSkeleton(true);
         }, SKELETON_AFTER_MS);
     try {
-      // Calendar attendees count as known names for owner resolution, like the team roster.
-      const attendees = target.tags.includes(CALENDAR_TAG) ? noteAttendees(body) : [];
-      const roster = attendees.length ? [...new Set([...members, ...attendees])] : members;
-      const r = await extract(body, { roster, meetingDate: meetingDateOf(target) });
+      const r = await readMeeting(target, members);
       clearTimeout(timer);
       if (shownAt) await wait(SKELETON_HOLD_MS - (performance.now() - shownAt));
       if (id !== request.current) return;
@@ -413,6 +451,13 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
       resultCache.set(target.id, { result: r, hash, revealKey });
       setEx({ noteId: target.id, status: 'done', result: r, hash, errorKind: null, revealKey, animate: !hasRevealed(revealKey), silent: false });
       if (!silent && !isDesktop()) setTab('review'); // below 1024px the switcher moves to Review once results land
+      // The Extract button leaves with its job done, so focus it held moves on to the results.
+      if (!silent) {
+        requestAnimationFrame(() => {
+          const at = document.activeElement;
+          if (!at || at === document.body) sidePanel.current?.focus({ preventScroll: true });
+        });
+      }
     } catch (err) {
       clearTimeout(timer);
       if (id !== request.current) return;
@@ -474,7 +519,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         />
       );
     }
-    if (rebuilding && (!mine || ex.silent)) return null;
+    if (waiting) return null;
     const changed = n.extraction !== null && n.extraction.bodyHash !== currentHash;
     return (
       <>
@@ -507,7 +552,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
             {IMPORT_LABEL}
           </Button>
           <Button variant="secondary" onClick={openRecord}>
-            Record meeting
+            Record a meeting
           </Button>
           <Button variant="primary" icon={<Play size={14} weight="fill" aria-hidden />} onClick={requestDemo}>
             Try the demo
@@ -555,9 +600,6 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
             <span className="flex-1 md:hidden" />
             <SaveIndicator status={saveStatus} />
             <span className="flex-1 max-md:hidden" />
-            <IconButton label="Record" data-tour="capture" onClick={openRecord} className="max-md:size-11">
-              <Microphone size={18} aria-hidden />
-            </IconButton>
             <IconButton
               label={panelOpen ? 'Hide review panel' : 'Show review panel'}
               data-tour={panelOpen ? undefined : 'review'}
@@ -568,17 +610,31 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
             >
               <SidebarSimple size={18} weight={panelOpen ? 'fill' : 'regular'} mirrored aria-hidden />
             </IconButton>
-            <NoteMenu onImport={() => fileInput.current?.click()} onDelete={() => removeNote(note.id)} />
-            <Button
-              variant="accent"
-              kbd="mod enter"
-              icon={<Lightning size={14} weight="fill" aria-hidden />}
-              disabled={!note.body.trim() || busy}
-              onClick={() => void runExtract()}
-              className="ml-2 max-md:hidden"
-            >
-              {busy ? 'Extracting…' : 'Extract tasks'}
-            </Button>
+            <NoteMenu
+              onReport={note.body.trim() ? () => void openReport(note) : undefined}
+              onAddFolder={
+                note.tags.length < MAX_TAGS
+                  ? () => {
+                      folderReturn.current = document.activeElement as HTMLElement | null;
+                      setAddingFolder(true);
+                    }
+                  : undefined
+              }
+              onImport={() => fileInput.current?.click()}
+              onDelete={() => removeNote(note.id)}
+            />
+            {canExtract && (
+              <Button
+                variant="accent"
+                kbd="mod enter"
+                icon={<Lightning size={14} weight="fill" aria-hidden />}
+                disabled={!note.body.trim() || busy}
+                onClick={() => void runExtract()}
+                className="ml-2 max-md:hidden"
+              >
+                {busy ? 'Extracting…' : 'Extract tasks'}
+              </Button>
+            )}
           </div>
           <div className="reading-gutter min-w-0 pb-2 pt-1 lg:pt-6">
             <h1 tabIndex={-1} className="sr-only">
@@ -599,7 +655,14 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
               className="h-10 w-full min-w-0 truncate bg-transparent text-[22px] font-semibold leading-8 tracking-[-0.02em] text-ink outline-none placeholder:text-muted lg:text-[26px]"
             />
             <div className="mt-1">
-              <NoteTags note={note} />
+              <NoteTags
+                note={note}
+                adding={addingFolder}
+                onDone={(refocus) => {
+                  setAddingFolder(false);
+                  if (refocus) folderReturn.current?.focus();
+                }}
+              />
             </div>
           </div>
           <div data-tour="review" className="mx-4 mb-3 mt-1 overflow-x-auto [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
@@ -637,11 +700,13 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
         {/* Review panel */}
         <aside
+          ref={sidePanel}
+          tabIndex={-1}
           id="note-side-panel"
           data-tour="review"
           aria-label={SIDE_LABEL[side]}
           className={cn(
-            '@container min-h-0 overflow-y-auto p-4 md:col-start-2 md:row-start-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-line lg:px-5',
+            '@container min-h-0 overflow-y-auto p-4 md:col-start-2 md:row-start-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:px-5',
             tab === 'note' && 'max-lg:hidden',
             !panelOpen && 'lg:hidden',
           )}
@@ -665,14 +730,14 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
           </p>
           {side === 'review' && renderReview(note)}
           {side === 'summary' && (
-            <SummaryPanel note={note} result={result} tasks={tasks} onJump={jumpTo} onOpenReview={() => setTab('review')} />
+            <SummaryPanel note={note} result={result} tasks={tasks} onJump={jumpTo} onOpenReview={() => setTab('review')} onReport={() => void openReport(note)} />
           )}
           {side === 'ask' && <AskPanel body={note.body} result={result} onJump={jumpTo} />}
         </aside>
 
         {/* Mobile sticky action bar */}
         {/* On the Review tab with results, the review panel's sticky footer (Add N tasks) takes this place. */}
-        {!keyboardOpen && !(tab === 'review' && result && result.actions.length > 0) && (
+        {canExtract && !keyboardOpen && !(tab === 'review' && result && result.actions.length > 0) && (
           <div className="border-t border-line bg-bg p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:hidden">
             <Button
               variant="accent"
@@ -724,6 +789,11 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
         className={cn('md:col-start-1 md:row-span-2 md:row-start-1 md:border-r md:border-line lg:hidden', onHome ? 'max-md:row-span-3' : 'max-md:hidden')}
       />
       {main}
+      {report && report.noteId === note?.id && (
+        <Suspense fallback={null}>
+          <ReportView report={report.report} teamName={teamName} createdAt={report.createdAt} onClose={() => setReport(null)} />
+        </Suspense>
+      )}
       <Dropzone active={drop.active} heading={IMPORT_LABEL} caption="Zoom, Meet or Teams .vtt or .txt, .srt, .md or a calendar .ics, up to 2 MB" />
     </div>
   );

@@ -95,7 +95,7 @@ export function BoardColumn(p: Props) {
       data-col={col}
       className={cn(
         'flex min-h-48 min-w-0 flex-col rounded-2xl border p-3 outline-none transition-colors duration-150 md:min-h-64',
-        p.dropTarget ? 'border-accent bg-accent-soft' : 'border-transparent bg-sunken',
+        p.dropTarget ? 'border-accent bg-accent-soft' : 'border-transparent bg-sunken/60',
         p.hiddenOnMobile && 'max-md:hidden',
       )}
     >
@@ -175,7 +175,7 @@ export function BoardColumn(p: Props) {
                     lifted && 'scale-[1.02] shadow-popover outline-2 outline-offset-2 outline-[var(--focus)] [outline-style:solid]',
                   )}
                 >
-                  <TaskCard title={task.title} assignee={task.assignee} due={task.due} priority={task.priority} today={p.today} status={task.status} history={hist} blockers={blockers} locked={locked} critical={critical} />
+                  <TaskCard quiet title={task.title} assignee={task.assignee} due={task.due} priority={task.priority} today={p.today} status={task.status} history={hist} blockers={blockers} locked={locked} critical={critical} />
                 </Spotlight>
               </motion.li>
             );

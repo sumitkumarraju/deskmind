@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, LinkSimple, Trash, X } from '@phosphor-icons/react';
+import { ArrowUpRight, CalendarBlank, LinkSimple, Trash, X } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button.tsx';
+import { DateField } from '../components/ui/DateField.tsx';
 import { Combobox } from '../components/ui/Combobox.tsx';
 import { Drawer } from '../components/ui/Drawer.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
@@ -211,24 +212,23 @@ function TaskForm({ task, members, notes, onClose }: { task: Task; members: stri
         <Combobox label="Owner" value={view.assignee} options={members} onChange={(v) => edit({ assignee: v })} />
 
         <div>
-          <label htmlFor={`${uid}-due`} className={LABEL}>
+          <span aria-hidden className={LABEL}>
             Due
-          </label>
+          </span>
           <div className="flex items-center gap-2">
-            <input
-              id={`${uid}-due`}
-              type="date"
-              value={view.due ?? ''}
-              onChange={(e) => edit({ due: e.currentTarget.value || null })}
-              className={cn(INPUT, 'h-9 w-auto min-w-0 flex-1')}
-            />
+            <DateField
+              label="Due date"
+              value={view.due}
+              onChange={(due) => edit({ due })}
+              className={cn(INPUT, 'press flex h-9 min-w-0 flex-1 items-center gap-2 text-left hover:bg-sunken [@media(pointer:coarse)]:h-11', !view.due && 'text-muted')}
+            >
+              <CalendarBlank size={16} aria-hidden className="shrink-0 text-muted" />
+              {view.due ? formatDue(view.due, today) : 'No date'}
+            </DateField>
             {view.due && (
-              <>
-                <span className="shrink-0 text-[12px] leading-4 text-muted">{formatDue(view.due, today)}</span>
-                <IconButton label="Clear due date" onClick={() => edit({ due: null })}>
-                  <X size={14} weight="bold" aria-hidden />
-                </IconButton>
-              </>
+              <IconButton label="Clear due date" onClick={() => edit({ due: null })}>
+                <X size={14} weight="bold" aria-hidden />
+              </IconButton>
             )}
           </div>
         </div>

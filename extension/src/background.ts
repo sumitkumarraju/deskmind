@@ -138,7 +138,7 @@ function ask(port: ChromePort, id: string | null): Promise<ShowResult | null> {
 }
 
 /**
- * Shows a note (or the workspace) in an open Deskmind tab that is not recording, else in a new one.
+ * Shows a note (or the meeting history) in an open Deskmind tab that is not recording, else in a new one.
  * The mark in the address tells the site to use the guest workspace instead of asking for a sign-in.
  */
 async function openWorkspace(id: string | null): Promise<void> {
@@ -161,7 +161,7 @@ async function openWorkspace(id: string | null): Promise<void> {
     }
   }
   unconfirmed = id;
-  const path = id === null ? '/app' : `/app/notes/${encodeURIComponent(id)}`;
+  const path = id === null ? '/app/profile' : `/app/notes/${encodeURIComponent(id)}`;
   void chrome.tabs.create({ url: `${DESKMIND_ORIGIN}${path}?from=extension`, active: true });
 }
 
@@ -287,7 +287,7 @@ chrome.runtime.onConnect.addListener((port) => {
       else void openWorkspace(null);
     } else if (m.type === 'openWorkspace') void openWorkspace(null);
     else if (m.type === 'openNote') void openWorkspace(m.id);
-    else if (m.type === 'signIn') void chrome.tabs.create({ url: `${DESKMIND_ORIGIN}/login?next=%2Fapp`, active: true });
+    else if (m.type === 'signIn') void chrome.tabs.create({ url: `${DESKMIND_ORIGIN}/login?next=%2Fapp%2Fprofile`, active: true });
     else if (m.type === 'reset') {
       if (call && !isActive(call.snapshot.phase)) call = null;
       broadcast();

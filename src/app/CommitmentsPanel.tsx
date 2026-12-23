@@ -37,11 +37,10 @@ export function CommitmentsPanel() {
   const anyOpen = people.some((p) => p.open > 0);
 
   return (
-    <section aria-labelledby={HEADING_ID} className="rounded-2xl bg-sunken p-4 md:p-5">
+    <section aria-labelledby={HEADING_ID} className="border-b border-line pb-6">
       <h2 id={HEADING_ID} className="text-[14px] font-medium leading-5 text-ink">
         Commitments
       </h2>
-      <p className="mt-1 text-[12px] leading-4 text-muted">Promises tracked across meetings, on this device.</p>
 
       {!anyOpen ? (
         <p className="mt-4 flex items-center gap-2 text-[14px] leading-5 text-muted">
@@ -50,9 +49,9 @@ export function CommitmentsPanel() {
         </p>
       ) : (
         <>
-          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Open promises by person">
+          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2" aria-label="Open promises by person">
             {people.map((p) => (
-              <li key={p.person} className="flex items-center gap-2 rounded-full bg-surface py-1 pl-1 pr-3 text-[12px] leading-4">
+              <li key={p.person} className="flex items-center gap-2 text-[12px] leading-4">
                 <Avatar name={p.person} />
                 <span className="font-medium text-ink">{p.person}</span>
                 <span className="font-mono tabular-nums text-muted">{p.open} open</span>

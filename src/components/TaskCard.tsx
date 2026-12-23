@@ -51,19 +51,22 @@ type Props = {
   locked?: boolean;
   /** Highlighted by the board's Critical path toggle. */
   critical?: boolean;
+  /** Board style: no shadow, dates and blockers as plain text. */
+  quiet?: boolean;
 };
 
 function clip(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}\u2026` : text;
 }
 
-export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status, titleNode, history, blockers, locked, critical }: Props) {
+export function TaskCard({ title, assignee, due, priority, muted, confidence, today, status, titleNode, history, blockers, locked, critical, quiet }: Props) {
   const done = status === 'done';
   const dim = muted || done;
   const overdue = today !== undefined && isOverdue(due, today, done);
+  const chip = quiet ? '' : 'rounded-lg bg-sunken px-2 py-1';
   const blockerOverdue = blockers?.some((b) => b.overdue) ?? false;
   return (
-    <div className={`rounded-xl border border-line bg-surface p-3 shadow-card ${critical ? 'ring-2 ring-accent' : ''}`}>
+    <div className={`rounded-xl border border-line bg-surface p-3 ${quiet ? '' : 'shadow-card'} ${critical ? 'ring-2 ring-accent' : ''}`}>
       {critical && <span className="sr-only">On the critical path. </span>}
       <p className={`text-[14px] leading-5 ${dim ? 'text-muted line-through decoration-line' : locked ? 'text-muted' : 'text-ink'}`}>
         {locked && (
@@ -76,13 +79,13 @@ export function TaskCard({ title, assignee, due, priority, muted, confidence, to
       </p>
       {blockers && blockers.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] leading-4 text-muted">
-          <span title={blockers.map((b) => b.title).join('\n')} className="flex min-w-0 items-center gap-1 rounded-lg bg-sunken px-2 py-1">
+          <span title={blockers.map((b) => b.title).join('\n')} className={`flex min-w-0 items-center gap-1 ${chip}`}>
             <LinkSimple size={12} weight="bold" aria-hidden className="shrink-0" />
             <span className="truncate">Blocked by {clip(blockers[0].title, 32)}</span>
             {blockers.length > 1 && <span className="shrink-0 font-mono tabular-nums"> +{blockers.length - 1}</span>}
           </span>
           {blockerOverdue && (
-            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-sunken px-2 py-1 text-danger">
+            <span className={`flex shrink-0 items-center gap-1 text-danger ${chip}`}>
               <WarningCircle size={12} weight="bold" aria-hidden />
               <span className="sr-only">Warning: </span>
               Blocker overdue
@@ -101,7 +104,7 @@ export function TaskCard({ title, assignee, due, priority, muted, confidence, to
           <span>Unassigned</span>
         )}
         {due && (
-          <span className={`flex shrink-0 items-center gap-1 rounded-lg bg-sunken px-2 py-1 ${overdue ? 'text-danger' : ''}`}>
+          <span className={`flex shrink-0 items-center gap-1 ${chip} ${overdue ? 'text-danger' : ''}`}>
             <CalendarBlank size={12} weight="bold" aria-hidden />
             {overdue && <span className="sr-only">Overdue</span>}
             {today !== undefined ? formatRelativeDue(due, today) : formatDue(due)}

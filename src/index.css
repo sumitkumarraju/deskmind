@@ -2,7 +2,11 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
+/* Light or dark is `data-theme` on <html> (src/lib/theme.ts): the person's pick, else the device's mode. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 :root {
+  color-scheme: light;
   --bg: oklch(0.985 0.002 250);
   --surface: oklch(0.998 0 0);
   --sunken: oklch(0.955 0.004 250);
@@ -36,38 +40,37 @@
   --prio-med-ink: oklch(0.24 0.05 55);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: oklch(0.165 0.006 260);
-    --surface: oklch(0.205 0.007 260);
-    --sunken: oklch(0.185 0.006 260);
-    --ink: oklch(0.955 0.003 260);
-    --muted: oklch(0.7 0.01 260);
-    --line: oklch(0.29 0.008 260);
-    --accent: oklch(0.74 0.16 46);
-    --accent-ink: oklch(0.18 0.03 40);
-    --accent-soft: oklch(0.74 0.16 46 / 0.16);
-    --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -8px oklch(0 0 0 / 0.5);
-    --accent-text: oklch(0.74 0.16 46);
-    --line-strong: oklch(0.52 0.01 260);
-    --danger: oklch(0.72 0.16 25);
-    --danger-fill: oklch(0.55 0.19 27);
-    --danger-soft: oklch(0.72 0.16 25 / 0.16);
-    --scrim: oklch(0 0 0 / 0.56);
-    --focus: var(--accent-text);
-    --shadow-pop: 0 2px 4px oklch(0 0 0 / 0.4), 0 16px 40px -12px oklch(0 0 0 / 0.7);
-    --tag-1: oklch(0.72 0.12 25);
-    --tag-2: oklch(0.78 0.11 85);
-    --tag-3: oklch(0.74 0.1 150);
-    --tag-4: oklch(0.75 0.1 355);
-    --tag-5: oklch(0.68 0.05 60);
-    --accent-deep: oklch(0.68 0.17 40);
-    --glow: oklch(0.74 0.16 46 / 0.3);
-    --prio-low: oklch(0.43 0.065 55);
-    --prio-low-ink: oklch(0.95 0.03 70);
-    --prio-med: oklch(0.65 0.12 62);
-    --prio-med-ink: oklch(0.17 0.04 55);
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: oklch(0.165 0.006 260);
+  --surface: oklch(0.205 0.007 260);
+  --sunken: oklch(0.185 0.006 260);
+  --ink: oklch(0.955 0.003 260);
+  --muted: oklch(0.7 0.01 260);
+  --line: oklch(0.29 0.008 260);
+  --accent: oklch(0.74 0.16 46);
+  --accent-ink: oklch(0.18 0.03 40);
+  --accent-soft: oklch(0.74 0.16 46 / 0.16);
+  --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -8px oklch(0 0 0 / 0.5);
+  --accent-text: oklch(0.74 0.16 46);
+  --line-strong: oklch(0.52 0.01 260);
+  --danger: oklch(0.72 0.16 25);
+  --danger-fill: oklch(0.55 0.19 27);
+  --danger-soft: oklch(0.72 0.16 25 / 0.16);
+  --scrim: oklch(0 0 0 / 0.56);
+  --focus: var(--accent-text);
+  --shadow-pop: 0 2px 4px oklch(0 0 0 / 0.4), 0 16px 40px -12px oklch(0 0 0 / 0.7);
+  --tag-1: oklch(0.72 0.12 25);
+  --tag-2: oklch(0.78 0.11 85);
+  --tag-3: oklch(0.74 0.1 150);
+  --tag-4: oklch(0.75 0.1 355);
+  --tag-5: oklch(0.68 0.05 60);
+  --accent-deep: oklch(0.68 0.17 40);
+  --glow: oklch(0.74 0.16 46 / 0.3);
+  --prio-low: oklch(0.43 0.065 55);
+  --prio-low-ink: oklch(0.95 0.03 70);
+  --prio-med: oklch(0.65 0.12 62);
+  --prio-med-ink: oklch(0.17 0.04 55);
 }
 
 @theme inline {
@@ -127,6 +130,11 @@ body {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* View headings and panels take focus from code only (route changes, new results), never from Tab. */
+:is(h1, aside)[tabindex='-1']:focus-visible {
+  outline: none;
 }
 
 @keyframes pulse-bar {
@@ -230,7 +238,7 @@ body {
     z-index: -1;
   }
 
-  @media (prefers-color-scheme: dark) {
+  :where(:root[data-theme='dark']) {
     .glass {
       box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.08), 0 8px 30px -12px rgb(0 0 0 / 0.6);
     }
@@ -282,7 +290,7 @@ body {
     inset 0 0 8px 2px rgb(255 255 255 / 0.35);
 }
 
-@media (prefers-color-scheme: dark) {
+:where(:root[data-theme='dark']) {
   .liquid {
     background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.05));
     box-shadow:
@@ -320,7 +328,7 @@ body {
     inset 0 0 10px 3px rgb(255 255 255 / 0.3);
 }
 
-@media (prefers-color-scheme: dark) {
+:where(:root[data-theme='dark']) {
   .glass-bar {
     box-shadow:
       0 0 0 0.5px rgb(0 0 0 / 0.6),
@@ -340,6 +348,30 @@ body {
   }
 }
 
+/* Touch screens: every live blur is recomputed on each scroll frame, and phone GPUs feel it. Small
+   panels turn nearly solid and only the floating bar keeps a lighter blur. */
+@media (pointer: coarse) {
+  .glass {
+    background: color-mix(in oklch, var(--surface) 95%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-bar {
+    background: color-mix(in oklch, var(--surface) 76%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(1.6);
+    backdrop-filter: blur(10px) saturate(1.6);
+  }
+}
+
+@media (pointer: coarse) and (prefers-reduced-transparency: reduce) {
+  .glass-bar {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Avatar orb: tinted glass lit from the top left. --orb-hue comes from the name. */
 .orb {
   color: oklch(0.3 0.07 var(--orb-hue));
@@ -352,7 +384,7 @@ body {
     0 0 0 0.5px oklch(0.4 0.06 var(--orb-hue) / 0.25);
 }
 
-@media (prefers-color-scheme: dark) {
+:where(:root[data-theme='dark']) {
   .orb {
     color: oklch(0.96 0.03 var(--orb-hue));
     background:
@@ -366,8 +398,8 @@ body {
 }
 
 /* Liquid glass capsule for the primary action (Extract tasks, Add N tasks). Same recipe as .glass,
-   tinted with the accent: a translucent fill over a blurred backdrop, a specular line along the top
-   edge, a soft inner highlight, light pooling at the bottom and a tinted depth shadow. */
+   tinted with the accent: a nearly solid fill (no live backdrop blur, which it would hide anyway and
+   which is costly on every scroll frame), a specular line along the top edge, a soft inner highlight, light pooling at the bottom and a tinted depth shadow. */
 .accent-glass {
   --glass-tint: 82%;
   --glass-rim: rgb(255 255 255 / 0.95);
@@ -379,8 +411,6 @@ body {
   background:
     radial-gradient(120% 90% at 50% -10%, var(--glass-sheen), transparent 70%),
     linear-gradient(180deg, color-mix(in oklab, var(--accent) var(--glass-tint), transparent), color-mix(in oklab, var(--accent-deep) var(--glass-tint), transparent));
-  -webkit-backdrop-filter: blur(14px) saturate(1.8);
-  backdrop-filter: blur(14px) saturate(1.8);
   box-shadow:
     inset 0 -8px 14px -8px rgb(255 255 255 / 0.4),
     inset 0 0 0 0.5px rgb(255 255 255 / 0.18),
@@ -424,7 +454,7 @@ body {
   color: inherit;
 }
 
-@media (prefers-color-scheme: dark) {
+:where(:root[data-theme='dark']) {
   .accent-glass {
     --glass-tint: 88%;
     --glass-rim: rgb(255 255 255 / 0.75);
@@ -450,30 +480,14 @@ body {
   }
 }
 
-/* Review feedback (selected cards, tick and "sent to board" pulses, count bump).
+/* Review feedback (task rows, tick and "sent to board" pulses, count bump).
    One hue only, glow at low alpha. Reduced motion keeps the end states and drops every animation. */
 .review-card {
-  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, opacity 200ms ease;
+  transition: background-color 200ms ease, box-shadow 200ms ease;
 }
 
-.review-card[data-state='on'] {
-  border-color: color-mix(in oklab, var(--accent) 40%, var(--line));
-  background: color-mix(in oklab, var(--accent) 6%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.review-card[data-state='off'] {
-  background: var(--bg);
-}
-
-.review-card:not([data-state='on']):hover {
-  background: var(--sunken);
-}
-
-@media (prefers-color-scheme: dark) {
-  .review-card[data-state='on'] {
-    background: color-mix(in oklab, var(--accent) 9%, var(--surface));
-  }
+.review-card:hover {
+  background: color-mix(in oklab, var(--ink) 4%, transparent);
 }
 
 @keyframes tick-pop {
@@ -535,4 +549,10 @@ body {
   .tick-ring {
     display: none;
   }
+}
+
+/* Switching between light and dark crossfades the page once. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
 }

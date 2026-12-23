@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { IconBrandGithub, IconBrandGoogle } from '@tabler/icons-react';
 import { Logo } from '../components/Logo.tsx';
@@ -18,18 +18,11 @@ import {
   socialReturnStores,
   type BackendClient,
 } from '../lib/cloud/backend.ts';
+import { useDark } from '../lib/theme.ts';
 
 // Warm skies in the product's own colours, instead of the source's daytime blue.
 const DAWN = { skyTopColor: '#e39a70', skyBottomColor: '#fbe0cb', cloudColor: '#fffaf5' } as const;
 const DUSK = { skyTopColor: '#1a1420', skyBottomColor: '#6b3a24', cloudColor: '#f2d9c4' } as const;
-
-const DARK_QUERY = '(prefers-color-scheme: dark)';
-function subscribeScheme(onChange: () => void) {
-  const mq = window.matchMedia(DARK_QUERY);
-  mq.addEventListener('change', onChange);
-  return () => mq.removeEventListener('change', onChange);
-}
-const prefersDark = () => window.matchMedia(DARK_QUERY).matches;
 
 const HEADING = [
   { text: 'Start' },
@@ -38,7 +31,7 @@ const HEADING = [
 ];
 const WORD_SIZE = 'text-2xl sm:text-3xl';
 
-type Mode = 'sign-up' | 'sign-in';
+type Mode = 'sign-up' | 'sign-in' | 'forgot' | 'reset';
 type Provider = 'github' | 'google';
 
 // Set after the first successful account sign-in in this browser, so the page opens on "Sign in".
@@ -83,10 +76,28 @@ function authMessage(err: AuthErr): string {
       return "That email and password don't match.";
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
       return 'An account with that email exists. Sign in instead.';
+    case 'EMAIL_NOT_VERIFIED':
+      return 'Confirm your email first. We sent you a link.';
+    case 'INVALID_TOKEN':
+    case 'TOKEN_EXPIRED':
+      return 'That link has expired or was already used. Ask for a new one.';
+    case 'over_request_rate_limit':
+      return 'Too many tries. Wait a minute, then try again.';
     default:
       return 'Something went wrong. Try again.';
   }
 }
+
+const COPY: Record<Mode, { intro: string; submit: string; busy: string }> = {
+  'sign-up': {
+    intro: 'Create an account to share tasks and decisions with your team.',
+    submit: 'Create account →',
+    busy: 'Creating account…',
+  },
+  'sign-in': { intro: 'Welcome back. Sign in to open your workspace.', submit: 'Sign in →', busy: 'Signing in…' },
+  forgot: { intro: "Enter your email and we'll send you a link to set a new password.", submit: 'Send the link →', busy: 'Sending…' },
+  reset: { intro: 'Choose a new password for your account.', submit: 'Save password →', busy: 'Saving…' },
+};
 
 /** Saves the device copy of the signed-in account and opens `next`. False when there is no session. */
 async function finishSignIn(client: BackendClient, fallbackName: string, email: string, remember: boolean, next: string): Promise<boolean> {
@@ -103,16 +114,32 @@ async function finishSignIn(client: BackendClient, fallbackName: string, email: 
 // backend through the SDK (lib/cloud/backend.ts); the device session keeps the display name and the
 // account id for the route guard. "Continue without an account" keeps the guest workspace.
 export function Login() {
-  const dark = useSyncExternalStore(subscribeScheme, prefersDark, () => false);
+  const dark = useDark();
   const reduce = useReducedMotion();
 
   const params = new URLSearchParams(window.location.search);
   const next = safeNext(params.get('next'));
-  const [mode, setMode] = useState<Mode>(() => (accountUsedHere() ? 'sign-in' : 'sign-up'));
+  // The emailed reset link opens /login?reset=1&token=…
+  const [resetToken] = useState(() => (params.get('reset') === '1' ? params.get('token') : null));
+  const [mode, setMode] = useState<Mode>(() => (resetToken ? 'reset' : accountUsedHere() ? 'sign-in' : 'sign-up'));
+  /** The address waiting for a confirmation email, while "Send it again" is offered. */
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(takeAuthNotice);
   const [providers, setProviders] = useState<Set<string>>(() => new Set());
+
+  // Keep the one-time token out of the address bar, the history and anything copied from it.
+  useEffect(() => {
+    if (resetToken) window.history.replaceState(window.history.state, '', '/login');
+  }, [resetToken]);
+
+  const change = (to: Mode) => {
+    setMode(to);
+    setError(null);
+    setNotice(null);
+    setUnconfirmed(null);
+  };
 
   // Social buttons light up only for providers the backend serves (auth.getMethods()).
   useEffect(() => {
@@ -157,6 +184,7 @@ export function Login() {
     const name = typed || email.split('@')[0].slice(0, 80);
     setError(null);
     setNotice(null);
+    setUnconfirmed(null);
     setPending(true);
     try {
       const client = await getBackend(sessionStoreFor(remember)).catch(() => null);
@@ -166,6 +194,28 @@ export function Login() {
             ? "Can't reach the server. Check your connection or continue without an account."
             : 'Accounts are unavailable here. Continue without an account below.',
         );
+        return;
+      }
+      if (mode === 'forgot') {
+        const r = await client.auth.requestPasswordReset({ email, redirectTo: `${location.origin}/login?reset=1` });
+        if (r.error) {
+          setError(authMessage(r.error));
+          return;
+        }
+        // The same answer for an unknown address, so this page never tells who has an account.
+        setMode('sign-in');
+        setNotice('If that email has an account, a link is on its way. It works for 1 hour.');
+        return;
+      }
+      if (mode === 'reset') {
+        const r = await client.auth.resetPassword({ token: resetToken ?? '', newPassword: password });
+        if (r.error) {
+          setError(authMessage(r.error));
+          if (r.error.code === 'INVALID_TOKEN' || r.error.code === 'TOKEN_EXPIRED') setMode('forgot');
+          return;
+        }
+        setMode('sign-in');
+        setNotice('Password changed. Sign in with the new one.');
         return;
       }
       if (mode === 'sign-up') {
@@ -182,6 +232,7 @@ export function Login() {
         }
         if (!r.data?.session) {
           setNotice('Check your email to confirm your account, then sign in.');
+          setUnconfirmed(email);
           setMode('sign-in');
           return;
         }
@@ -189,12 +240,31 @@ export function Login() {
         const r = await client.auth.signIn.email({ email, password });
         if (r.error) {
           setError(authMessage(r.error));
+          if (r.error.code === 'EMAIL_NOT_VERIFIED') setUnconfirmed(email);
           return;
         }
       }
       if (!(await finishSignIn(client, name, email, remember, next))) setError('Something went wrong. Try again.');
     } catch {
       setError('Something went wrong. Try again.');
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const resend = async (email: string) => {
+    setPending(true);
+    try {
+      const client = await getBackend('localStorage').catch(() => null);
+      const r = await client?.auth.resendVerificationEmail({
+        email,
+        callbackURL: `${location.origin}/login?next=${encodeURIComponent(next)}`,
+      });
+      setNotice(null);
+      setError(null);
+      if (!r || r.error) setError(authMessage(r ? r.error : { status: 0 }));
+      // The backend sends at most one a minute and skips the rest without saying so.
+      else setNotice('Sent. If nothing arrives in a minute, check spam, then try again.');
     } finally {
       setPending(false);
     }
@@ -268,9 +338,7 @@ export function Login() {
             )}
           </div>
           <p className="mt-2 max-w-sm text-sm text-neutral-600 dark:text-neutral-300">
-            {signUp
-              ? 'Create an account to share tasks and decisions with your team.'
-              : 'Welcome back. Sign in to open your workspace.'}
+            {COPY[mode].intro}
           </p>
 
           <form className="my-8" onSubmit={handleSubmit} aria-busy={pending}>
@@ -286,37 +354,56 @@ export function Login() {
                 </LabelInputContainer>
               </div>
             )}
-            <LabelInputContainer className="mb-4">
-              <Label htmlFor="email">Email address</Label>
-              {/* Sent only to the backend through the SDK; never stored by the app. */}
-              <Input id="email" name="email" placeholder="priya@company.com" type="email" autoComplete="email" required maxLength={320} />
-            </LabelInputContainer>
-            <LabelInputContainer className="mb-4">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                placeholder="••••••••"
-                type="password"
-                autoComplete={signUp ? 'new-password' : 'current-password'}
-                required
-                maxLength={128}
-                aria-describedby="password-note"
-              />
-              <p id="password-note" className="text-xs text-neutral-600 dark:text-neutral-300">
-                Your notes stay in this browser. Only tasks and decisions sync to your team.
-              </p>
-            </LabelInputContainer>
-            <label htmlFor="remember" className="mb-6 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-neutral-700 dark:text-neutral-300">
-              <input
-                id="remember"
-                name="remember"
-                type="checkbox"
-                defaultChecked
-                className="size-4 shrink-0 cursor-pointer rounded accent-[var(--accent-text)]"
-              />
-              Remember me on this device
-            </label>
+            {mode !== 'reset' && (
+              <LabelInputContainer className="mb-4">
+                <Label htmlFor="email">Email address</Label>
+                {/* Sent only to the backend through the SDK; never stored by the app. */}
+                <Input id="email" name="email" placeholder="priya@company.com" type="email" autoComplete="email" required maxLength={320} />
+              </LabelInputContainer>
+            )}
+            {mode !== 'forgot' && (
+              <LabelInputContainer className="mb-4">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">{mode === 'reset' ? 'New password' : 'Password'}</Label>
+                  {mode === 'sign-in' && (
+                    <button
+                      type="button"
+                      onClick={() => change('forgot')}
+                      className="-my-3 inline-flex min-h-11 items-center text-sm text-neutral-700 underline underline-offset-4 hover:text-black dark:text-neutral-300 dark:hover:text-white"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <Input
+                  id="password"
+                  name="password"
+                  placeholder="••••••••"
+                  type="password"
+                  autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+                  required
+                  minLength={mode === 'sign-in' ? undefined : 8}
+                  maxLength={128}
+                  aria-describedby="password-note"
+                />
+                <p id="password-note" className="text-xs text-neutral-600 dark:text-neutral-300">
+                  {mode === 'sign-in' ? '' : 'At least 8 characters. '}
+                  {mode === 'reset' ? '' : 'Your notes stay in this browser. Only tasks and decisions sync to your team.'}
+                </p>
+              </LabelInputContainer>
+            )}
+            {(mode === 'sign-up' || mode === 'sign-in') && (
+              <label htmlFor="remember" className="mb-6 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-neutral-700 dark:text-neutral-300">
+                <input
+                  id="remember"
+                  name="remember"
+                  type="checkbox"
+                  defaultChecked
+                  className="size-4 shrink-0 cursor-pointer rounded accent-[var(--accent-text)]"
+                />
+                Remember me on this device
+              </label>
+            )}
 
             {error && (
               <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-300">
@@ -328,28 +415,34 @@ export function Login() {
                 {notice}
               </p>
             )}
+            {unconfirmed && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void resend(unconfirmed)}
+                className="-mt-3 mb-3 inline-flex min-h-11 items-center text-sm font-medium text-black underline underline-offset-4 dark:text-white"
+              >
+                Send the email again
+              </button>
+            )}
 
             <button
               className="group/btn relative block h-10 w-full rounded-md bg-gradient-to-br from-black to-neutral-600 font-medium text-white shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:bg-zinc-800 dark:from-zinc-900 dark:to-zinc-900 dark:shadow-[0px_1px_0px_0px_#27272a_inset,0px_-1px_0px_0px_#27272a_inset]"
               type="submit"
               disabled={pending}
             >
-              {pending ? (signUp ? 'Creating account…' : 'Signing in…') : signUp ? 'Create account →' : 'Sign in →'}
+              {pending ? COPY[mode].busy : COPY[mode].submit}
               <BottomGradient />
             </button>
 
             <p className="mt-4 text-center text-sm text-neutral-700 dark:text-neutral-300">
-              {signUp ? 'Already have an account?' : 'New to Deskmind?'}{' '}
+              {signUp ? 'Already have an account?' : mode === 'sign-in' ? 'New to Deskmind?' : 'Remembered it?'}{' '}
               <button
                 type="button"
-                onClick={() => {
-                  setMode(signUp ? 'sign-in' : 'sign-up');
-                  setError(null);
-                  setNotice(null);
-                }}
+                onClick={() => change(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
                 className="inline-flex min-h-11 items-center font-medium text-black underline underline-offset-4 dark:text-white"
               >
-                {signUp ? 'Sign in' : 'Create account'}
+                {mode === 'sign-in' ? 'Create account' : 'Sign in'}
               </button>
             </p>
 

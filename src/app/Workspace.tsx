@@ -6,15 +6,18 @@ import {
   DotsThree,
   Kanban,
   MagnifyingGlass,
+  Microphone,
   Notepad,
   Scales,
   ShieldCheck,
   SignOut,
+  UserCircle,
   UsersThree,
   WarningCircle,
   type Icon,
 } from '@phosphor-icons/react';
 import { Mark } from '../components/Logo.tsx';
+import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { Avatar } from '../components/TaskCard.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
@@ -23,8 +26,10 @@ import { Kbd } from '../components/ui/Kbd.tsx';
 import { Menu, MenuItem } from '../components/ui/Menu.tsx';
 import { Toaster } from '../components/ui/Toast.tsx';
 import { cn } from '../lib/cn.ts';
+import { todayIso } from '../engine/dates.ts';
 import { boardCount } from '../lib/board.ts';
 import { decisionTotal } from '../lib/decisions.ts';
+import { isOverdue } from '../lib/format.ts';
 import { lastNavigationWasPop, navigate, useRoute } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
 import { clearSession, getSession, loginPath } from '../lib/session.ts';
@@ -45,10 +50,11 @@ import {
   type StorageIssue,
 } from '../lib/store.ts';
 import { dismissToast, getToasts, toast } from '../lib/toast.ts';
-import { closeRecord, openPalette, openRecord, requestImport, togglePalette, useUi } from '../lib/ui.ts';
+import { closeRecord, closeSchedule, openPalette, openRecord, requestImport, togglePalette, useUi } from '../lib/ui.ts';
 import { BoardView } from './BoardView.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
 import { CallLauncher } from './CallLauncher.tsx';
+import { MeetingStarter } from './MeetingStarter.tsx';
 import { DemoLauncher } from './DemoLauncher.tsx';
 import { ExtensionSync } from './ExtensionSync.tsx';
 import { forgetInExtension } from './extensionHistory.ts';
@@ -57,13 +63,15 @@ import { DecisionsView } from './DecisionsView.tsx';
 import { NoteList } from './NoteList.tsx';
 import { requestTitleFocus } from './noteNav.ts';
 import { NotesView } from './NotesView.tsx';
-import { UpNextCard } from './UpNextCard.tsx';
 import { useDecisionPreviews } from './useDecisionPreviews.ts';
 
 // Recording (dialog, speech client, Whisper worker) loads on the first Record press only (D-19).
 const RecordDialog = lazy(() => import('./RecordDialog.tsx'));
+const ScheduleDialog = lazy(() => import('./ScheduleDialog.tsx'));
 // Team panel (create/join/copy code) loads when first opened.
 const TeamPanel = lazy(() => import('./TeamPanel.tsx'));
+// Profile and meeting history load when first opened.
+const ProfileView = lazy(() => import('./ProfileView.tsx'));
 
 type NavId = 'notes' | 'board' | 'decisions';
 
@@ -85,6 +93,29 @@ function BumpCount({ value }: { value: number }) {
     <span key={bump} className={bump > 0 ? 'count-bump' : undefined}>
       {value}
     </span>
+  );
+}
+
+const PHONE_TAB = 'press relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[11px] leading-4';
+
+function PhoneTab({ id, label, href, icon: TabIcon, on, alert }: (typeof NAV)[number] & { on: boolean; alert?: string | null }) {
+  return (
+    <li className="flex">
+      <a
+        href={href}
+        data-tour={id === 'board' ? 'board' : undefined}
+        onClick={(e) => onNavClick(e, href)}
+        aria-current={on ? 'page' : undefined}
+        className={cn(PHONE_TAB, on ? 'font-medium text-ink' : 'text-muted')}
+      >
+        <span className="relative">
+          <TabIcon size={20} weight={on ? 'fill' : 'regular'} aria-hidden />
+          {alert && <span aria-hidden className="absolute -right-1 -top-0.5 size-2 rounded-full bg-danger" />}
+        </span>
+        {label}
+        {alert && <span className="sr-only">, {alert}</span>}
+      </a>
+    </li>
   );
 }
 
@@ -166,6 +197,9 @@ function AccountMenuItems({ members, onTeam, onReset, onSignOut }: { members: re
         </span>
       </div>
       <div role="separator" className="mx-2.5 mb-1 border-t border-line" />
+      <MenuItem icon={<UserCircle size={16} aria-hidden />} onSelect={() => navigate('/app/profile')}>
+        Profile and history
+      </MenuItem>
       {accounts && (
         <MenuItem icon={<UsersThree size={16} aria-hidden />} onSelect={onTeam}>
           Team
@@ -371,10 +405,12 @@ export function Workspace() {
 
   // Same count as the board's "All" chip (every card), so the two never disagree.
   const boardTotal = boardCount(tasks);
+  const today = todayIso();
+  const overdue = tasks.filter((t) => isOverdue(t.due, today, t.status === 'done')).length;
   // Real from the first load: never-extracted notes are counted in the background.
   const decisionPreviews = useDecisionPreviews(notes, members);
   const decisionCount = decisionTotal(notes, decisionPreviews);
-  const activeNav: NavId = route.view === 'board' ? 'board' : route.view === 'decisions' ? 'decisions' : 'notes';
+  const activeNav: NavId | 'profile' = route.view === 'board' || route.view === 'decisions' || route.view === 'profile' ? route.view : 'notes';
   const viewKey = activeNav;
   const pageKey = route.view === 'note' ? `note:${route.id}` : route.view;
 
@@ -444,6 +480,8 @@ export function Workspace() {
       ? 'Board · Deskmind'
       : route.view === 'decisions'
         ? 'Decisions · Deskmind'
+        : route.view === 'profile'
+          ? 'Profile · Deskmind'
         : currentNote
           ? `${currentNote.title || 'Untitled note'} · Deskmind`
           : 'Notes · Deskmind';
@@ -483,10 +521,20 @@ export function Workspace() {
                 </a>
                 <span className="min-w-0 truncate text-[14px] font-semibold leading-5 tracking-[-0.01em]">{workspaceName}</span>
               </div>
+              <Button
+                variant="accent"
+                size="lg"
+                data-tour="capture"
+                icon={<Microphone size={16} weight="fill" aria-hidden />}
+                onClick={openRecord}
+                className="mt-3 w-full shrink-0"
+              >
+                Record a meeting
+              </Button>
               <button
                 type="button"
                 onClick={() => openPalette()}
-                className="press liquid mt-3 flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] leading-5 text-muted hover:text-ink"
+                className="press mt-3 flex h-10 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-[14px] leading-5 text-muted hover:bg-ink/5 hover:text-ink"
               >
                 <MagnifyingGlass size={16} aria-hidden />
                 Search meetings
@@ -494,7 +542,7 @@ export function Workspace() {
                   <Kbd keys="mod K" />
                 </span>
               </button>
-              <ul className="mt-3 flex flex-col gap-0.5">
+              <ul className="mt-2 flex flex-col gap-0.5">
                 {NAV.map(({ id, label, href, icon: NavIcon }) => {
                   const on = activeNav === id;
                   return (
@@ -520,7 +568,10 @@ export function Workspace() {
                         )}
                         <NavIcon size={16} weight={on ? 'fill' : 'regular'} aria-hidden className="relative" />
                         <span className="relative">{label}</span>
-                        <span className="relative ml-auto font-mono text-[12px] font-normal tabular-nums leading-4 text-muted">
+                        {id === 'board' && overdue > 0 && (
+                          <span className="relative ml-auto text-[12px] font-normal leading-4 text-danger">{overdue} overdue</span>
+                        )}
+                        <span className={cn('relative font-mono text-[12px] font-normal tabular-nums leading-4 text-muted', !(id === 'board' && overdue > 0) && 'ml-auto')}>
                           <BumpCount value={count(id)} />
                         </span>
                       </a>
@@ -538,29 +589,29 @@ export function Workspace() {
                 onFolderPick={onFolderPick}
                 className="mt-6 flex-1"
               />
-              <UpNextCard tasks={tasks} notes={notes} className="mt-2" />
-              <p title={PRIVACY} className="flex h-8 items-center gap-2 px-3 text-[12px] leading-4 text-muted">
-                <ShieldCheck size={14} weight="fill" aria-hidden className="shrink-0" />
-                AI runs on this device
-              </p>
-              <Menu
-                label="Account"
-                panelClassName="inset-x-0 bottom-full mb-1"
-                trigger={(t) => (
-                  <button
-                    {...t}
-                    type="button"
-                    aria-label={`Account and workspace: ${profileName ?? 'Guest'}`}
-                    className="press liquid flex h-11 w-full items-center gap-2.5 rounded-full px-2 text-left"
-                  >
-                    <Avatar name={profileName || null} />
-                    <span className="min-w-0 flex-1 truncate text-[14px] leading-5 text-ink">{profileName ?? 'Guest'}</span>
-                    <CaretUpDown size={14} aria-hidden className="mr-1 shrink-0 text-muted" />
-                  </button>
-                )}
-              >
-                {accountItems}
-              </Menu>
+              {/* The menu opens across the whole row, so the row is its anchor. */}
+              <div className="relative flex items-center gap-1">
+                <Menu
+                  label="Account"
+                  className="static min-w-0 flex-1"
+                  panelClassName="inset-x-0 bottom-full mb-1"
+                  trigger={(t) => (
+                    <button
+                      {...t}
+                      type="button"
+                      aria-label={`Account and workspace: ${profileName ?? 'Guest'}`}
+                      className="press flex h-11 w-full items-center gap-2.5 rounded-full px-2 text-left hover:bg-ink/5"
+                    >
+                      <Avatar name={profileName || null} />
+                      <span className="min-w-0 flex-1 truncate text-[14px] leading-5 text-ink">{profileName ?? 'Guest'}</span>
+                      <CaretUpDown size={14} aria-hidden className="mr-1 shrink-0 text-muted" />
+                    </button>
+                  )}
+                >
+                  {accountItems}
+                </Menu>
+                <ThemeToggle tooltip={false} className="size-9 rounded-full" />
+              </div>
             </nav>
 
             {/* Tablet icon rail (768-1023px) */}
@@ -584,9 +635,9 @@ export function Workspace() {
                   </IconButton>
                 );
               })}
+              <ThemeToggle className="mt-auto rounded-full" />
               <Menu
                 label="Account"
-                className="mt-auto"
                 panelClassName="bottom-0 left-full ml-2 w-64"
                 trigger={(t) => (
                   <IconButton {...t} label="Account and workspace" tooltip={false}>
@@ -604,6 +655,7 @@ export function Workspace() {
                 <div className="flex h-14 min-w-0 flex-1 items-center gap-2">
                   <LogoMark />
                   <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5">{workspaceName}</span>
+                  <ThemeToggle tooltip={false} className="size-11" />
                   <Menu
                     label="Account"
                     panelClassName="right-0 top-full mt-1 w-[280px]"
@@ -638,42 +690,30 @@ export function Workspace() {
                   <BoardView />
                 ) : viewKey === 'decisions' ? (
                   <DecisionsView />
+                ) : viewKey === 'profile' ? (
+                  <Suspense fallback={null}>
+                    <ProfileView onTeam={() => setTeamOpen(true)} />
+                  </Suspense>
                 ) : (
                   <NotesView onOpenBoard={() => navigate('/app/board')} />
                 )}
               </motion.div>
             </main>
 
-            {/* Mobile bottom tab bar, hidden on note detail */}
+            {/* Phone tab bar: a glass capsule in thumb reach with Record in the middle. Hidden on note detail. */}
             {!onDetail && (
-              <nav aria-label="Workspace tabs" data-toast-avoid className="shrink-0 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
-                <ul className="grid h-14 grid-cols-4">
-                  {NAV.map(({ id, label, href, icon: NavIcon }) => {
-                    const on = activeNav === id;
-                    return (
-                      <li key={id} className="flex">
-                        <a
-                          href={href}
-                          data-tour={id === 'board' ? 'board' : undefined}
-                          onClick={(e) => onNavClick(e, href)}
-                          aria-current={on ? 'page' : undefined}
-                          className={cn(
-                            'press flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-4',
-                            on ? 'text-ink' : 'text-muted',
-                          )}
-                        >
-                          <NavIcon size={20} weight={on ? 'fill' : 'regular'} aria-hidden />
-                          {label}
-                        </a>
-                      </li>
-                    );
-                  })}
+              <nav aria-label="Workspace tabs" data-toast-avoid className="shrink-0 bg-bg px-3 pb-[max(8px,env(safe-area-inset-bottom))] pt-1 md:hidden">
+                <ul className="glass-bar grid h-16 grid-cols-5 items-center rounded-full px-2">
+                  <PhoneTab {...NAV[0]} on={activeNav === 'notes'} />
+                  <PhoneTab {...NAV[1]} on={activeNav === 'board'} alert={overdue > 0 ? `${overdue} overdue` : null} />
+                  <li className="grid place-items-center">
+                    <button type="button" data-tour="capture" aria-label="Record a meeting" onClick={openRecord} className="accent-glass grid size-13 place-items-center">
+                      <Microphone size={22} weight="fill" aria-hidden />
+                    </button>
+                  </li>
+                  <PhoneTab {...NAV[2]} on={activeNav === 'decisions'} />
                   <li className="flex">
-                    <button
-                      type="button"
-                      onClick={() => openPalette()}
-                      className="press flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-4 text-muted"
-                    >
+                    <button type="button" onClick={() => openPalette()} className={cn(PHONE_TAB, 'text-muted')}>
                       <MagnifyingGlass size={20} aria-hidden />
                       Search
                     </button>
@@ -688,12 +728,18 @@ export function Workspace() {
       <CommandPalette />
       <DemoLauncher />
       <CallLauncher />
+      <MeetingStarter />
       <ExtensionSync />
       <Walkthrough />
       <Toaster />
       {ui.recordOpen && (
         <Suspense fallback={null}>
-          <RecordDialog onClose={closeRecord} callCode={ui.recordCall} />
+          <RecordDialog onClose={closeRecord} callCode={ui.recordCall} meeting={ui.recordMeeting} />
+        </Suspense>
+      )}
+      {ui.scheduleOpen && (
+        <Suspense fallback={null}>
+          <ScheduleDialog onClose={closeSchedule} />
         </Suspense>
       )}
 

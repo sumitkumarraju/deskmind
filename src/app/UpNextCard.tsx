@@ -11,7 +11,7 @@ import { navigate } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
 import type { Note, Task } from '../lib/store.ts';
 
-// Sidebar "Up next", a collapsible row (closed by default, remembered): the soonest-due open commitments, with blockers from 3.1 (P-01, WSP-01).
+// Board "Up next", a collapsible row above the columns (closed by default, remembered): the soonest-due open commitments, with blockers from 3.1 (P-01, WSP-01).
 
 /** Plain left click → client-side navigation; modified clicks keep the browser default. */
 function onLinkClick(e: MouseEvent<HTMLAnchorElement>, href: string) {
@@ -29,7 +29,8 @@ export function UpNextCard({ tasks, notes, className }: { tasks: readonly Task[]
   const noteDates = notes.map((n) => n.id + '@' + n.createdAt).join('|');
   const threads = useMemo(() => buildThreads(tasks, notes, today), [tasks, noteDates, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const items = upNext(tasks, today, 3, threads);
-  const overdue = items.filter((it) => it.overdue).length;
+
+  if (items.length === 0) return null;
 
   return (
     <section aria-label="Up next" className={className}>
@@ -39,20 +40,15 @@ export function UpNextCard({ tasks, notes, className }: { tasks: readonly Task[]
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => setOpen(!open)}
-          className="press flex h-8 w-full items-center gap-2 rounded-lg px-3 text-[13px] font-medium leading-5 text-muted hover:bg-ink/5 hover:text-ink"
+          className="press -ml-3 flex h-8 items-center gap-2 rounded-full px-3 text-[13px] [@media(pointer:coarse)]:h-11 font-medium leading-5 text-muted hover:bg-ink/5 hover:text-ink"
         >
           <CaretRight size={12} weight="bold" aria-hidden className={cn('motion-safe:transition-transform', open && 'rotate-90')} />
           Up next
-          {overdue > 0 && <span className="ml-auto text-[12px] font-normal leading-4 text-danger">{overdue} overdue</span>}
-          <span className={cn('font-mono text-[12px] font-normal tabular-nums leading-4', overdue === 0 && 'ml-auto')}>{items.length}</span>
+          <span className="font-mono text-[12px] font-normal tabular-nums leading-4">{items.length}</span>
         </button>
       </h2>
-      {!open ? null : items.length === 0 ? (
-        <p id={listId} className="px-3 pb-2 text-[12px] leading-4 text-muted">
-          Nothing due. Tasks with due dates show up here.
-        </p>
-      ) : (
-        <ul id={listId} className="flex flex-col pb-2">
+      {open && (
+        <ul id={listId} className="mt-1 grid gap-1 md:grid-cols-3">
           {items.map((it) => {
             const href = formatRoute({ view: 'board', taskId: it.id });
             return (

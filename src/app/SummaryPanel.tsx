@@ -1,7 +1,7 @@
 // Summary tab (P-02): on-device extractive summary, decisions, this note's action items and a
 // copyable recap, with the Key moments / Talk time rail. Our own BM25 centrality, no AI service.
 import { useMemo } from 'react';
-import { CopySimple, Sparkle } from '@phosphor-icons/react';
+import { CopySimple, FileText, Sparkle } from '@phosphor-icons/react';
 import { Avatar } from '../components/TaskCard.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Checkbox } from '../components/ui/Checkbox.tsx';
@@ -22,6 +22,7 @@ type Props = {
   tasks: readonly Task[];
   onJump(start: number, end: number): void;
   onOpenReview(): void;
+  onReport(): void;
 };
 
 function now(): number {
@@ -34,7 +35,7 @@ function buildSummary(body: string, result: MeetingResult) {
   return { lines, ms: Math.max(0, Math.round(result.stats.ms + (now() - t0))) };
 }
 
-export function SummaryPanel({ note, result, tasks, onJump, onOpenReview }: Props) {
+export function SummaryPanel({ note, result, tasks, onJump, onOpenReview, onReport }: Props) {
   const summary = useMemo(() => (result ? buildSummary(note.body, result) : null), [note.body, result]);
   const items = useMemo(
     () => tasks.filter((t) => t.sourceNoteId === note.id).sort((a, b) => a.position - b.position),
@@ -157,10 +158,15 @@ export function SummaryPanel({ note, result, tasks, onJump, onOpenReview }: Prop
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
-          <p className="text-[14px] leading-5 text-ink">Recap is ready to share</p>
-          <Button variant="secondary" size="sm" icon={<CopySimple size={14} aria-hidden />} onClick={copyRecap}>
-            Copy recap
-          </Button>
+          <p className="text-[14px] leading-5 text-ink">Ready to share</p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" icon={<CopySimple size={14} aria-hidden />} onClick={copyRecap}>
+              Copy recap
+            </Button>
+            <Button variant="accent" size="sm" icon={<FileText size={14} aria-hidden />} onClick={onReport}>
+              Download report
+            </Button>
+          </div>
         </div>
       </article>
 

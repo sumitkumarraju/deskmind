@@ -18,6 +18,7 @@ import { navigate } from '../lib/router.ts';
 import { toast } from '../lib/toast.ts';
 import { addTasks, getState, linkDependencies, saveExtraction, useWorkspace, type Note, type Task } from '../lib/store.ts';
 import { hasRevealed } from '../lib/typing.ts';
+import { FoldRow } from './FoldRow.tsx';
 import { GapCoach } from './GapCoach.tsx';
 import { ReviewCard, type ReviewPatch } from './ReviewCard.tsx';
 
@@ -236,6 +237,8 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
 
   const today = todayIso();
   const n = selected.length;
+  const drifted = drift.filter(Boolean).length;
+  const driftHint = drifted > 0 ? `${drifted} changed` : null;
 
   return (
     <div
@@ -279,10 +282,11 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
             body="Tasks usually name a person and an action, like “Tomas will fix the import bug by Monday.”"
           />
         ) : (
-          <ul className="mt-4 flex flex-col gap-2">
+          <ul className="mt-4 flex flex-col">
             {view.map((item, i) => (
               <motion.li
                 key={item.key}
+                className="border-b border-line py-1"
                 initial={batch.active ? { opacity: 0, transform: 'translateY(6px)' } : false}
                 animate={{ opacity: 1, transform: 'translateY(0px)' }}
                 transition={{ duration: 0.2, ease: EASE_OUT, delay: Math.min(i, 12) * 0.06 }}
@@ -304,29 +308,32 @@ export function ReviewPanel({ note, result, revealKey, stale, members, tasks, on
           </ul>
         )}
 
-        <section aria-label="Decisions in this note" className="mt-6 pb-4">
-          <h3 className="text-[12px] font-medium leading-4 text-muted">Decisions</h3>
-          {result.decisions.length === 0 ? (
-            <p className="mt-2 text-[14px] leading-5 text-muted">No decisions in this note.</p>
-          ) : (
-            <ul className="mt-2 flex flex-col gap-2">
-              {result.decisions.map((d, j) => (
-                <li key={`${d.start}:${d.end}`}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectDecision(d)}
-                    className="press w-full rounded-r-lg border-l-2 border-line-strong py-1 pl-3 pr-2 text-left text-[14px] leading-5 text-ink hover:bg-sunken"
-                  >
-                    <TypeText batch={batch} index={view.length + j} text={d.text} />
-                  </button>
-                  {drift[j] && <DriftChip then={drift[j].then} />}
-                </li>
-              ))}
-            </ul>
+        {/* The secondary lists wait as one line each until they are wanted. */}
+        <div className="mt-6">
+          {result.decisions.length > 0 && (
+            <FoldRow label="Decisions" count={result.decisions.length} storageKey="deskmind:review-decisions" hint={driftHint}>
+              <ul className="flex flex-col gap-1">
+                {result.decisions.map((d, j) => (
+                  <li key={`${d.start}:${d.end}`}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectDecision(d)}
+                      className="press -mx-2 w-[calc(100%+16px)] rounded-lg px-2 py-1.5 text-left text-[14px] leading-5 text-ink hover:bg-ink/5"
+                    >
+                      <TypeText batch={batch} index={view.length + j} text={d.text} />
+                    </button>
+                    {drift[j] && <DriftChip then={drift[j].then} />}
+                  </li>
+                ))}
+              </ul>
+            </FoldRow>
           )}
-        </section>
-
-        {revealOver && <GapCoach gaps={openGaps} heading="Open questions" copyable />}
+          {revealOver && openGaps.length > 0 && (
+            <FoldRow label="Open questions" count={openGaps.length} storageKey="deskmind:review-questions">
+              <GapCoach gaps={openGaps} heading="Open questions" copyable bare />
+            </FoldRow>
+          )}
+        </div>
         <div className="pb-4" />
       </div>
 
@@ -368,7 +375,7 @@ function DriftChip({ then }: { then: { noteId: string; date: string; text: strin
         e.preventDefault();
         navigate(href);
       }}
-      className="press ml-3 mt-1 inline-flex items-center gap-1 rounded-lg bg-sunken px-2 py-1 text-[12px] leading-4 text-accent-text hover:underline"
+      className="press mb-1 inline-flex items-center gap-1 text-[12px] leading-4 text-accent-text hover:underline"
     >
       <ArrowsClockwise size={12} aria-hidden />
       {then.date === todayIso() ? "Changes today's decision" : `Changes the ${formatDay(then.date)} decision`}

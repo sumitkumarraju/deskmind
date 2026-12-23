@@ -78,7 +78,13 @@ From Stop to tasks on screen, in Chrome on an Apple M5 with the models cached: E
 
 **Summary and Ask.** Each note has an extractive on-device Summary (decisions and an action item checklist), a Key moments and Talk time rail, and Ask, which returns the best matching sentences from the note with highlighted terms. Both use BM25 over the note's sentences. There is no LLM and no network call.
 
-**Teams and sync.** Sign up with email and password, create a team, share its join code and see teammates' task and decision changes in about 10 to 12 seconds without reloading. You can use the full workspace as a guest (stored only in your browser), then sign up and keep your tasks and decisions. Sign-up requires a verified email on the deployed site. Google and GitHub sign-in buttons appear only if those providers are configured on the backend.
+**Printable meeting report.** "Download report" lays a note out as an A4 or Letter document: summary, decisions, tasks with owner and due date, open questions and the full transcript. The browser's print dialog saves it as a PDF, so nothing is uploaded.
+**Profile and meeting history.** `/app/profile` lists every meeting recorded in the workspace or with the browser extension, with or without an account. Search the transcripts, download any of them as text, or open the report again. History is kept in the browser that recorded it.
+**Scheduling.** Plan a meeting or a task from the profile. An in-person meeting starts recording by itself after a 10 second countdown, and its transcript goes into the planned meeting. An online call opens the recorder with the call link, because browsers require a person to pick the tab. Deskmind must be open in a tab. Tasks go on the board with their day and owner.
+
+**Light and dark.** A switch on the home page and in the workspace, remembered on the device.
+
+**Teams and sync.** Sign up with email and password, create a team, share its join code and see teammates' task and decision changes in about 10 to 12 seconds without reloading. You can use the full workspace as a guest (stored only in your browser), then sign up and keep your tasks and decisions. Sign-up requires a verified email on the deployed site, the confirmation can be sent again, and a forgotten password is reset by an emailed link. Google and GitHub sign-in buttons appear only if those providers are configured on the backend.
 
 ## Privacy model
 
@@ -157,7 +163,7 @@ amplify.jsonc  Amplify Gen 3 app: build settings, SPA fallback, auth config
 ### Install
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/sumitkumarraju/deskmind.git
 cd deskmind
 npm install
 npm run fetch-whisper

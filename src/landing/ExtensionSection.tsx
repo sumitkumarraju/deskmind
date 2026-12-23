@@ -1,6 +1,7 @@
 // The browser extension on the homepage: what it does, the panel beside a call, and how to install it.
 import { DownloadSimple } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
+import { useDark } from '../lib/theme.ts';
 import { ExtensionLink } from './ExtensionLink.tsx';
 import { EXTENSION_ZIP, useExtensionOffer } from './extensionDownload.ts';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
@@ -27,6 +28,7 @@ const INSTALL = [
 ];
 
 export function ExtensionSection({ className = '' }: { className?: string }) {
+  const dark = useDark();
   const offer = useExtensionOffer();
   return (
     <section id="extension" aria-labelledby="extension-title" className={`mx-auto max-w-7xl px-4 py-24 md:px-8 md:py-32 ${className}`}>
@@ -70,17 +72,14 @@ export function ExtensionSection({ className = '' }: { className?: string }) {
           </ExtensionLink>
         </motion.div>
         <motion.div {...reveal}>
-          <picture>
-            <source srcSet={callDark} media="(prefers-color-scheme: dark)" />
-            <img
-              src={callLight}
-              width={1600}
-              height={1400}
-              loading="lazy"
-              alt="A demo call in a browser with the Deskmind panel beside it: a running timer, two questions to ask before hanging up, and the tasks heard so far."
-              className="h-auto w-full rounded-2xl shadow-popover outline outline-1 outline-line"
-            />
-          </picture>
+          <img
+            src={dark ? callDark : callLight}
+            width={1600}
+            height={1400}
+            loading="lazy"
+            alt="A demo call in a browser with the Deskmind panel beside it: a running timer, two questions to ask before hanging up, and the tasks heard so far."
+            className="h-auto w-full rounded-2xl shadow-popover outline outline-1 outline-line"
+          />
         </motion.div>
       </div>
     </section>

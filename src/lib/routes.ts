@@ -5,6 +5,7 @@ export type Route =
   | { view: 'note'; id: string; decisionStart: number | null; query: string | null }
   | { view: 'board'; taskId: string | null }
   | { view: 'decisions' }
+  | { view: 'profile' }
   | { view: 'not-found'; path: string };
 
 const MAX_ID = 100;
@@ -36,6 +37,7 @@ export function parseRoute(pathname: string, search = ''): Route {
   if (pathname === '/app' || pathname === '/app/') return { view: 'home' };
   if (pathname === '/app/board' || pathname === '/app/board/') return { view: 'board', taskId: cleanId(params.get('task')) };
   if (pathname === '/app/decisions' || pathname === '/app/decisions/') return { view: 'decisions' };
+  if (pathname === '/app/profile' || pathname === '/app/profile/') return { view: 'profile' };
 
   const m = /^\/app\/notes\/([^/]+)$/.exec(pathname);
   if (!m) return notFound;
@@ -54,6 +56,8 @@ export function formatRoute(r: Route): string {
       return '/app';
     case 'decisions':
       return '/app/decisions';
+    case 'profile':
+      return '/app/profile';
     case 'board':
       return r.taskId ? `/app/board?${new URLSearchParams({ task: r.taskId })}` : '/app/board';
     case 'note': {

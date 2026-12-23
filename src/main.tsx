@@ -5,6 +5,7 @@ import './index.css'
 import { WorkspaceSkeleton } from './app/WorkspaceSkeleton.tsx'
 import { navigate, useLocationKey } from './lib/router.ts'
 import { getAccount, guardRedirect, isSignedIn, openAsGuest, saveSession } from './lib/session.ts'
+import { watchTheme } from './lib/theme.ts'
 
 // A site built without the account backend (the free static host) has nothing to sign in to.
 const ACCOUNTS = import.meta.env.AMPLIFY_BACKEND_URL !== ''
@@ -98,6 +99,8 @@ function Root() {
     </MotionConfig>
   )
 }
+
+watchTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

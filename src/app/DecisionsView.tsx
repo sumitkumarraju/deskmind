@@ -255,7 +255,7 @@ export function DecisionsView() {
                     <a
                       href={href}
                       onClick={(e) => go(e, href)}
-                      className="group flex flex-col gap-1 rounded-lg p-3 text-ink transition-colors duration-[120ms] hover:bg-sunken"
+                      className="group flex items-start justify-between gap-3 rounded-lg px-3 py-2.5 text-ink transition-colors duration-[120ms] hover:bg-sunken"
                     >
                       <span className="text-[14px] leading-5">
                         {highlight(d.text, terms).map((s, i) =>
@@ -268,8 +268,8 @@ export function DecisionsView() {
                           ),
                         )}
                       </span>
-                      <span className="flex items-center gap-1 text-[12px] leading-4 text-muted opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100 group-focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-100">
-                        Jump to note <ArrowUpRight size={12} aria-hidden />
+                      <span className="flex shrink-0 items-center gap-1 text-[12px] leading-5 text-muted opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100 group-focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-100">
+                        <span className="[@media(pointer:coarse)]:sr-only">Jump to note</span> <ArrowUpRight size={12} aria-hidden />
                       </span>
                     </a>
                     {pairs && <DriftBadge pairs={pairs} />}
@@ -299,7 +299,7 @@ export function DecisionsView() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search decisions"
-                className="h-9 w-full rounded-lg border border-transparent bg-sunken pl-9 pr-3 text-[14px] text-ink placeholder:text-muted max-md:text-[16px]"
+                className="h-9 w-full rounded-full border border-transparent bg-sunken pl-9 pr-3 text-[14px] text-ink placeholder:text-muted max-md:text-[16px]"
               />
             </label>
             <span className="shrink-0 font-mono text-[12px] tabular-nums leading-4 text-muted" aria-live="polite">

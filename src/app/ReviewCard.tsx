@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { CalendarBlank, CaretDown, Check, ClockCounterClockwise, UserCircleDashed, Warning } from '@phosphor-icons/react';
 import { Checkbox } from '../components/ui/Checkbox.tsx';
+import { DateField } from '../components/ui/DateField.tsx';
 import { Combobox } from '../components/ui/Combobox.tsx';
 import { Segmented } from '../components/ui/Segmented.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
@@ -69,7 +70,6 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
   const typing = batch.active && !batch.isDone(index);
   const [titleError, setTitleError] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
-  const dateInput = useRef<HTMLInputElement>(null);
   const lastTitle = useRef(item.title);
   const toggle = useRef<HTMLButtonElement>(null);
   const focusTitle = useRef(false);
@@ -105,16 +105,6 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
   const pct = Math.round(item.confidence * 100);
   const low = item.confidence < LOW_CONFIDENCE;
 
-  function openDatePicker() {
-    const el = dateInput.current;
-    if (!el) return;
-    try {
-      el.showPicker();
-    } catch {
-      el.focus();
-    }
-  }
-
   // Clicking anywhere on the card expands it; its own controls keep their clicks. Keyboard and
   // screen-reader users have the Edit button.
   function onCardClick(e: MouseEvent<HTMLDivElement>) {
@@ -141,7 +131,7 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
       data-onboard={item.onBoard ? '' : undefined}
       onClick={onCardClick}
       onKeyDown={onKeyDown}
-      className={cn('review-card cursor-pointer rounded-xl border px-3 py-2.5', low ? 'border-dashed border-line-strong' : 'border-line', sent && 'review-sent')}
+      className={cn('review-card cursor-pointer rounded-xl px-2 py-2.5', sent && 'review-sent')}
     >
       {low && (
         <span id={descId} className="sr-only">
@@ -272,24 +262,15 @@ export function ReviewCard({ item, index, members, batch, today, onChange, prior
               <Combobox compact label="Owner" value={item.owner} options={members} onChange={(owner) => onChange({ owner })} />
             </div>
             <div>
-              <button
-                type="button"
-                onClick={openDatePicker}
+              <DateField
+                label="Due date"
+                value={item.due}
+                onChange={(due) => onChange({ due })}
                 className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-[12px] leading-4 text-ink hover:bg-sunken [@media(pointer:coarse)]:h-11"
               >
                 <CalendarBlank size={14} aria-hidden />
-                <span className="sr-only">Due date: </span>
                 {item.due ? formatDue(item.due, today) : 'No date'}
-              </button>
-              <input
-                ref={dateInput}
-                type="date"
-                tabIndex={-1}
-                aria-label="Due date"
-                value={item.due ?? ''}
-                onChange={(e) => onChange({ due: e.target.value || null })}
-                className="sr-only"
-              />
+              </DateField>
             </div>
           </div>
           <Segmented<Priority>
