@@ -1,484 +1,275 @@
 /* oxlint-disable react/only-export-components -- Remotion scenes, rendered headless; no fast refresh here. */
-import { AbsoluteFill, interpolate, staticFile } from 'remotion';
+// The film, scene by scene. Every time comes from the narration (timeline.json), every position from
+// the capture script (film.json), so a new voice or a new design only needs a re-run.
+import { AbsoluteFill } from 'remotion';
+import F from './film.json';
 import T from './timeline.json';
-import {
-  Avatar, C, DEVA, Glass, INOUT, MONO, Mark, Pill, SANS, Scrim, Shot, TaskCard, Words, c, center, cue, d, ramp, useSpring, useT,
-} from './ui';
+import { AppWindow, at, C, end, FPS, INOUT, LogoTile, mix, ramp, SANS, SOFT, Title, useT, word, Words, type Box } from './ui';
 
-const staticBoard = staticFile('shots/board-critical.png');
-const DROP = T.cues.intro.end + 0.35; // global seconds; intro starts at 0
+const mid = (b: Box): { x: number; y: number } => ({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 });
+const grow = (b: Box, x: number, y = x): Box => [b[0] - x, b[1] - y, b[2] + x, b[3] + y];
+const Center = ({ children }: { children: React.ReactNode }) => <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>{children}</AbsoluteFill>;
 
-const Center = ({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) => (
-  <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', ...style }}>{children}</AbsoluteFill>
-);
-
-// 1 ─ "Introducing Deskmind." Quiet open, then the drop reveals the mark.
-function Intro() {
+function Hello() {
   const t = useT();
-  const a = cue('intro', 'intro');
-  const mark = useSpring(DROP, { damping: 14, stiffness: 120, mass: 0.9 });
-  const draw = ramp(t, DROP - 0.05, 0.9);
-  const sq = useSpring(DROP + 0.35, { damping: 9, stiffness: 140, mass: 0.7 });
-  const word = ramp(t, DROP + 0.25, 1.0);
-  const intro = 1 - ramp(t, DROP - 0.25, 0.35);
-  const flash = interpolate(t, [DROP - 0.02, DROP + 0.06, DROP + 0.6], [0, 0.55, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const say = word('hi', 'deskmind') - 0.35;
+  const go = ramp(t, say - 0.25, 0.7, INOUT);
+  const logo = ramp(t, say, 1.2);
   return (
-    <AbsoluteFill>
-      <Center style={{ opacity: intro }}>
-        <div style={{ fontFamily: SANS, fontSize: 40, fontWeight: 400, letterSpacing: '0.32em', color: C.muted, textTransform: 'uppercase', paddingLeft: '0.32em' }}>
-          {'Introducing'.split('').map((ch, i) => {
-            const p = ramp(t, a - 0.1 + i * 0.045, 0.6);
-            return (
-              <span key={i} style={{ display: 'inline-block', opacity: p, filter: `blur(${(1 - p) * 8}px)` }}>
-                {ch}
-              </span>
-            );
-          })}
+    <>
+      <Center>
+        <div style={{ transform: `scale(${1 + go * 0.5})`, opacity: 1 - go, filter: `blur(${go * 16}px)` }}>
+          <Words text="Hi!" from={at('hi') - 0.15} size={300} tracking={-0.06} />
         </div>
       </Center>
       <Center>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 44, transform: `scale(${0.9 + 0.1 * mark})`, opacity: Math.min(1, mark * 2) }}>
-          <Mark size={190} draw={draw} drop={sq} />
-          <div style={{ overflow: 'hidden', paddingBottom: 12 }}>
-            <div
-              style={{
-                fontFamily: SANS, fontSize: 168, fontWeight: 600, letterSpacing: `${-0.05 + (1 - word) * 0.06}em`, color: C.ink, lineHeight: 1,
-                transform: `translateY(${(1 - word) * 100}%)`, filter: `blur(${(1 - word) * 10}px)`,
-              }}
-            >
-              Deskmind
-            </div>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 44, opacity: go, transform: `scale(${0.86 + 0.14 * logo})` }}>
+          <LogoTile size={168} p={logo} />
+          <Words text="Deskmind" from={say + 0.15} size={184} tracking={-0.055} />
         </div>
       </Center>
-      <AbsoluteFill style={{ background: `radial-gradient(40% 40% at 50% 50%, oklch(0.9 0.08 60 / ${flash}), transparent 70%)` }} />
-    </AbsoluteFill>
+    </>
   );
 }
 
-// 2 ─ "Talk the way your team really talks."
-function Speak() {
-  const a = cue('speak', 'speak');
-  const per = (cue('speak', 'speak', 'end') - a) / 7;
-  return (
-    <Center>
-      <Words text="Talk the way your team" at={a - 0.05} per={per} size={124} />
-      <Words text="really talks." at={a - 0.05 + per * 5} per={per} size={124} accent={[0, 1]} />
-    </Center>
-  );
-}
-
-function Wave({ from, to, width = 520 }: { from: number; to: number; width?: number }) {
+function Ask() {
   const t = useT();
-  const on = ramp(t, from - 0.2, 0.3) * (1 - ramp(t, to, 0.4));
+  const q = word('ask', "who's", 0) - 0.15;
+  const go = ramp(t, q - 0.2, 0.7, INOUT);
+  const ans = at('ans') - 0.15;
+  const next = ramp(t, ans, 0.7, INOUT);
   return (
-    <div style={{ display: 'flex', gap: 7, alignItems: 'center', height: 70, width, justifyContent: 'center' }}>
-      {Array.from({ length: 36 }, (_, i) => {
-        const h = 0.18 + on * (0.5 + 0.5 * Math.sin(t * 11 + i * 0.7) * Math.sin(t * 5.3 + i * 1.9)) * Math.sin((Math.PI * (i + 1)) / 37);
-        return <span key={i} style={{ width: 6, height: `${Math.max(10, h * 100)}%`, borderRadius: 4, background: i % 5 === 2 ? C.accent : 'oklch(1 0 0 / 0.55)' }} />;
-      })}
+    <>
+      <Center>
+        <div style={{ textAlign: 'center', transform: `translateY(${-go * 210}px) scale(${1 - go * 0.42})`, opacity: (1 - go * 0.35) * (1 - next) }}>
+          <Words text="A meeting ends." from={word('ask', 'meeting') - 0.1} size={132} />
+          <Words text="Somebody asks:" from={word('ask', 'somebody') - 0.1} size={132} color={C.muted} />
+        </div>
+      </Center>
+      <Center>
+        <div style={{ transform: `translateY(${70 - next * 120}px) scale(${1 - next * 0.1})`, opacity: go * (1 - next), filter: `blur(${next * 14}px)` }}>
+          <Words text="“Wait, who’s doing what?”" from={q} per={0.12} size={150} mark={[1, 4]} markAt={q + 0.75} />
+        </div>
+      </Center>
+      <Center>
+        <div style={{ opacity: next }}>
+          <Words text="Already written down." from={ans + 0.2} per={0.1} size={150} mark={[1, 3]} markAt={word('ans', 'written') + 0.1} />
+        </div>
+      </Center>
+    </>
+  );
+}
+
+// Press record, talk, watch the tasks arrive, add them to the board: one continuous take.
+function Record() {
+  const click1 = word('how', 'record') + 0.1;
+  const click2 = word('how', 'talk') + 0.15;
+  const L = at('live');
+  const [i1, i2, i3] = [L + 0.35, L + 1.2, word('live', "who's") - 0.4];
+  const row = (n: 'live1' | 'live2' | 'live3', k: number) => F[n].items[k].r as Box;
+  const stopClick = word('stop', 'stop') + 0.2;
+  const add = word('stop', 'one') + 0.15;
+  const toBoard = at('board') - 0.35;
+  const who = row('live3', 1), when = row('live3', 2);
+  const stop = mid(F.live3.stop), addB = mid(F.made.add), rec = mid(F.home.record), start = mid(F.record.start);
+  const check = word('stop', 'check');
+  const fix = F.critical.first[0] as Box;
+  const nextUp: Box = [310, 238, 638, 316];
+  return (
+    <AppWindow
+      screens={[
+        { t: 0, src: 'home' }, { t: click1 + 0.05, src: 'record' }, { t: click2 + 0.1, src: 'live0' },
+        { t: i1, src: 'live1' }, { t: i2, src: 'live2' }, { t: i3, src: 'live3' },
+        { t: stopClick + 0.1, src: 'made' }, { t: add + 0.1, src: 'added' }, { t: toBoard, src: 'board' },
+      ]}
+      cams={[
+        { t: at('how') - 0.9, x: 720, y: 470, z: 1.02 }, { t: at('how') + 0.7, x: 720, y: 460, z: 1.14 },
+        { t: click1 - 0.1, x: 520, y: 330, z: 1.5 }, { t: click2, x: 720, y: 460, z: 1.5 },
+        { t: i1, x: 720, y: 480, z: 1.62 }, { t: word('live', 'due') + 0.2, x: 720, y: 610, z: 1.95 },
+        { t: stopClick, x: 720, y: 620, z: 1.75 }, { t: check - 0.1, x: 1010, y: 330, z: 1.75 }, { t: word('stop', 'add'), x: 1080, y: 420, z: 1.7 },
+        { t: add + 0.1, x: 1080, y: 700, z: 1.6 }, { t: toBoard + 0.5, x: 760, y: 440, z: 1.2 }, { t: end('board') + 1, x: 720, y: 350, z: 1.5 },
+      ]}
+      pointer={[
+        { t: at('how') + 0.2, x: 620, y: 620 }, { t: click1, ...rec, click: true }, { t: click2 - 0.55, x: start.x - 30, y: start.y - 8 }, { t: click2, ...start, click: true },
+        { t: i1 + 0.4, x: 980, y: 600 }, { t: word('live', "who's") - 0.05, x: who[0] + 14, y: who[3] - 20 }, { t: word('live', "who's") + 0.55, x: who[0] + 78, y: who[3] - 18 },
+        { t: word('live', 'when') + 0.1, x: when[0] + 96, y: when[3] - 20 }, { t: word('live', 'due') + 0.25, x: when[0] + 172, y: when[3] - 18 },
+        { t: stopClick, ...stop, click: true }, { t: check - 0.05, x: F.made.pricing[0][0], y: F.made.pricing[0][3] }, { t: check + 0.5, x: F.made.pricing[0][2] + 6, y: F.made.pricing[0][3] },
+        { t: add - 0.25, x: addB.x + 8, y: addB.y - 4 }, { t: add, ...addB, click: true }, { t: toBoard + 0.5, x: 520, y: 330 }, { t: word('board', 'next'), x: 470, y: 290 },
+        { t: word('board', 'fix') - 0.05, x: fix[0], y: fix[3] }, { t: word('board', 'fix') + 0.55, x: fix[2] + 6, y: fix[3] },
+      ]}
+      hovers={[
+        { box: F.home.record, from: click1 - 0.35, until: click1 + 0.02, radius: 22 },
+        { box: F.record.start, from: click2 - 0.35, until: click2 + 0.05, radius: 22 },
+        { box: row('live1', 0), from: i1 + 0.1, until: i2 - 0.2 },
+        { box: F.live3.stop, from: stopClick - 0.3, until: stopClick + 0.05, radius: 22 },
+        { box: F.made.add, from: add - 0.35, until: add + 0.05, radius: 22, lift: 0.03 },
+        { box: nextUp, from: word('board', 'next') - 0.2, until: word('board', 'fix') - 0.2 },
+      ]}
+      marks={[
+        { box: [who[0] + 36, who[3] - 33, who[0] + 80, who[3] - 14], from: word('live', "who's"), dur: 0.5, until: stopClick - 0.1 },
+        { box: [when[0] + 96, when[3] - 33, when[0] + 158, when[3] - 14], from: word('live', 'when') + 0.1, dur: 0.6, until: stopClick - 0.1 },
+        { box: F.made.pricing[0], from: check, until: add }, { box: F.made.crash[0], from: check + 0.3, until: add },
+        { box: F.made.venue[0], from: check + 0.6, until: add }, { box: F.made.emails[0], from: check + 0.9, until: add },
+        { box: fix, from: word('board', 'fix') },
+      ]}
+    />
+  );
+}
+
+function Understands() {
+  const h = F.questions.hindi[0] as Box, e = F.questions.english[0] as Box;
+  const [q3a, q3b] = F.questions.q3 as Box[];
+  const own = word('gaps', 'who');
+  const hin = word('lang', 'hindi'), both = word('lang', 'understands') - 0.1;
+  return (
+    <AppWindow
+      screens={[{ t: 0, src: 'questions' }]}
+      cams={[
+        { t: at('lang') - 0.9, x: 640, y: 420, z: 1.2 }, { t: hin, x: 600, y: 330, z: 1.75 }, { t: both + 0.4, x: 610, y: 470, z: 1.75 }, { t: end('lang') + 0.2, x: 640, y: 480, z: 1.7 },
+        { t: at('gaps') + 0.9, x: 1090, y: 560, z: 1.85 }, { t: end('gaps') + 0.8, x: 1110, y: 580, z: 2 },
+      ]}
+      pointer={[
+        { t: at('lang'), x: 860, y: 420 }, { t: hin - 0.05, x: h[0], y: h[3] }, { t: hin + 0.8, x: h[2] + 5, y: h[3] }, { t: both, x: e[0], y: e[3] }, { t: both + 0.8, x: e[2] + 5, y: e[3] },
+        { t: own - 0.1, x: q3a[0], y: q3a[3] }, { t: own + 0.5, x: q3a[2] + 4, y: q3a[3] }, { t: own + 1, x: q3b[2] + 8, y: q3b[3] },
+      ]}
+      marks={[
+        { box: h, from: hin, dur: 0.8 }, { box: e, from: both, dur: 0.8 },
+        { box: q3a, from: own - 0.05, dur: 0.5 }, { box: q3b, from: own + 0.45, dur: 0.35 },
+      ]}
+    />
+  );
+}
+
+function Drift() {
+  const [a1, a2] = F.drift.then as Box[];
+  const b = F.drift.now[0] as Box;
+  const y = a1[1]; // the two cards move with the notes above them
+  const s = word('drift', 'then') - 0.55, n = word('drift', 'saying') - 0.35;
+  return (
+    <AppWindow
+      screens={[{ t: 0, src: 'drift' }]}
+      cams={[{ t: at('drift') - 0.9, x: 740, y: 430, z: 1.15 }, { t: s, x: 760, y: y - 16, z: 1.9 }, { t: end('drift') + 1, x: 880, y: y - 11, z: 2 }]}
+      pointer={[{ t: at('drift') + 0.2, x: 900, y: 760 }, { t: s, x: a1[0], y: a1[3] }, { t: s + 0.6, x: a1[2] + 4, y: a1[3] }, { t: n, x: b[0], y: b[3] }, { t: n + 0.7, x: b[2] + 5, y: b[3] }]}
+      hovers={[{ box: [472, y - 35, 844, y + 69], from: s - 0.4, until: n - 0.2, lift: 0.025 }, { box: [852, y - 35, 1224, y + 69], from: n - 0.15, until: 999, lift: 0.025 }]}
+      marks={[{ box: a1, from: s, dur: 0.6 }, { box: a2, from: s + 0.55, dur: 0.2 }, { box: b, from: n, dur: 0.7 }]}
+    />
+  );
+}
+
+function Plan() {
+  const open = word('plan', 'meeting') + 0.05;
+  const save = word('plan', 'opens') - 0.1;
+  const s = mid(F.profile.schedule), v = mid(F.schedule.save), m = F.planned.starts[0] as Box;
+  return (
+    <AppWindow
+      screens={[{ t: 0, src: 'profile' }, { t: open + 0.05, src: 'schedule' }, { t: save + 0.1, src: 'planned' }]}
+      cams={[{ t: at('plan') - 0.9, x: 800, y: 420, z: 1.15 }, { t: open, x: 880, y: 330, z: 1.6 }, { t: save, x: 760, y: 470, z: 1.55 }, { t: end('plan') + 0.9, x: 800, y: 360, z: 2 }]}
+      pointer={[{ t: at('plan') - 0.1, x: 1000, y: 560 }, { t: open, ...s, click: true }, { t: save, ...v, click: true }, { t: save + 0.75, x: m[0], y: m[3] }, { t: save + 1.4, x: m[2] + 5, y: m[3] }]}
+      hovers={[{ box: F.profile.schedule, from: open - 0.35, until: open + 0.03, radius: 18 }, { box: F.schedule.save, from: save - 0.35, until: save + 0.03, radius: 22 }]}
+      marks={[{ box: m, from: save + 0.75, dur: 0.65 }]}
+    />
+  );
+}
+
+function Private() {
+  const b = F.record.private[0] as Box;
+  const w = word('priv', 'never') - 0.1;
+  return (
+    <AppWindow
+      screens={[{ t: 0, src: 'record' }]}
+      cams={[{ t: at('priv') - 0.9, x: 720, y: 450, z: 1.2 }, { t: w, x: 700, y: 410, z: 2.3 }, { t: end('priv') + 0.9, x: 690, y: 420, z: 2.5 }]}
+      pointer={[{ t: at('priv') + 0.3, x: 860, y: 560 }, { t: w, x: b[0], y: b[3] }, { t: w + 0.9, x: b[2] + 4, y: b[3] }]}
+      marks={[{ box: b, from: w, dur: 0.9 }]}
+    />
+  );
+}
+
+// The same board in two windows: a card moved in one arrives in the other. Then: AWS Amplify.
+function Together() {
+  const t = useT();
+  const a = at('aws');
+  const move = word('aws', 'tasks') + 0.1;
+  const host = word('aws', 'hosted') - 0.2;
+  const p = ramp(t, a + 0.3, 1.1, INOUT);
+  const q = ramp(t, host, 0.9, INOUT);
+  const board = (side: -1 | 1, delay: number) => (
+    <div style={{ position: 'absolute', inset: 0, transform: `translateX(${side * 465 * p}px) translateY(${-q * 190}px) scale(${mix(0.86, 1, p) * (1 - q * 0.26)})`, opacity: side === 1 ? p : 1 }}>
+      <AppWindow
+        screens={[{ t: 0, src: 'board' }, { t: move + delay, src: 'moved' }]}
+        cams={[{ t: a - 1, x: 720, y: 450, z: 0.98 }, { t: a + 0.3, x: 720, y: 450, z: 0.98 }, { t: a + 1.4, x: 720, y: 450, z: 0.61 }]}
+        hovers={[{ box: [1062, 238, 1390, 316], from: move + delay + 0.25, until: move + delay + 1.5 }]}
+        pointer={side === -1 ? [{ t: a + 0.6, x: 900, y: 600 }, { t: move - 0.7, x: 860, y: 280 }, { t: move, x: 1230, y: 280, click: true }] : []}
+      />
     </div>
   );
-}
-
-// 3 ─ A Hindi sentence, spoken, becomes a task.
-function Hindi() {
-  const t = useT();
-  const a = cue('hindi', 'hindi');
-  const e = cue('hindi', 'hindi', 'end');
-  const words = 'मैं शुक्रवार तक डेक भेज दूंगी।'.split(' ');
-  const per = (e - a) / words.length;
-  const lift = ramp(t, e + 0.05, 0.8, INOUT);
   return (
-    <Center>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 34, transform: `translateY(${-lift * 120}px)` }}>
-        <Pill at={a - 0.4} style={{}}>
-          <span style={{ width: 10, height: 10, borderRadius: 9, background: C.accent }} />
-          <span style={{ fontFamily: MONO, fontSize: 22, letterSpacing: '0.08em', color: C.muted }}>PRIYA · हिंदी</span>
-        </Pill>
-        <div style={{ fontFamily: DEVA, fontSize: 112, fontWeight: 500, color: C.ink, letterSpacing: '-0.01em', lineHeight: 1.3 }}>
-          {words.map((w, i) => {
-            const p = ramp(t, a + i * per - 0.1, 0.6);
-            return (
-              <span key={i} style={{ display: 'inline-block', opacity: p, transform: `translateY(${(1 - p) * 30}px)`, filter: `blur(${(1 - p) * 12}px)`, marginRight: '0.28em' }}>
-                {w}
-              </span>
-            );
-          })}
-        </div>
-        <div style={{ opacity: 1 - lift }}>
-          <Wave from={a} to={e} />
-        </div>
+    <>
+      {board(1, 0.55)}
+      {board(-1, 0)}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 130, textAlign: 'center', opacity: q }}>
+        <Words text="Hosted and synced with AWS Amplify" from={host + 0.2} per={0.09} size={92} mark={[4, 6]} markAt={word('aws', 'amplify') - 0.4} />
       </div>
-      <div style={{ position: 'absolute', top: 640 }}>
-        <TaskCard at={e + 0.1} title="Send the pricing deck" owner="Priya" due="Fri 25 Dec" priority="Med" from="शुक्रवार तक · by Friday" width={640} />
-      </div>
-    </Center>
+    </>
   );
 }
 
-// 4 ─ English, Hindi, Hinglish → three tasks.
-function Langs() {
-  const cols = [
-    { label: 'English.', id: 'langs1' as const, font: SANS, quote: '“I’ll fix the CSV crash before the demo.”', task: { title: 'Fix the CSV import crash', owner: 'Tomas', due: 'Before demo', priority: 'High' } },
-    { label: 'Hindi.', id: 'langs2' as const, font: DEVA, quote: '“मैं अगले हफ्ते तक वेन्यू बुक कर दूंगा।”', task: { title: 'Book the offsite venue', owner: 'Marco', due: 'Next week' } },
-    { label: 'Hinglish.', id: 'langs3' as const, font: SANS, quote: '“Amara, onboarding emails ka draft Monday tak bhej dena.”', task: { title: 'Draft the onboarding emails', owner: 'Amara', due: 'Mon 28 Dec' } },
-  ];
-  return (
-    <AbsoluteFill style={{ padding: '150px 90px', flexDirection: 'row', gap: 40, alignItems: 'flex-start', justifyContent: 'center' }}>
-      {cols.map((col) => {
-        const at = cue(col.id, 'langs');
-        return (
-          <div key={col.id} style={{ width: 540, display: 'flex', flexDirection: 'column', gap: 30 }}>
-            <Words text={col.label} at={at - 0.08} size={92} align="left" accent={col.id === 'langs3' ? [0] : []} />
-            <div style={{ minHeight: 170 }}>
-              <Words text={col.quote} at={at + 0.15} per={0.035} size={col.font === DEVA ? 38 : 36} weight={400} color={C.muted} align="left" font={col.font} tracking={-0.01} lineHeight={1.35} />
-            </div>
-            <TaskCard at={at + 0.55} {...col.task} width={540} />
-          </div>
-        );
-      })}
-    </AbsoluteFill>
-  );
-}
-
-// 5 ─ Real app: the bilingual meeting and its review, live.
-const NR = {
-  head: d(1545, 205, 1890, 262),
-  card1: d(1553, 292, 2370, 488),
-  owner: d(1614, 380, 1889, 433),
-  date: d(1898, 378, 2060, 468),
-  prio: d(2075, 380, 2342, 433),
-  hindiLine: d(870, 468, 1485, 552),
-  enLine: d(870, 1268, 1500, 1358),
-  pane: d(1530, 95, 2400, 1490),
-};
-function Live() {
-  const a = cue('live1', 'live');
-  const b = cue('live2', 'live');
-  const full = { x: 1440, y: 900, s: 0.6 };
-  const p = center(NR.pane);
-  return (
-    <AbsoluteFill>
-      <Shot
-        src="note-review"
-        keys={[
-          { t: -0.4, ...full, s: 0.58 },
-          { t: a + 0.2, ...full },
-          { t: a + 1.6, x: 1700, y: 900, s: 0.78 },
-          { t: b - 0.2, x: p.x - 120, y: 640, s: 0.95 },
-        ]}
-        rings={[
-          { r: NR.hindiLine, from: a + 0.3, to: a + 1.5, spot: false },
-          { r: NR.enLine, from: a + 0.9, to: a + 2.0, spot: false },
-          { r: NR.head, from: b - 0.1, to: 99 },
-        ]}
-      />
-      <Scrim side="bottom" size={45} at={b - 0.3} />
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 90, display: 'flex', justifyContent: 'center' }}>
-        <Pill at={b} style={{ transform: 'scale(1.25)' }}>
-          <span style={{ width: 12, height: 12, borderRadius: 9, background: C.accent, boxShadow: `0 0 18px ${C.accent}` }} />
-          Live. While you talk.
-          <span style={{ fontFamily: MONO, fontSize: 22, color: C.muted, marginLeft: 6 }}>16 ms</span>
-        </Pill>
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-// 6 ─ Owners. Due dates. Priorities. On your device.
-function Device() {
-  const t = useT();
-  const d1 = cue('dev1', 'device'), d2 = cue('dev2', 'device'), d3 = cue('dev3', 'device'), d4 = cue('dev4', 'device');
-  const k = center(NR.card1);
-  const swap = ramp(t, d4 - 0.35, 0.6, INOUT);
-  return (
-    <AbsoluteFill>
-      <AbsoluteFill style={{ opacity: 1 - swap, filter: `blur(${swap * 16}px)` }}>
-        <Shot
-          src="note-review"
-          keys={[
-            { t: -0.4, x: k.x, y: k.y + 60, s: 0.95 },
-            { t: d1, x: k.x, y: k.y + 30, s: 1.12 },
-            { t: d3 + 0.8, x: k.x + 20, y: k.y + 30, s: 1.18 },
-          ]}
-          rings={[
-            { r: NR.owner, from: d1 - 0.05, to: d2 - 0.05, spot: true },
-            { r: NR.date, from: d2 - 0.05, to: d3 - 0.05, spot: true },
-            { r: NR.prio, from: d3 - 0.05, to: d4 - 0.2, spot: true },
-          ]}
-          anchor={[1300, 560]}
-        />
-        <Scrim side="left" size={50} />
-        <div style={{ position: 'absolute', left: 110, top: 300, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {[
-            ['Owners.', d1],
-            ['Due dates.', d2],
-            ['Priorities.', d3],
-          ].map(([w, at]) => (
-            <Words key={w as string} text={w as string} at={(at as number) - 0.06} size={104} align="left" style={{ textShadow: '0 10px 40px oklch(0 0 0 / 0.6)' }} />
-          ))}
-        </div>
-      </AbsoluteFill>
-      <AbsoluteFill style={{ opacity: swap, filter: `blur(${(1 - swap) * 16}px)` }}>
-        <Shot
-          src="rec-0"
-          keys={[
-            { t: d4 - 0.4, x: 1440, y: 960, s: 0.78 },
-            { t: d4 + 1.2, x: 1440, y: 990, s: 0.92 },
-          ]}
-          rings={[{ r: d(840, 640, 1580, 710), from: d4 + 0.3, to: 99 }]}
-        />
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 90, display: 'flex', justifyContent: 'center' }}>
-          <Pill at={d4 + 0.6}>
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
-            On your device
-            <span style={{ fontFamily: MONO, fontSize: 22, color: C.muted, marginLeft: 6 }}>0 requests to AI providers</span>
-          </Pill>
-        </div>
-      </AbsoluteFill>
-    </AbsoluteFill>
-  );
-}
-
-// 7 ─ Commitment memory.
-function Memory() {
-  const m1 = cue('mem1', 'memory'), m2 = cue('mem2', 'memory');
-  const panel = c(420, 182, 1252, 372);
-  const pc = center(panel);
-  return (
-    <AbsoluteFill>
-      <Shot
-        src="decisions"
-        keys={[
-          { t: -0.4, x: pc.x, y: pc.y + 140, s: 0.9 },
-          { t: m1 + 0.4, x: pc.x, y: pc.y + 40, s: 1.05 },
-          { t: m2, x: c(440, 310, 750, 350)[0] + 420, y: pc.y + 60, s: 1.3 },
-        ]}
-        rings={[
-          { r: c(437, 254, 645, 288), from: m1 + 0.5, to: m2 - 0.1, radius: 40 },
-          { r: c(440, 312, 750, 350), from: m2, to: 99 },
-        ]}
-      />
-      <Scrim side="bottom" size={60} strength={0.97} at={m2 - 0.2} />
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 120, display: 'flex', justifyContent: 'center' }}>
-        <Words text="Slipped once." at={m2 + 0.1} size={96} accent={[0, 1]} style={{ textShadow: '0 10px 40px oklch(0 0 0 / 0.6)' }} />
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-// 8 ─ Blocker chains and the critical path.
-function Blockers() {
-  const t = useT();
-  const a = cue('blk', 'blockers');
-  const crit = a + 1.6;
-  const cols = c(269, 125, 1020, 720);
-  const k = center(cols);
-  // chain: Doing "Fix CSV" → To do "Record demo" → "Send recording" (in image px)
-  const p0 = [c(664, 301, 0, 0)[0], c(0, 301, 0, 0)[1]];
-  const p1 = [c(625, 500, 0, 0)[0], c(0, 500, 0, 0)[1]];
-  const p2 = [c(625, 650, 0, 0)[0], c(0, 650, 0, 0)[1]];
-  const draw = ramp(t, crit + 0.2, 1.2, INOUT);
-  return (
-    <AbsoluteFill>
-      <Shot
-        src="board"
-        cross={{ src: 'board-critical', at: crit }}
-        keys={[
-          { t: -0.4, x: 1440, y: 900, s: 0.62 },
-          { t: a + 0.6, x: k.x + 40, y: k.y + 60, s: 0.95 },
-          { t: crit + 1.5, x: k.x + 20, y: k.y + 120, s: 1.05 },
-        ]}
-        rings={[{ r: c(1275, 77, 1403, 108), from: crit - 0.5, to: crit + 0.5, spot: false, radius: 40 }]}
-      />
-      <ChainOverlay keysT={{ a, crit, k }} pts={[p0, p1, p2]} draw={draw} />
-    </AbsoluteFill>
-  );
-}
-
-/** Draws the dependency chain on top of the board, following the same camera as the Shot. */
-function ChainOverlay({ keysT, pts, draw }: { keysT: { a: number; crit: number; k: { x: number; y: number } }; pts: number[][]; draw: number }) {
-  const t = useT();
-  const { a, crit, k } = keysT;
-  // mirror the Shot camera (same keys) to place the overlay
-  const keys = [
-    { t: -0.4, x: 1440, y: 900, s: 0.62 },
-    { t: a + 0.6, x: k.x + 40, y: k.y + 60, s: 0.95 },
-    { t: crit + 1.5, x: k.x + 20, y: k.y + 120, s: 1.05 },
-  ];
-  let cam = keys[keys.length - 1];
-  for (let i = 0; i < keys.length - 1; i++) {
-    if (t <= keys[i + 1].t) {
-      const q = INOUT(Math.min(1, Math.max(0, (t - keys[i].t) / (keys[i + 1].t - keys[i].t))));
-      cam = { t, x: keys[i].x + (keys[i + 1].x - keys[i].x) * q, y: keys[i].y + (keys[i + 1].y - keys[i].y) * q, s: Math.exp(Math.log(keys[i].s) + (Math.log(keys[i + 1].s) - Math.log(keys[i].s)) * q) };
-      break;
-    }
-  }
-  const s = cam.s * (1 + 0.004 * t);
-  const P = pts.map(([x, y]) => [960 + (x - cam.x) * s, 540 + (y - cam.y) * s]);
-  const path = `M ${P[0][0]} ${P[0][1]} C ${P[0][0] - 120} ${P[0][1]}, ${P[1][0] + 120} ${P[1][1] - 120}, ${P[1][0]} ${P[1][1]} C ${P[1][0] + 90} ${P[1][1] + 40}, ${P[2][0] + 90} ${P[2][1] - 40}, ${P[2][0]} ${P[2][1]}`;
-  const len = 1600;
-  return (
-    <svg width="1920" height="1080" style={{ position: 'absolute', inset: 0 }}>
-      <defs>
-        <filter id="glow"><feGaussianBlur stdDeviation="6" /></filter>
-      </defs>
-      <path d={path} stroke={C.accent} strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - draw)} filter="url(#glow)" opacity={0.7} />
-      <path d={path} stroke="oklch(0.92 0.06 60)" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - draw)} />
-      {P.map(([x, y], i) => {
-        const on = ramp(t, keysT.crit + 0.2 + i * 0.5, 0.4);
-        return <circle key={i} cx={x} cy={y} r={9 * on} fill={C.accent} stroke="white" strokeWidth={3 * on} />;
-      })}
-    </svg>
-  );
-}
-
-// 9 ─ Decision drift: Then / Now.
-function Drift() {
-  const a = cue('drift', 'drift');
-  const then = c(432, 594, 832, 678);
-  const now = c(840, 594, 1240, 678);
-  const both = c(432, 560, 1240, 678);
-  const k = center(both);
-  return (
-    <AbsoluteFill>
-      <Shot
-        src="decisions-drift"
-        keys={[
-          { t: -0.4, x: k.x, y: k.y - 160, s: 0.8 },
-          { t: a + 0.5, x: k.x, y: k.y - 40, s: 0.98 },
-          { t: a + 2.2, x: k.x, y: k.y - 30, s: 1.02 },
-        ]}
-        rings={[
-          { r: then, from: a + 0.3, to: a + 1.1 },
-          { r: now, from: a + 1.0, to: 99 },
-        ]}
-      />
-      <Scrim side="top" size={50} at={a} />
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 120, display: 'flex', justifyContent: 'center', gap: 40, alignItems: 'baseline' }}>
-        <Words text="Then" at={a + 0.3} size={88} color={C.muted} />
-        <Words text="→" at={a + 0.75} size={70} color={C.muted} weight={400} />
-        <Words text="Now" at={a + 1.0} size={88} accent={[0]} />
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-// 10 ─ Gap coach: the questions to ask before the call ends.
-function Gaps() {
-  const a = cue('gaps', 'gaps');
-  const panel = d(1553, 983, 2370, 1345);
-  const k = center(panel);
-  const rows = [1087, 1134, 1181, 1228].map((y) => d(1568, y - 20, 2240, y + 20));
-  return (
-    <AbsoluteFill>
-      <Shot
-        src="note-gaps"
-        keys={[
-          { t: -0.4, x: k.x - 200, y: k.y - 100, s: 0.8 },
-          { t: a + 0.8, x: k.x - 60, y: k.y - 40, s: 1.05 },
-        ]}
-        rings={[
-          { r: panel, from: a + 0.6, to: a + 1.3, spot: true, radius: 34 },
-          ...rows.map((r, i) => ({ r, from: a + 1.3 + i * 0.5, to: a + 1.68 + i * 0.5, spot: true, radius: 18 })),
-        ]}
-        anchor={[1240, 620]}
-      />
-      <Scrim side="left" size={55} />
-      <div style={{ position: 'absolute', left: 110, top: 110 }}>
-        <Words text="Before you" at={a + 0.05} per={0.08} size={96} align="left" style={{ textShadow: '0 10px 40px oklch(0 0 0 / 0.6)' }} />
-        <Words text="hang up." at={a + 0.3} per={0.08} size={96} align="left" accent={[0, 1]} style={{ textShadow: '0 10px 40px oklch(0 0 0 / 0.6)' }} />
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-// 11 ─ One board, the whole team, in sync.
-function Team() {
-  const t = useT();
-  const t1 = cue('team1', 'team'), t2 = cue('team2', 'team'), t3 = cue('team3', 'team');
-  const spread = ramp(t, t2 - 0.25, 1.1, INOUT);
-  const flash = interpolate(t, [t3, t3 + 0.25, t3 + 1.3], [0, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const W = 1180, H = W / 1.6;
-  const win = (side: number, delay: number) => {
-    const p = side === 0 ? 1 : ramp(t, delay, 0.9);
-    const sc = side === 0 ? 0.92 : 0.62;
-    const x = side * 660 * spread;
-    const ring = side === 0 ? flash : interpolate(t, [t3 + 0.25, t3 + 0.5, t3 + 1.5], [0, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-    return (
-      <div
-        style={{
-          position: 'absolute', left: 960 - W / 2, top: 560 - H / 2, width: W, height: H, borderRadius: 22, overflow: 'hidden', zIndex: side === 0 ? 2 : 1,
-          transform: `perspective(2600px) translateX(${x}px) rotateY(${-side * 22 * spread}deg) scale(${sc * (0.94 + 0.06 * p)})`,
-          opacity: p * (side === 0 ? 1 : 0.85),
-          boxShadow: `0 0 0 ${2 + ring * 3}px oklch(0.74 0.16 46 / ${0.15 + ring * 0.75}), 0 0 ${ring * 90}px oklch(0.74 0.16 46 / ${ring * 0.5}), 0 50px 120px -30px oklch(0 0 0 / 0.85)`,
-          background: C.bg,
-        }}
-      >
-        <img src={staticBoard} style={{ width: W, height: H, display: 'block' }} />
-      </div>
-    );
-  };
-  return (
-    <AbsoluteFill>
-      {win(-1, t2 - 0.15)}
-      {win(1, t2)}
-      {win(0, 0)}
-      <Scrim side="top" size={36} />
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 84, display: 'flex', justifyContent: 'center', gap: 30, zIndex: 4 }}>
-        <Words text="One board." at={t1 - 0.05} size={72} />
-        <Words text="Your whole team." at={t2 - 0.05} size={72} color={C.muted} />
-        <Words text="Always in sync." at={t3 - 0.05} size={72} accent={[2]} />
-      </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 60, display: 'flex', justifyContent: 'center', zIndex: 4 }}>
-        <Pill at={t3 + 0.1}>
-          <span style={{ display: 'flex' }}>
-            {['Priya', 'Tomas', 'Marco', 'Amara'].map((n, i) => (
-              <span key={n} style={{ marginLeft: i ? -10 : 0 }}>
-                <Avatar name={n} size={40} />
-              </span>
-            ))}
-          </span>
-          Northwind Product
-          <span style={{ fontFamily: MONO, fontSize: 20, color: C.accent }}>● synced</span>
-        </Pill>
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-// 12 ─ End card.
 function End() {
   const t = useT();
-  const e1 = cue('end1', 'end'), e2 = cue('end2', 'end'), e3 = cue('end3', 'end');
-  const mark = useSpring(e1 - 0.25, { damping: 16, stiffness: 110, mass: 1 });
-  const fadeAll = 1 - ramp(t, (T.scenes.at(-1)!.end - T.scenes.at(-1)!.start) - 1.6, 1.2, INOUT);
+  const e = at('end');
+  const logo = ramp(t, e - 0.4, 1.2);
+  const c = at('comp');
+  const tag = ramp(t, c - 0.2, 0.8);
   return (
-    <Center style={{ opacity: fadeAll }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 46 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 32, opacity: mark, transform: `scale(${0.92 + 0.08 * mark})`, filter: `blur(${(1 - mark) * 12}px)` }}>
-          <Mark size={128} draw={1} drop={mark} />
-          <span style={{ fontFamily: SANS, fontSize: 120, fontWeight: 600, letterSpacing: '-0.05em', color: C.ink }}>Deskmind</span>
+    <Center>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 30, opacity: Math.min(1, logo * 2), transform: `scale(${0.9 + 0.1 * logo})` }}>
+          <LogoTile size={120} p={logo} />
+          <Words text="Deskmind" from={e - 0.2} size={132} tracking={-0.055} />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <Words text="Meetings become tasks while you talk." at={e2 - 0.05} per={0.1} size={64} weight={500} tracking={-0.03} />
-          <Words text="On your device." at={e3 - 0.05} per={0.12} size={64} weight={500} tracking={-0.03} accent={[0, 1, 2]} />
+        <div style={{ textAlign: 'center' }}>
+          <Words text="You do the talking." from={word('end', 'you') - 0.1} per={0.11} size={76} weight={500} />
+          <Words text="It keeps track of the rest." from={word('end', 'it') - 0.1} per={0.11} size={76} weight={500} mark={[1, 3]} markAt={word('end', 'keeps') + 0.2} />
         </div>
-        <Glass at={e3 + 0.9} radius={999} style={{ padding: '14px 26px', opacity: ramp(t, e3 + 0.6, 0.8), marginTop: 20 }}>
-          <span style={{ fontFamily: SANS, fontSize: 24, color: C.muted, letterSpacing: '0.01em' }}>
-            Built on <span style={{ color: C.ink, fontWeight: 500 }}>AWS Amplify</span>
-          </span>
-        </Glass>
+        <div style={{ marginTop: 26, opacity: tag, transform: `translateY(${(1 - tag) * 24}px)`, fontFamily: SANS, fontSize: 32, letterSpacing: '-0.015em', color: C.muted, textAlign: 'center', lineHeight: 1.5 }}>
+          Made for the <span style={{ color: C.ink, fontWeight: 600 }}>AWS Amplify Your Ideas Competition</span>
+          <br />
+          deskmind.amplify.app
+        </div>
       </div>
     </Center>
   );
 }
 
-export const SCENES = {
-  intro: Intro, speak: Speak, hindi: Hindi, langs: Langs, live: Live, device: Device, memory: Memory,
-  blockers: Blockers, drift: Drift, gaps: Gaps, team: Team, end: End,
-};
+/** Scenes with the moment each one takes over from the previous. `swing` turns the change like a page. */
+export const SCENES: { id: string; from: number; swing: 'zoom' | 'left' | 'up'; C: () => React.ReactNode }[] = [
+  { id: 'hello', from: 0, swing: 'zoom', C: Hello },
+  { id: 'ask', from: at('ask') - 0.5, swing: 'zoom', C: Ask },
+  { id: 'record', from: at('how') - 0.6, swing: 'up', C: Record },
+  { id: 'understands', from: at('lang') - 0.6, swing: 'left', C: Understands },
+  { id: 'drift', from: at('drift') - 0.5, swing: 'left', C: Drift },
+  { id: 'plan', from: at('plan') - 0.5, swing: 'left', C: Plan },
+  { id: 'private', from: at('priv') - 0.6, swing: 'zoom', C: Private },
+  { id: 'together', from: at('aws') - 0.5, swing: 'up', C: Together },
+  { id: 'end', from: at('end') - 0.7, swing: 'zoom', C: End },
+];
+
+export function Titles() {
+  const w = word;
+  return (
+    <>
+      <Title text="Press record. Just talk." from={w('how', 'press') - 0.1} until={at('live') - 0.35} accent={[1]} />
+      <Title text="Tasks appear while you talk" from={at('live')} until={w('live', "who's") - 0.35} />
+      <Title text="Who, and by when" from={w('live', "who's") - 0.05} until={at('stop') - 0.3} accent={[0, 3]} />
+      <Title text="Check it. Add it. Done." from={w('stop', 'check') - 0.1} until={at('board') - 0.45} accent={[4]} />
+      <Title text="Everyone sees what’s next" from={at('board')} until={end('board') + 0.25} />
+      <Title text="English, हिन्दी, or both" from={w('lang', 'english') - 0.1} until={end('lang') + 0.25} />
+      <Title text="The questions people forget" from={w('gaps', 'questions') - 0.2} until={end('gaps') + 0.3} />
+      <Title text="Then and now, side by side" from={w('drift', 'shows') - 0.1} until={end('drift') + 0.3} />
+      <Title text="Opens by itself, on time" from={w('plan', 'opens') - 0.1} until={end('plan') + 0.3} />
+      <Title text="Never leaves your device" from={w('priv', 'never') - 0.1} until={end('priv') + 0.2} accent={[0]} />
+    </>
+  );
+}
+
+export const total = T.total / FPS;
+export { SOFT };

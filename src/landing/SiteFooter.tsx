@@ -31,7 +31,7 @@ const COLUMNS = [
   },
   {
     title: 'Project',
-    links: [anchor('Source code', REPO), anchor('License', `${REPO}/blob/master/LICENSE`), anchor('Credits', `${REPO}/blob/master/THIRD_PARTY_NOTICES.md`)],
+    links: [anchor('Privacy', '/privacy'), anchor('Source code', REPO), anchor('License', `${REPO}/blob/master/LICENSE`), anchor('Credits', `${REPO}/blob/master/THIRD_PARTY_NOTICES.md`)],
   },
 ];
 

@@ -1,2 +1,6 @@
 # Not part of the web app build: the digest CDK app deploys separately (infra/digest/README.md)
 infra/
+# Film sources, plans and reports are not part of the site (public/video is)
+/video/
+/docs/
+/.planning/

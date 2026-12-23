@@ -416,3 +416,27 @@ Followed https://raw.githubusercontent.com/aws/agent-toolkit-for-aws/refs/heads/
 - Toolkit: `aws agent-toolkit list-available-skills --region us-east-1 --profile default` returns the skill catalog (incl. aws-amplify); skills installed in ~/.claude/skills.
 - MCP: the aws-mcp server (`uvx mcp-proxy-for-aws-cli@latest https://aws-mcp.us-east-1.api.aws/mcp`) is configured for Claude Code, with env `AWS_MCP_PROXY_PROFILES=default` added as the guide requires.
 - Rules: the AWS agent rules were appended to CLAUDE.md between the BEGIN/END AWS Agent Toolkit markers.
+
+## First deployment to AWS (2026-12-24)
+Account 002118337836, region us-east-1, Free account plan, Amplify Basic plan. References read:
+`aws-amplify/SKILL.md`, `backend-deploy.md`, `core-routes.md`, `domains.md`, `backend-auth-users.md`,
+`backend-auth-signup-email.md`.
+
+```
+$ aws amplifygen3 deploy --env preview
+✓ Migrations applied in 23s (7 applied)
+✓ Deployment succeeded! (1m 02s)
+✓ Backend READY on branch source-upload: 7 migrations applied; /health answers 200 after 1s
+$ aws amplifygen3 db lint --env preview
+(0 rows)
+```
+
+Checks against the deployed backend, with throwaway `check-*@example.com` users made by
+`aws amplifygen3 backend user create` and deleted afterwards:
+- `scripts/check-teams.mjs`: OK. A second user sees 0 tasks before joining the team and 1 after; writes
+  from outside the team, forged authors, a changed join code and signed-out reads are all refused.
+- In a browser: sign in, close and reopen (still signed in), sign out, wrong password refused, sign in
+  again (same account), sign in from a second browser (the task arrives from the database).
+- Sign-up asks for email confirmation before the first sign-in.
+- `aws amplifygen3 var set DESKMIND_ORIGIN ... --env preview`, redeployed: the extension download is
+  built for the deployed address.

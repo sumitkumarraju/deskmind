@@ -2,9 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Deskmind turns meeting notes into assigned tasks with AI that runs in your browser." />
+    <meta name="description" content="Deskmind turns meetings into tasks and decisions while you talk. The AI runs in your browser, so the meeting never leaves your device." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Deskmind" />
+    <meta property="og:title" content="Deskmind: meetings become tasks while you talk" />
+    <meta property="og:description" content="Owners, due dates and decisions from any meeting, in English, Hindi or both. It runs in your browser, so the meeting never leaves your device." />
+    <meta property="og:url" content="https://deskmind.amplify.app/" />
+    <meta property="og:image" content="https://deskmind.amplify.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Deskmind: meetings become tasks while you talk" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14110f" />
     <meta name="color-scheme" content="light dark" />
     <script>
       // Light or dark before the first paint, so the page never flashes (same rule as src/lib/theme.ts).
@@ -13,7 +28,7 @@
       document.documentElement.dataset.theme =
         t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     </script>
-    <title>Deskmind</title>
+    <title>Deskmind: meetings become tasks while you talk</title>
   </head>
   <body>
     <div id="root"></div>

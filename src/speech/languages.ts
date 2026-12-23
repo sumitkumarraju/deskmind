@@ -135,6 +135,20 @@ export function looksTruncated(text: string, seconds: number): boolean {
   return seconds >= 6 && [...text.trim()].length < seconds * 2;
 }
 
+/**
+ * True when English text is thin for its audio: under 10 characters per second over at least 5 s
+ * (people speak at 12 to 18). The small English model can stop at the pause after a sentence and drop
+ * the next one (measured: 9 s with two sentences, only the first written, with or without timestamps).
+ */
+export function looksThin(text: string, seconds: number): boolean {
+  return seconds >= 5 && text.trim().length < seconds * 10;
+}
+
+/** The second pass wins only when it adds real words: clearly longer, and not a loop. */
+export function fullerText(first: string, again: string): string {
+  return again.trim().length > first.trim().length * 1.15 && !looksLooped(again) ? again : first;
+}
+
 /** Probability per Whisper language code, from the detection model. */
 export type LanguageScores = Readonly<Record<string, number>>;
 

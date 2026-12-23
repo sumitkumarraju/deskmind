@@ -97,7 +97,7 @@ export function LaunchFilm() {
       className="launch-film relative isolate overflow-hidden rounded-3xl bg-[oklch(0.13_0.006_260)] shadow-[0_40px_120px_-40px_rgb(0_0_0/0.55)] ring-1 ring-line"
     >
       <h3 id={TITLE_ID} className="sr-only">
-        Deskmind launch film, 54 seconds, with narration and captions
+        Deskmind launch film, about a minute, with narration and captions
       </h3>
       <video
         ref={video}
@@ -117,7 +117,7 @@ export function LaunchFilm() {
           <>
             <source src={`${SRC}.webm`} type='video/webm; codecs="vp9, opus"' />
             <source src={`${SRC}.mp4`} type="video/mp4" />
-            <track kind="captions" src={`${SRC}.vtt`} srcLang="en" label="English (with Hindi)" default />
+            <track kind="captions" src={`${SRC}.vtt`} srcLang="en" label="English" default />
           </>
         )}
       </video>

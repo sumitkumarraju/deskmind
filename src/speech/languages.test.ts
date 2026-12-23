@@ -9,6 +9,8 @@ import {
   isWhisperLanguage,
   looksLooped,
   looksTruncated,
+  looksThin,
+  fullerText,
   languageForWorker,
   languageName,
   effectiveTask,
@@ -91,6 +93,18 @@ test('looksTruncated flags a near-empty pass over long audio only', () => {
   assert.equal(looksTruncated('Login', 4), false);
   assert.equal(looksTruncated('We decided to move the demo to next Tuesday.', 13), false);
   assert.equal(looksTruncated('我们决定把演示改到下周二。', 6), false);
+});
+
+test('looksThin catches a dropped English sentence, not a full or a short piece', () => {
+  const venue = 'Marco will book the venue for the offsite by next Friday.';
+  const both = `${venue} We decided to ship the new onboarding in January.`;
+  assert.equal(looksThin(venue, 9.17), true);
+  assert.equal(looksThin(both, 9.17), false);
+  assert.equal(looksThin('Yes.', 3), false);
+  assert.equal(fullerText(venue, both), both);
+  assert.equal(fullerText(both, venue), both);
+  assert.equal(fullerText(venue, `${venue} Yes.`), venue);
+  assert.equal(fullerText(venue, 'Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco Marco'), venue);
 });
 
 // Detection scores below were measured on human recordings and on the reported phrase.

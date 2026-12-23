@@ -238,3 +238,26 @@ export function createSegmenter(opts: SegmenterOptions = {}): Segmenter {
     heard: () => any,
   };
 }
+
+/**
+ * The middle of the longest pause inside a piece (0.4 s or more, with at least 0.8 s of sound on both
+ * sides), or null. A small speech model can stop writing at such a pause and lose the next sentence.
+ */
+export function longestPause(pcm: Float32Array): number | null {
+  const levels: number[] = [];
+  for (let i = 0; i + FRAME <= pcm.length; i += FRAME) levels.push(rms(pcm.subarray(i, i + FRAME)));
+  const room = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.1)] ?? 0;
+  const line = Math.max(SPEECH_FLOOR, Math.min(room, 0.02) * 2.5);
+  const side = Math.ceil((0.8 * SAMPLE_RATE) / FRAME);
+  let best: [number, number] | null = null;
+  let from = -1;
+  for (let i = 0; i <= levels.length; i++) {
+    if (i < levels.length && levels[i] <= line) {
+      if (from < 0) from = i;
+      continue;
+    }
+    if (from >= side && levels.length - i >= side && i - from >= (0.4 * SAMPLE_RATE) / FRAME && (!best || i - from > best[1] - best[0])) best = [from, i];
+    from = -1;
+  }
+  return best && Math.round(((best[0] + best[1]) / 2) * FRAME);
+}

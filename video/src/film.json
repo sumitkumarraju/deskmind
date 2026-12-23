@@ -1,0 +1,378 @@
+{
+ "home": {
+  "record": [
+   12,
+   60,
+   252,
+   104
+  ]
+ },
+ "record": {
+  "start": [
+   797,
+   644,
+   936,
+   688
+  ],
+  "private": [
+   [
+    504,
+    361,
+    673,
+    379
+   ]
+  ]
+ },
+ "live0": {
+  "items": [],
+  "stop": [
+   554,
+   628,
+   723,
+   672
+  ]
+ },
+ "live1": {
+  "items": [
+   {
+    "t": "Send the pricing deck to Acorn Send the pricing deck to Acorn P Assigned to Priya Mon 28 Dec Model confidence 100%",
+    "r": [
+     504,
+     545,
+     936,
+     627
+    ]
+   }
+  ],
+  "stop": [
+   554,
+   655,
+   723,
+   699
+  ]
+ },
+ "live2": {
+  "items": [
+   {
+    "t": "Send the pricing deck to Acorn Send the pricing deck to Acorn P Assigned to Priya Mon 28 Dec Model confidence 100%",
+    "r": [
+     504,
+     432,
+     936,
+     514
+    ]
+   },
+   {
+    "t": "Fix the import crash Fix the import crash T Assigned to Tomas Wed 30 Dec Model confidence 100%",
+    "r": [
+     504,
+     522,
+     936,
+     604
+    ]
+   },
+   {
+    "t": "Book the venue for the offsite Book the venue for the offsite M Assigned to Marco Fri 1 Jan Model confidence 100%",
+    "r": [
+     504,
+     612,
+     936,
+     694
+    ]
+   }
+  ],
+  "stop": [
+   554,
+   722,
+   723,
+   766
+  ]
+ },
+ "live3": {
+  "items": [
+   {
+    "t": "Send the pricing deck to Acorn Send the pricing deck to Acorn P Assigned to Priya Mon 28 Dec Model confidence 100%",
+    "r": [
+     504,
+     386,
+     936,
+     468
+    ]
+   },
+   {
+    "t": "Fix the import crash Fix the import crash T Assigned to Tomas Wed 30 Dec Model confidence 100%",
+    "r": [
+     504,
+     476,
+     936,
+     558
+    ]
+   },
+   {
+    "t": "Book the venue for the offsite Book the venue for the offsite M Assigned to Marco Fri 1 Jan Model confidence 100%",
+    "r": [
+     504,
+     566,
+     936,
+     648
+    ]
+   },
+   {
+    "t": "Decision: We decided to ship the new onboarding in January We decided to ship the new onboarding in January",
+    "r": [
+     504,
+     656,
+     936,
+     694
+    ]
+   }
+  ],
+  "stop": [
+   554,
+   722,
+   723,
+   766
+  ]
+ },
+ "made": {
+  "pricing": [
+   [
+    1107,
+    156,
+    1250,
+    174
+   ]
+  ],
+  "crash": [
+   [
+    1107,
+    229,
+    1237,
+    247
+   ]
+  ],
+  "venue": [
+   [
+    1107,
+    322,
+    1209,
+    340
+   ]
+  ],
+  "emails": [
+   [
+    1107,
+    395,
+    1290,
+    413
+   ]
+  ],
+  "found": [
+   [
+    1084,
+    85,
+    1276,
+    106
+   ]
+  ],
+  "said": [
+   [
+    732,
+    160,
+    910,
+    181
+   ],
+   [
+    910,
+    160,
+    914,
+    181
+   ],
+   [
+    348,
+    188,
+    527,
+    209
+   ]
+  ],
+  "ondevice": [
+   [
+    1116,
+    109,
+    1192,
+    125
+   ]
+  ],
+  "add": [
+   1071,
+   831,
+   1411,
+   875
+  ]
+ },
+ "added": {
+  "board": [
+   12,
+   206,
+   252,
+   246
+  ]
+ },
+ "board": {
+  "critical": [
+   1267,
+   89,
+   1399,
+   121
+  ]
+ },
+ "critical": {
+  "overdue": null,
+  "blockedBy": null,
+  "first": [
+   [
+    697,
+    344,
+    856,
+    362
+   ]
+  ]
+ },
+ "moved": {
+  "card": [
+   [
+    331,
+    9,
+    515,
+    30
+   ]
+  ]
+ },
+ "drift": {
+  "then": [
+   [
+    484,
+    684,
+    812,
+    702
+   ],
+   [
+    484,
+    704,
+    518,
+    722
+   ]
+  ],
+  "now": [
+   [
+    864,
+    684,
+    1158,
+    702
+   ]
+  ],
+  "changed": [
+   [
+    505,
+    110,
+    680,
+    128
+   ]
+  ]
+ },
+ "questions": {
+  "q1": [
+   [
+    1099,
+    496,
+    1383,
+    514
+   ],
+   [
+    1099,
+    516,
+    1172,
+    534
+   ]
+  ],
+  "q3": [
+   [
+    1099,
+    592,
+    1338,
+    610
+   ],
+   [
+    1099,
+    612,
+    1172,
+    630
+   ]
+  ],
+  "hindi": [
+   [
+    393,
+    240,
+    724,
+    261
+   ]
+  ],
+  "english": [
+   [
+    393,
+    548,
+    784,
+    569
+   ]
+  ]
+ },
+ "profile": {
+  "schedule": [
+   1099,
+   269,
+   1224,
+   305
+  ]
+ },
+ "schedule": {
+  "save": [
+   835,
+   621,
+   936,
+   665
+  ]
+ },
+ "planned": {
+  "starts": [
+   [
+    625,
+    345,
+    705,
+    361
+   ]
+  ],
+  "meeting": [
+   [
+    24,
+    383,
+    210,
+    401
+   ],
+   [
+    24,
+    383,
+    134,
+    401
+   ]
+  ],
+  "history": [
+   [
+    472,
+    788,
+    605,
+    811
+   ]
+  ]
+ },
+ "login": {}
+}

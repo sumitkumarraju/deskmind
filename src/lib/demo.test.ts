@@ -35,7 +35,7 @@ test('demo extraction: tasks and owners come from the English section, Hindi lin
   assert.equal(owner(/CSV import crash/), 'Tomas');
   assert.equal(owner(/venue/), 'Marco');
   assert.equal(owner(/onboarding email/), 'Amara');
-  assert.ok(r.decisions.some((d) => /Postmark/.test(d.text)));
+  assert.ok(r.decisions.some((d) => /Northmail/.test(d.text)));
   assert.equal(talkTime(r.turns).length, 4);
 });
 
@@ -47,7 +47,7 @@ test('demo shows decision drift against the earlier meeting and a blocker chain 
     { noteId: 'c', title: DEMO_TITLE, date: TODAY, decisions: current.decisions },
   ]);
   assert.equal(pairs.length, 1);
-  assert.match(pairs[0].now.text, /Postmark/);
+  assert.match(pairs[0].now.text, /Northmail/);
   const items = current.actions.map((a, i) => ({ key: 'k' + i, title: a.title, text: a.text }));
   const links = detectDependencies(items, []);
   assert.ok(links.some((l) => /product demo/i.test(items.find((i) => i.key === l.blocked)!.title)));

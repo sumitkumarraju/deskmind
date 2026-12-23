@@ -15,19 +15,19 @@ const earlier = extractMeeting(EARLIER_NOTE, opts(EARLIER_DATE));
 const current = extractMeeting(SAMPLE_NOTE, opts(TODAY));
 
 test('sample: the earlier note yields only the real decision and action', () => {
-  assert.deepEqual(earlier.decisions.map((d) => d.text), ['We decided to go with SendGrid for transactional email']);
+  assert.deepEqual(earlier.decisions.map((d) => d.text), ['We decided to go with Paperplane for transactional email']);
   assert.deepEqual(earlier.actions.map((a) => [a.title, a.owner]), [['Book the venue for the January offsite', 'Marco']]);
 });
 
-test('sample: findDrift finds exactly one pair, SendGrid -> Postmark', () => {
+test('sample: findDrift finds exactly one pair, Paperplane -> Northmail', () => {
   const pairs = findDrift([
     { noteId: 'e', title: 'Launch planning', date: EARLIER_DATE, decisions: earlier.decisions },
     { noteId: 'c', title: 'Weekly product sync', date: TODAY, decisions: current.decisions },
   ]);
   assert.equal(pairs.length, 1);
   assert.equal(pairs[0].reason, 'option');
-  assert.match(pairs[0].then.text, /SendGrid/);
-  assert.match(pairs[0].now.text, /Postmark/);
+  assert.match(pairs[0].then.text, /Paperplane/);
+  assert.match(pairs[0].now.text, /Northmail/);
 });
 
 test('sample: the pricing page line gets a vague or owner gap', () => {

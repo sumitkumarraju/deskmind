@@ -1,6 +1,6 @@
 // Sample workspace shown on first open (and after Reset). Pure and React-free so node tests can
 // run the real engine over it. It is built so every signature feature shows immediately:
-// a decision that drifts (SendGrid -> Postmark), a blocker chain with an overdue blocker, a
+// a decision that drifts (Paperplane -> Northmail), a blocker chain with an overdue blocker, a
 // slipped commitment (the venue) and a vague, ownerless line for the gap coach.
 import { addDays, formatIso, parseIsoDate } from '../engine/dates.ts';
 import type { Priority } from '../engine/types.ts';
@@ -13,14 +13,14 @@ Priya will send the revised pricing deck to Acorn by Friday.
 Tomas: fix the CSV import crash before the demo, it is blocking two customers.
 Marco should book the venue for the January offsite by next week.
 @Amara draft the onboarding email sequence.
-We'll go with Postmark for transactional email.
+We'll go with Northmail for transactional email.
 Amara will record the product demo once the CSV import crash is fixed.
 Someone should look into the pricing page sometime.`;
 
 export const EARLIER_TITLE = 'Launch planning';
 export const EARLIER_NOTE = `Pre-launch sync.
 
-We decided to go with SendGrid for transactional email.
+We decided to go with Paperplane for transactional email.
 Marco will book the venue for the January offsite by Monday.`;
 
 export const SAMPLE_MEMBERS: readonly string[] = ['Priya', 'Tomas', 'Marco', 'Amara'];

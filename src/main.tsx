@@ -25,13 +25,19 @@ const Login = lazy(() => import('./login/Login.tsx').then((m) => ({ default: m.L
 // oxlint-disable-next-line react/only-export-components
 const ExtensionPage = lazy(() => import('./landing/ExtensionPage.tsx').then((m) => ({ default: m.ExtensionPage })))
 
-type View = 'app' | 'login' | 'extension' | 'landing'
+// oxlint-disable-next-line react/only-export-components
+const PrivacyPage = lazy(() => import('./landing/PrivacyPage.tsx').then((m) => ({ default: m.PrivacyPage })))
+// oxlint-disable-next-line react/only-export-components
+const NotFoundPage = lazy(() => import('./landing/NotFoundPage.tsx').then((m) => ({ default: m.NotFoundPage })))
+
+type View = 'app' | 'login' | 'extension' | 'privacy' | 'landing' | 'missing'
 
 function viewOf(pathname: string): View {
   if (pathname === '/app' || pathname.startsWith('/app/')) return 'app'
   if (pathname === '/login' || pathname === '/login/') return 'login'
   if (pathname === '/extension' || pathname === '/extension/') return 'extension'
-  return 'landing'
+  if (pathname === '/privacy' || pathname === '/privacy/') return 'privacy'
+  return pathname === '/' || pathname === '/index.html' ? 'landing' : 'missing'
 }
 
 // Token-mode redirect sign-ins (social, emailed links) return to the origin root with the SDK's
@@ -95,7 +101,19 @@ function Root() {
   }
   return (
     <MotionConfig reducedMotion="user">
-      <Suspense fallback={null}>{view === 'login' ? <Login /> : view === 'extension' ? <ExtensionPage /> : <Landing />}</Suspense>
+      <Suspense fallback={null}>
+        {view === 'login' ? (
+          <Login />
+        ) : view === 'extension' ? (
+          <ExtensionPage />
+        ) : view === 'privacy' ? (
+          <PrivacyPage />
+        ) : view === 'missing' ? (
+          <NotFoundPage />
+        ) : (
+          <Landing />
+        )}
+      </Suspense>
     </MotionConfig>
   )
 }

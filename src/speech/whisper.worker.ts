@@ -24,8 +24,8 @@ import {
 // Self-host the ONNX Runtime wasm so nothing is requested from a third-party CDN (Pitfall 2).
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import ortMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
-import { SAMPLE_RATE, windowCount } from './audio.ts';
-import { HINGLISH, collapseRepeats, effectiveTask, isWhisperLanguage, looksLooped, looksTruncated, type SpeechTask } from './languages.ts';
+import { SAMPLE_RATE, longestPause, windowCount } from './audio.ts';
+import { HINGLISH, collapseRepeats, effectiveTask, fullerText, isWhisperLanguage, looksLooped, looksThin, looksTruncated, type SpeechTask } from './languages.ts';
 import { isToWorker, type FromWorker, type SpeechDevice, type SpeechModel, type TranscribeModel } from './protocol.ts';
 
 // Weights come only from our own origin: transformers requests `${localModelPath}${model}/<file>`.
@@ -200,7 +200,7 @@ async function transcribe(
     const short = audio.length <= CHUNK_S * SAMPLE_RATE;
     const total = windowCount(audio.length);
     let done = 0;
-    const run = async (penalty: number | undefined, counts: boolean, timestamps = true): Promise<string> => {
+    const run = async (penalty: number | undefined, counts: boolean, timestamps = true, sound = audio): Promise<string> => {
       const streamer = new WhisperTextStreamer(p.tokenizer as WhisperTokenizer, {
         callback_function: (text: string) => post({ type: 'partial', id, text }),
         // end() runs once per 30 s window.
@@ -210,7 +210,7 @@ async function transcribe(
           post({ type: 'progress', id, done, total });
         },
       });
-      const pass = p(audio, {
+      const pass = p(sound, {
         ...(short ? {} : { chunk_length_s: CHUNK_S, stride_length_s: STRIDE_S }),
         ...(timestamps ? { return_timestamps: true } : { return_timestamps: false }),
         ...(english ? {} : { language, task }),
@@ -237,6 +237,12 @@ async function transcribe(
     if (model === 'hinglish' && short && looksTruncated(collapseRepeats(text), seconds)) {
       const again = await run(undefined, false, false);
       if (collapseRepeats(again).trim().length > collapseRepeats(text).trim().length) text = again;
+    }
+    // The English model can end at a pause and drop the sentence after it: hear both sides alone.
+    const pause = english && short && looksThin(text, seconds) ? longestPause(audio) : null;
+    if (pause !== null) {
+      const sides = [await run(undefined, false, true, audio.slice(0, pause)), await run(undefined, false, true, audio.slice(pause))];
+      text = fullerText(text, sides.map((s) => s.trim()).filter(Boolean).join(' '));
     }
     post({ type: 'result', id, text: (english ? text : collapseRepeats(text)).trim(), language: reported, task });
   } catch (e) {

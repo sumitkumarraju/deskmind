@@ -1,7 +1,7 @@
 // One-click judge demo: the sample workspace, with its current meeting replaced by a bilingual
 // Hindi + English recording in the exact note format the multilingual recorder writes
 // (speech/languages.ts composeNoteBody). The English section mirrors SAMPLE_NOTE, so extraction,
-// the blocker chain (CSV crash -> demo -> recording), decision drift (SendGrid -> Postmark) and the
+// the blocker chain (CSV crash -> demo -> recording), decision drift (Paperplane -> Northmail) and the
 // slipped venue commitment all show. Pure and React-free so node tests run the real engine on it.
 import { sampleState, SAMPLE_NOTE } from './sample.ts';
 import type { State } from './persist.ts';
@@ -17,7 +17,7 @@ const LINES: readonly (readonly [speaker: string, hindi: string, english: string
   ['Marco', 'मैं अगले हफ्ते तक जनवरी ऑफसाइट के लिए वेन्यू बुक कर दूंगा।', 'I will book the venue for the January offsite by next week.'],
   ['Priya', 'अमारा, कृपया ऑनबोर्डिंग ईमेल सीक्वेंस का ड्राफ्ट बना दो।', 'Amara, please draft the onboarding email sequence.'],
   ['Amara', 'ठीक है। CSV इंपोर्ट क्रैश ठीक होते ही मैं प्रोडक्ट डेमो रिकॉर्ड कर दूंगी।', 'Sure. I will record the product demo once the CSV import crash is fixed.'],
-  ['Tomas', 'ट्रांजैक्शनल ईमेल के लिए हम Postmark का इस्तेमाल करेंगे।', "We'll go with Postmark for transactional email."],
+  ['Tomas', 'ट्रांजैक्शनल ईमेल के लिए हम Northmail का इस्तेमाल करेंगे।', "We'll go with Northmail for transactional email."],
   ['Marco', 'किसी को कभी प्राइसिंग पेज देख लेना चाहिए।', 'Someone should look into the pricing page sometime.'],
 ];
 

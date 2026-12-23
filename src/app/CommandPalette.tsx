@@ -32,7 +32,7 @@ import { closePalette, openRecord, openSchedule, requestDemo, requestImport, use
 
 // Rotating placeholder adapted from https://ui.aceternity.com/components/placeholders-and-vanish-input
 // (rotation only: fade + translateY(8px -> 0), 200 ms, every 3 s; the canvas vanish effect is dropped).
-const PLACEHOLDERS = ['Search notes, tasks and decisions', 'Try “pricing deck”', 'Try “Priya”', 'Try “Postmark”'];
+const PLACEHOLDERS = ['Search notes, tasks and decisions', 'Try “pricing deck”', 'Try “Priya”', 'Try “Northmail”'];
 const ROTATE_MS = 3000;
 const SLOW_BUILD_MS = 150;
 const LISTBOX_ID = 'palette-listbox';

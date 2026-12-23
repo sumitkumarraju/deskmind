@@ -5,7 +5,7 @@ Turn meeting notes, transcripts and recordings into assigned tasks, without send
 
 Deskmind is a team workspace. You paste, import or record a meeting, and a few milliseconds later you get actions with an owner, a due date and a priority, plus the meeting's decisions and open questions. Every AI step runs in your browser on an extraction engine and classifier we wrote and trained ourselves, so meeting content is never sent to an AI provider.
 
-**Live URL:** TODO: add the Amplify URL after the first deploy.
+**Live app:** https://deskmind.amplify.app (AWS Amplify Gen 3: hosting, sign-in and Postgres)
 
 **Hackathon:** AWS "Amplify Your Ideas", category #workplace-efficiency.
 
@@ -91,7 +91,7 @@ From Stop to tasks on screen, in Chrome on an Apple M5 with the models cached: E
 | Data | Where it lives |
 |---|---|
 | Meeting audio | In memory in your tab only, until the transcript exists. Never uploaded, never saved. |
-| Transcripts and note bodies | Your browser's local storage. Never uploaded, even when signed in. |
+| Transcripts and note bodies | Your browser's local storage. Never uploaded, even when signed in. The public version of this table is the site's `/privacy` page. |
 | Extraction, classification, search, Summary, Ask | Run in your browser. No network calls. |
 | Teams, members, tasks, decisions | Synced to the Amplify Gen 3 Postgres database when you are signed in and in a team. |
 
@@ -292,7 +292,9 @@ The workspace is the only source of that list. Every open workspace tab reports 
 
    For the local stack, put the secret in `.secrets/client_secrets.env`. The login button appears by itself once the backend serves the provider.
 
-4. **Trusted origins.** A deployed backend already trusts the domains Amplify hosts for the app. List in `trustedOrigins` only origins Amplify does not host, such as a dev server you start yourself (`http://localhost:5180` here). The `env.production` auth block repeats the settings without the localhost origin. Never use `"*"`. To read back what an environment runs: `aws amplifygen3 env get --env preview`.
+4. **Extension address.** The build reads `DESKMIND_ORIGIN`, the address the browser extension opens and trusts. Set it once per environment, for example `aws amplifygen3 var set DESKMIND_ORIGIN https://deskmind.amplify.app --env production`.
+
+5. **Trusted origins.** A deployed backend already trusts the domains Amplify hosts for the app. List in `trustedOrigins` only origins Amplify does not host, such as a dev server you start yourself (`http://localhost:5180` here). The `env.production` auth block repeats the settings without the localhost origin. Never use `"*"`. To read back what an environment runs: `aws amplifygen3 env get --env preview`.
 
 ## Engine evaluation
 
@@ -321,9 +323,9 @@ Per-transcript results and the full error list are in `data/eval/REPORT.md`.
 
 ## Cost to run
 
-Target: $0 per month on the Amplify free Basic plan. The app uses no paid AI API; all extraction and speech-to-text run in the user's browser, so AWS serves only static hosting, sign-in and a small database of structured rows.
+**$0 per month** on the [Amplify Basic plan](https://aws.amazon.com/amplify/pricing/), which is never billed: a resource that uses up its monthly allowance pauses until the next month. The app uses no paid AI API; all extraction and speech-to-text run in the user's browser, so AWS serves only static hosting, sign-in and a small database of structured rows.
 
-TODO: verify the measured monthly cost after the first deploy.
+What the plan allows (December 2026): 2 backends, 100 hours of database compute units and 1 GB of storage per backend, 100 GB of transfer and 1M requests a month. The heaviest thing Deskmind serves is the one-time speech model download, about 100 MB for a new visitor who records in English, so transfer is the first limit to watch: roughly 1,000 new recording visitors a month.
 
 ## Built with the AWS Agent Toolkit
 

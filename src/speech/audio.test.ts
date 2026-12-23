@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_RECORD_SEC, WARN_AT_SEC, SAMPLE_RATE, createDownsampler, createSegmenter, isFaint, normalizeLevel, recordingNoteTitle, rms, smoothLevel, suspiciousTranscript, windowCount } from './audio.ts';
+import { MAX_RECORD_SEC, WARN_AT_SEC, SAMPLE_RATE, createDownsampler, createSegmenter, isFaint, longestPause, normalizeLevel, recordingNoteTitle, rms, smoothLevel, suspiciousTranscript, windowCount } from './audio.ts';
 import { MAX_SAMPLES, isToWorker } from './protocol.ts';
 
 test('rms of a square wave and of an empty buffer', () => {
@@ -194,4 +194,22 @@ test('downsampler keeps length and pitch, removes what 16 kHz cannot hold, and h
     assert.ok(jump < 0.18, `${rate}: seam of ${jump}`);
     assert.ok(rms(run(11000).subarray(2000, 14000)) < 0.02);
   }
+});
+
+test('longestPause finds the gap between two sentences, and nothing in steady speech or silence', () => {
+  const tone = (sec: number, level: number) => Float32Array.from({ length: Math.round(sec * SAMPLE_RATE) }, (_, i) => level * Math.sin(i * 0.2));
+  const join = (...parts: Float32Array[]) => {
+    const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of parts) {
+      out.set(p, at);
+      at += p.length;
+    }
+    return out;
+  };
+  const cut = longestPause(join(tone(3, 0.3), tone(0.45, 0.0005), tone(2, 0.3), tone(1.2, 0.0005), tone(3, 0.3)));
+  assert.ok(cut !== null && Math.abs(cut / SAMPLE_RATE - 6.05) < 0.1, String(cut && cut / SAMPLE_RATE));
+  assert.equal(longestPause(tone(8, 0.3)), null);
+  assert.equal(longestPause(tone(8, 0)), null);
+  assert.equal(longestPause(join(tone(0.3, 0.3), tone(1, 0), tone(5, 0.3))), null);
 });

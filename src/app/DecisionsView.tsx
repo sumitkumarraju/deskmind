@@ -217,7 +217,7 @@ export function DecisionsView() {
       <EmptyState
         icon={Scales}
         heading="No decisions recorded yet"
-        body="Decisions like “We'll go with Postmark” are picked up when you extract a note."
+        body="Decisions like “We'll go with Northmail” are picked up when you extract a note."
         actions={
           <Button variant="ink" onClick={() => navigate('/app')}>
             Open notes
