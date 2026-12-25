@@ -139,7 +139,7 @@ type ExtraModel = 'hinglish' | 'multilingual';
 type ExtraState = { phase: 'idle' | 'loading' | 'ready' | 'error'; loaded: number; total: number };
 const EXTRA_MB: Record<ExtraModel, number> = { hinglish: HINGLISH_MODEL_MB, multilingual: SMALL_MODEL_MB };
 const idleExtra = (model: ExtraModel): ExtraState => ({ phase: 'idle', loaded: 0, total: EXTRA_MB[model] * 1e6 });
-const pct = (s: ExtraState) => (s.total > 0 ? Math.min(100, Math.floor((s.loaded / s.total) * 100)) : 0);
+const pct = (s: ExtraState) => Math.min(99, Math.floor((s.loaded / s.total) * 100));
 
 const ERRORS: Record<RecordErrorKind, { heading: string; body: string; action: string; icon: typeof WarningCircle }> = {
   denied: {
@@ -335,7 +335,8 @@ export default function RecordDialog({ onClose, callCode = null, meeting = null 
       if (running) return running;
       updateExtra(model, { phase: 'loading' });
       const p = preloadModel(model, {
-        onDownload: (loaded, total) => updateExtra(model, { loaded, total: total > 0 ? total : extraRef.current[model].total }),
+        // The reported total is wrong when the host compresses the files (no Content-Length), so the known size is used.
+        onDownload: (loaded) => updateExtra(model, { loaded }),
       }).then(
         () => updateExtra(model, { phase: 'ready' }),
         (e: unknown) => {
@@ -487,9 +488,12 @@ export default function RecordDialog({ onClose, callCode = null, meeting = null 
     dispatch({ type: 'start' });
     setCountdown(null);
     // Download (or load from cache) the models while the user talks.
-    if (!bgRef.current.ready) void loadDefaults().catch(() => {});
+    const defaults = bgRef.current.ready ? Promise.resolve() : loadDefaults();
+    defaults.catch(() => {});
     const picked = languageForWorker(choiceRef.current);
-    if (picked === 'hi' || (!picked && hindiRef.current)) void ensureExtra('hinglish').catch(() => {});
+    if (picked === 'hi') void ensureExtra('hinglish').catch(() => {});
+    // After the default models, so the two downloads do not slow each other down.
+    else if (!picked && hindiRef.current) void defaults.then(() => (mounted.current ? ensureExtra('hinglish') : undefined)).catch(() => {});
     else if (picked && picked !== 'en') void ensureExtra('multilingual').catch(() => {});
     let rec: Recorder | CallRecorder;
     try {
