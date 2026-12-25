@@ -7,6 +7,8 @@ Deskmind is a team workspace. You paste, import or record a meeting, and a few m
 
 **Live app:** https://deskmind.amplify.app (AWS Amplify Gen 3: hosting, sign-in and Postgres)
 
+**Demo video (91 s):** https://youtu.be/6aPMeYciY0s
+
 **Hackathon:** AWS "Amplify Your Ideas", category #workplace-efficiency.
 
 ---

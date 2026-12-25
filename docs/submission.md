@@ -14,6 +14,8 @@ Deadline: January 15, 2027, 11:59 PM Pacific (January 16, 1:29 PM in India). Cat
 
 ## 1. Video (YouTube, visibility: Public)
 
+Published 2026-12-25: https://youtu.be/6aPMeYciY0s
+
 Title:
 
 > Deskmind: meetings become tasks while you talk
@@ -33,7 +35,7 @@ Description:
 
 ## 2. Article (AWS Builder Center)
 
-Paste `docs/article.md`, replace `VIDEO_LINK` with the YouTube link, and add the tag `#workplace-efficiency`.
+Paste `docs/article.md` and add the tag `#workplace-efficiency`.
 
 ## 3. Project entry
 

@@ -1,7 +1,7 @@
 <!-- generated-by: gsd-doc-writer -->
 # Deskmind: meeting notes to assigned tasks, without sending the meeting anywhere
 
-**Category: #workplace-efficiency** · [Live app](https://deskmind.amplify.app) · [Code](https://github.com/sumitkumarraju/deskmind) · [Demo video](VIDEO_LINK)
+**Category: #workplace-efficiency** · [Live app](https://deskmind.amplify.app) · [Code](https://github.com/sumitkumarraju/deskmind) · [Demo video](https://youtu.be/6aPMeYciY0s)
 
 Every team has the same five minutes at the end of a meeting. Someone asks "so who is doing what?", someone else scrolls back through their notes, and a week later a promise comes up again because nobody wrote it down with a name and a date next to it. AI meeting assistants solve this well, but they work by sending the recording or transcript to a model provider. For a lot of small teams that is the end of the conversation: their meetings cover customers, pricing and people, and they are not allowed to paste them into a third-party AI tool.
 
