@@ -86,7 +86,9 @@ From Stop to tasks on screen, in Chrome on an Apple M5 with the models cached: E
 
 **Light and dark.** A switch on the home page and in the workspace, remembered on the device.
 
-**Teams and sync.** Sign up with email and password, create a team, share its join code and see teammates' task and decision changes in about 10 to 12 seconds without reloading. You can use the full workspace as a guest (stored only in your browser), then sign up and keep your tasks and decisions. Sign-up requires a verified email on the deployed site, the confirmation can be sent again, and a forgotten password is reset by an emailed link. Google and GitHub sign-in buttons appear only if those providers are configured on the backend.
+**A new workspace starts empty.** Three first steps ask who you work with, for a first meeting, and for a first task. The sample team appears only in "Try the demo", and signing in removes it.
+
+**Teams and sync.** Sign up with email and password, create a team, share its join code and see teammates' task and decision changes in about 10 to 12 seconds without reloading. "Open workspace" asks for an account; you can still continue as a guest (stored only in your browser), then sign up and keep your tasks and decisions. Sign-up requires a verified email on the deployed site: the emailed link opens a "verified" screen that leads on to sign in. The confirmation can be sent again, and a forgotten password is reset by an emailed link. Google and GitHub sign-in buttons appear only if those providers are configured on the backend.
 
 ## Privacy model
 

@@ -23,11 +23,10 @@ test('accountKeys: workspace, sync and owner keys; never the session, preference
   assert.deepEqual(accountKeys(kv).sort(), ['deskmind:meta', 'deskmind:note:x', 'deskmind:owner', 'deskmind:sync:u']);
 });
 
-test('HI-02 clearAccountData: notes, tasks and team data leave; the sample workspace is written', () => {
+test('HI-02 clearAccountData: notes, tasks and team data leave; an empty workspace is written', () => {
   assert.equal(store.getState().notes[0]?.title, 'Private 1:1');
   store.clearAccountData();
-  assert.ok(!store.getState().notes.some((n) => n.title === 'Private 1:1'));
-  assert.ok(!store.getState().tasks.some((t) => t.title === 'Teammate task'));
+  assert.deepEqual(store.getState(), { teamName: 'My team', members: [], notes: [], tasks: [] });
   assert.equal(local.getItem('deskmind:note:n1'), null);
   assert.equal(local.getItem('deskmind:sync:user-a'), null);
   assert.equal(local.getItem('deskmind:owner'), null);

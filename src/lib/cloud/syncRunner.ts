@@ -4,6 +4,7 @@
 // realtime in Gen 3, so this polls. The local store stays the source of truth offline.
 // Only merge.ts payloads leave the device (D-1 whitelist): never a note body or task notes.
 import { useSyncExternalStore } from 'react';
+import { emptyState, SAMPLE_TEAM } from '../sample.ts';
 import { applyRemote, deletedTaskIds, forgetDeletedTasks, getState, subscribeWorkspace, untouchedSample, workspaceTrusted } from '../store.ts';
 import type { Task } from '../persist.ts';
 import { getBackend, type BackendClient, type SessionStoreChoice } from './backend.ts';
@@ -158,16 +159,24 @@ async function readAll(client: BackendClient, table: 'tasks' | 'decisions', cols
 
 /** Picks or creates the team on the first cycle for this user (WS-11). */
 async function ensureTeam(client: BackendClient, s: SyncState): Promise<SyncState> {
-  if (s.teamId) return s;
+  if (s.teamId) return withoutSampleName(client, s);
   const teams = await listMyTeams(client);
   if (teams.error) throw new SyncError('list teams', teams.error === 'offline');
   let team = teams.data[0] ?? null;
   if (!team) {
-    const created = await createTeam(client, getState().teamName || 'My team', displayName);
+    const created = await createTeam(client, getState().teamName === SAMPLE_TEAM ? '' : getState().teamName, displayName);
     if (created.error) throw new SyncError('create team', created.error === 'offline');
     team = created.data;
   }
-  return { ...s, teamId: team.id, teamName: team.name };
+  return withoutSampleName(client, { ...s, teamId: team.id, teamName: team.name });
+}
+
+/** Older builds named every new team after the sample one. Best effort: the next cycle tries again. */
+async function withoutSampleName(client: BackendClient, s: SyncState): Promise<SyncState> {
+  if (!s.teamId || s.teamName !== SAMPLE_TEAM) return s;
+  const name = emptyState().teamName;
+  const r = await client.from('teams').update({ name }).eq('id', s.teamId).eq('name', SAMPLE_TEAM);
+  return r.error ? s : { ...s, teamName: name };
 }
 
 function sourceTitleFor(s: SyncState) {
@@ -196,7 +205,7 @@ async function cycle(): Promise<void> {
       return;
     }
     // CR-01: never sync from a workspace that was not loaded from this browser's storage (a failed
-    // migration shows the sample in memory): its missing tasks are not deletions.
+    // migration shows an empty workspace in memory): its missing tasks are not deletions.
     if (!workspaceTrusted()) {
       emit({ status: 'paused' });
       return;

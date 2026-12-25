@@ -33,14 +33,16 @@
       }
     },
     "production": {
-      // Same sign-in settings without the localhost origin
+      // Same sign-in settings, without the localhost origin
       "backend": {
         "auth": {
           "appName": "Deskmind",
           "emailAndPassword": {
             "enabled": true,
             "requireEmailVerification": true
-          }
+          },
+          // The copy of the site on Vercel signs in to this same backend
+          "trustedOrigins": ["https://deskmind-chi.vercel.app"]
         }
       }
     }

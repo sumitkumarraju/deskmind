@@ -21,11 +21,11 @@ import {
   type Extraction,
   type WriteResult,
 } from './persist.ts';
-import { SAMPLE_NOTE, sampleState } from './sample.ts';
-import { demoState, isDisposable } from './demo.ts';
+import { emptyState } from './sample.ts';
+import { DEMO_TITLE, demoState, isDisposable } from './demo.ts';
 import { DELETED_KEY, MAX_DELETED, parseDeletedIds } from './deleted.ts';
 import { accountKeys } from './accountData.ts';
-import { SAMPLE_KEY, parseSampleRecord, sampleRecord, untouchedSampleNoteIds, untouchedSampleTaskIds } from './sampleMark.ts';
+import { SAMPLE_KEY, parseSampleRecord, sampleRecord, stripSample, untouchedSampleNoteIds, untouchedSampleTaskIds } from './sampleMark.ts';
 
 // Browser-local workspace store; synced outcomes map to migrations/ (Amplify Gen 3 backend).
 // Persistence lives in persist.ts (schema v3, per-note keys); this module is the React facade.
@@ -44,15 +44,8 @@ export type NewTask = {
 export type SaveStatus = 'saving' | 'saved' | 'error';
 export type StorageIssue = null | 'quota' | 'blocked' | 'migration-failed';
 
-export const SAMPLE_MEETING = SAMPLE_NOTE;
-
-
 const UNDO_MS = 6000;
 const isBrowser = typeof window !== 'undefined';
-
-function seed(): State {
-  return sampleState(todayIso(), () => crypto.randomUUID(), new Date().toISOString());
-}
 
 // ---------- storage access ----------
 
@@ -71,32 +64,31 @@ let issue: StorageIssue = null;
 let persistEnabled = kv !== null;
 
 function init(): State {
-  if (!isBrowser) return seed();
+  if (!isBrowser) return emptyState();
   if (!kv) {
     issue = 'blocked';
-    return seed();
+    return emptyState();
   }
   try {
     const r = loadState(kv);
     if (r.issue === 'migration-failed') {
       issue = 'migration-failed';
       persistEnabled = false; // in memory only, so the old data is kept
-      return seed();
+      return emptyState();
     }
     if (r.state) return r.state;
-    const fresh = seed();
+    const fresh = emptyState();
     const w = writeAll(kv, fresh);
     if (w !== 'ok') issue = w;
-    else markSample(kv, fresh);
     return fresh;
   } catch {
     issue = 'blocked';
     persistEnabled = false;
-    return seed();
+    return emptyState();
   }
 }
 
-// Remembers what the sample looked like when seeded, so team sync skips it untouched (MD-05).
+// Remembers what the demo's sample looked like when loaded, so team sync skips it untouched (MD-05).
 function markSample(store: KV, fresh: State) {
   try {
     store.setItem(SAMPLE_KEY, JSON.stringify(sampleRecord(fresh)));
@@ -205,7 +197,7 @@ export function dismissStorageIssue(): void {
 
 /**
  * True when the workspace in memory is the one stored in this browser (CR-01). False while a failed
- * load is shown as the in-memory sample, or storage is blocked: team sync must not push from it.
+ * load is shown as an empty in-memory workspace, or storage is blocked: team sync must not push from it.
  */
 export function workspaceTrusted(): boolean {
   return kv !== null && persistEnabled && issue !== 'migration-failed';
@@ -517,9 +509,28 @@ export function deleteTask(id: string): Task | null {
   return task;
 }
 
-// ---------- team sync ----------
+// ---------- people ----------
 
 const MAX_ROSTER = 50;
+const MAX_PERSON = 40;
+
+/** Adds someone to the roster. False when the name is empty, already there, or the roster is full. */
+export function addMember(raw: string): boolean {
+  const name = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_PERSON);
+  if (!name || state.members.length >= MAX_ROSTER || state.members.some((m) => m.toLowerCase() === name.toLowerCase())) return false;
+  set({ ...state, members: [...state.members, name] });
+  writeMetaNow();
+  return true;
+}
+
+/** Takes someone off the roster; tasks they own keep their name. */
+export function removeMember(name: string): void {
+  if (!state.members.includes(name)) return;
+  set({ ...state, members: state.members.filter((m) => m !== name) });
+  writeMetaNow();
+}
+
+// ---------- team sync ----------
 
 /**
  * Applies rows pulled from the team (lib/cloud/syncRunner): replaces or inserts tasks by id, removes
@@ -539,7 +550,7 @@ export function applyRemote({ upserts, removeIds, members }: { upserts: Task[]; 
   tasks = tasks.map((t) => (t.blockedBy.every((b) => ids.has(b)) ? t : { ...t, blockedBy: t.blockedBy.filter((b) => ids.has(b)) }));
   const roster = [...state.members];
   for (const m of members) {
-    const name = m.trim().slice(0, 40);
+    const name = m.trim().slice(0, MAX_PERSON);
     if (name && !roster.includes(name) && roster.length < MAX_ROSTER) roster.push(name);
   }
   set({ ...state, tasks, members: roster });
@@ -548,14 +559,40 @@ export function applyRemote({ upserts, removeIds, members }: { upserts: Task[]; 
 
 // ---------- reset ----------
 
-/** Clears every deskmind: key (including a v1 blob that failed to migrate) and writes the sample workspace. */
+/** Empties the workspace (including a v1 blob that failed to migrate). The sign-in and preferences stay. */
 export function resetWorkspace(): void {
-  resetTo((k) => k.startsWith('deskmind:'));
+  const drop = new Set(kv ? accountKeys(kv) : []);
+  resetTo((k) => drop.has(k));
+}
+
+/**
+ * Removes the sample team from this browser and keeps everything of the user's own. Runs when an
+ * account signs in, so a demo tried before never becomes part of it, and once per start for
+ * workspaces that older builds filled with the sample.
+ */
+export function dropSample(): void {
+  if (!workspaceTrusted()) return;
+  const out = stripSample(state, parseSampleRecord(safeRead(SAMPLE_KEY)));
+  if (!out) return;
+  // A sample task that was changed may have reached the team: remove it there too.
+  const untouched = untouchedSample().taskIds;
+  const gone = out.taskIds.filter((id) => !untouched.has(id));
+  if (gone.length) writeDeleted([...new Set([...deletedTaskIds(), ...gone])].slice(-MAX_DELETED));
+  for (const id of out.noteIds) saver.cancel(NOTE_KEY + id);
+  set(out.state);
+  writeMetaNow();
+  if (save.status === 'error') return; // not written: the mark stays, so the next start tries again
+  for (const id of out.noteIds) if (kv) removeNoteKey(kv, id);
+  try {
+    kv?.removeItem(SAMPLE_KEY);
+  } catch {
+    // blocked storage
+  }
 }
 
 /**
  * Sign-out "Remove from this device" (HI-02): notes, tasks, the team sync state and the owner mark
- * leave this browser and the sample workspace is written. The sign-in record and device preferences
+ * leave this browser and an empty workspace is written. The sign-in record and device preferences
  * (accountData.ts KEEP) stay; the caller clears the session.
  */
 export function clearAccountData(): void {
@@ -569,7 +606,7 @@ export function clearAccountData(): void {
       // blocked storage
     }
     deletedMem = [];
-    set(seed());
+    set(emptyState());
     return;
   }
   resetTo((k) => drop.has(k));
@@ -597,7 +634,7 @@ export function loadDemoWorkspace(): string {
   return noteId;
 }
 
-function resetTo(remove: (key: string) => boolean, build: () => State = seed): void {
+function resetTo(remove: (key: string) => boolean, build: () => State = emptyState): void {
   for (const n of state.notes) saver.cancel(NOTE_KEY + n.id);
   saver.cancel('meta');
   if (undoTimer !== null) clearTimeout(undoTimer);
@@ -622,7 +659,10 @@ function resetTo(remove: (key: string) => boolean, build: () => State = seed): v
   set(fresh);
   persist((s) => {
     const w = writeAll(s, fresh);
-    if (w === 'ok') markSample(s, fresh);
+    if (w === 'ok' && fresh.tasks.length) markSample(s, fresh); // only the demo brings its own tasks
     return w;
   });
 }
+
+// Older builds filled every new workspace with the sample. A demo opened on purpose stays.
+if (isBrowser && !state.notes.some((n) => n.title === DEMO_TITLE)) dropSample();

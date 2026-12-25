@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Kanban, Path, UsersThree } from '@phosphor-icons/react';
+import { Path, Plus, UsersThree } from '@phosphor-icons/react';
+import { AddTaskForm } from './AddTaskForm.tsx';
 import { AssigneeFilter } from './AssigneeFilter.tsx';
 import { BoardColumn } from './BoardColumn.tsx';
+import { GettingStarted } from './GettingStarted.tsx';
 import { TaskDrawer } from './TaskDrawer.tsx';
 import { UpNextCard } from './UpNextCard.tsx';
 import { useBoardDrag, type DragActive, type DragDrop } from './useBoardDrag.ts';
@@ -72,6 +74,8 @@ export function BoardView() {
   const [lift, setLift] = useState<Lift | null>(null);
   const [mobileCol, setMobileCol] = useState<Col>('todo');
   const [showCritical, setShowCritical] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
 
   const cards = useRef(new Map<string, HTMLElement>());
   const sections = useRef<Record<Col, HTMLElement | null>>({ todo: null, doing: null, done: null });
@@ -318,9 +322,25 @@ export function BoardView() {
 
   const toolbar = (
     <div className="flex shrink-0 flex-col gap-4 px-4 pt-4 md:px-6 md:pt-6 lg:px-8 lg:pt-8">
-      <h1 tabIndex={-1} className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-ink outline-none">
-        Board
-      </h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 tabIndex={-1} className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-ink outline-none">
+          Board
+        </h1>
+        {tasks.length > 0 && !adding && (
+          <Button ref={addButton} icon={<Plus size={14} weight="bold" aria-hidden />} onClick={() => setAdding(true)} className="max-md:h-11">
+            Add task
+          </Button>
+        )}
+      </div>
+      {tasks.length > 0 && adding && (
+        <AddTaskForm
+          autoFocus
+          onCancel={() => {
+            setAdding(false);
+            window.requestAnimationFrame(() => addButton.current?.focus());
+          }}
+        />
+      )}
       {tasks.length > 0 && (
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <AssigneeFilter members={members} tasks={tasks} selected={selected} onChange={updateFilter} />
@@ -351,16 +371,7 @@ export function BoardView() {
         {toolbar}
         {liveRegion}
         {drawer}
-        <EmptyState
-          icon={Kanban}
-          heading="The board is empty"
-          body="Extract tasks from a note and add them here."
-          actions={
-            <Button variant="ink" onClick={() => navigate('/app')}>
-              Open notes
-            </Button>
-          }
-        />
+        <GettingStarted />
       </div>
     );
   }

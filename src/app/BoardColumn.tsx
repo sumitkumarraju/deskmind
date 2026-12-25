@@ -9,7 +9,7 @@ import { formatDue, historyLabel, isOverdue, type TaskHistory } from '../lib/for
 import { useWorkspace, type Task } from '../lib/store.ts';
 
 const EMPTY_COPY: Record<Col, string> = {
-  todo: 'Nothing to do. Add tasks from a note.',
+  todo: 'Nothing to do. Add a task, or pull some from a note.',
   doing: 'Drag a task here when work starts.',
   done: 'Finished tasks land here.',
 };

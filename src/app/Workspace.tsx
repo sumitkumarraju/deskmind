@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   SignOut,
   UserCircle,
+  UserPlus,
   UsersThree,
   WarningCircle,
   type Icon,
@@ -62,6 +63,7 @@ import { Walkthrough } from './Walkthrough.tsx';
 import { DecisionsView } from './DecisionsView.tsx';
 import { NoteList } from './NoteList.tsx';
 import { requestTitleFocus } from './noteNav.ts';
+import { PeopleForm } from './PeopleForm.tsx';
 import { NotesView } from './NotesView.tsx';
 import { useDecisionPreviews } from './useDecisionPreviews.ts';
 
@@ -120,6 +122,7 @@ function PhoneTab({ id, label, href, icon: TabIcon, on, alert }: (typeof NAV)[nu
 }
 
 const RESET_TITLE_ID = 'reset-title';
+const PEOPLE_TITLE_ID = 'people-title';
 const SIGN_OUT_TITLE_ID = 'sign-out-title';
 
 function localKv(): Storage | null {
@@ -172,13 +175,13 @@ function LogoMark() {
 const PRIVACY = 'AI runs on this device. Notes are never sent to an AI provider.';
 
 /** Everything about the workspace itself: who is in it, the privacy promise, team, reset, sign out. */
-function AccountMenuItems({ members, onTeam, onReset, onSignOut }: { members: readonly string[]; onTeam(): void; onReset(): void; onSignOut(): void }) {
+function AccountMenuItems({ members, onPeople, onTeam, onReset, onSignOut }: { members: readonly string[]; onPeople(): void; onTeam(): void; onReset(): void; onSignOut(): void }) {
   // Without an account backend there is no team to open and nothing to sign out of.
   const accounts = hasBackend();
   return (
     <>
       <div role="presentation" className="flex flex-col gap-2 px-2.5 pb-2.5 pt-2">
-        <span className="flex items-center gap-2">
+        {members.length > 0 && <span className="flex items-center gap-2">
           <span aria-hidden className="flex shrink-0 -space-x-2">
             {members.slice(0, 5).map((m) => (
               <span key={m} className="rounded-full ring-2 ring-surface">
@@ -187,10 +190,10 @@ function AccountMenuItems({ members, onTeam, onReset, onSignOut }: { members: re
             ))}
           </span>
           <span className="text-[12px] leading-4 text-muted">
-            {members.length} {members.length === 1 ? 'member' : 'members'}
+            {members.length} {members.length === 1 ? 'person' : 'people'}
           </span>
-          <span className="sr-only">Members: {members.join(', ')}</span>
-        </span>
+          <span className="sr-only">People: {members.join(', ')}</span>
+        </span>}
         <span className="flex items-start gap-2 text-[12px] leading-4 text-muted">
           <ShieldCheck size={14} weight="fill" className="mt-px shrink-0" aria-hidden />
           {PRIVACY}
@@ -200,13 +203,16 @@ function AccountMenuItems({ members, onTeam, onReset, onSignOut }: { members: re
       <MenuItem icon={<UserCircle size={16} aria-hidden />} onSelect={() => navigate('/app/profile')}>
         Profile and history
       </MenuItem>
+      <MenuItem icon={<UserPlus size={16} aria-hidden />} onSelect={onPeople}>
+        People
+      </MenuItem>
       {accounts && (
         <MenuItem icon={<UsersThree size={16} aria-hidden />} onSelect={onTeam}>
           Team
         </MenuItem>
       )}
       <MenuItem icon={<ArrowCounterClockwise size={16} aria-hidden />} onSelect={onReset}>
-        Reset sample workspace
+        Clear workspace
       </MenuItem>
       {accounts && (
         <MenuItem icon={<SignOut size={16} aria-hidden />} onSelect={onSignOut}>
@@ -224,14 +230,14 @@ function StorageBanner({ issue }: { issue: StorageIssue }) {
   let actions;
   if (issue === 'migration-failed') {
     heading = 'Could not upgrade your saved workspace';
-    body = 'Your old data is kept in this browser. Start from the sample workspace or try reloading.';
+    body = 'Your old data is kept in this browser. Try reloading, or start with an empty workspace.';
     actions = (
       <>
         <Button size="sm" onClick={() => location.reload()}>
           Reload
         </Button>
         <Button size="sm" variant="ghost" onClick={() => resetWorkspace()}>
-          Use sample workspace
+          Start empty
         </Button>
       </>
     );
@@ -397,6 +403,7 @@ export function Workspace() {
   const route = useRoute();
   const [resetOpen, setResetOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const sync = useSyncStatus();
   const activeTeam = sync.teamId ? { id: sync.teamId, name: sync.teamName ?? '' } : null;
   const mainRef = useRef<HTMLElement>(null);
@@ -504,7 +511,7 @@ export function Workspace() {
   };
 
   const workspaceName = activeTeam?.name || teamName;
-  const accountItems = <AccountMenuItems members={members} onTeam={() => setTeamOpen(true)} onReset={() => setResetOpen(true)} onSignOut={signOut} />;
+  const accountItems = <AccountMenuItems members={members} onPeople={() => setPeopleOpen(true)} onTeam={() => setTeamOpen(true)} onReset={() => setResetOpen(true)} onSignOut={signOut} />;
 
   return (
     <MotionConfig reducedMotion="user" transition={{ ease: [0.23, 1, 0.32, 1], duration: 0.2 }}>
@@ -774,12 +781,25 @@ export function Workspace() {
         </div>
       </Dialog>
 
+      <Dialog open={peopleOpen} onClose={() => setPeopleOpen(false)} labelledBy={PEOPLE_TITLE_ID} size="sm">
+        <h2 id={PEOPLE_TITLE_ID} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink">
+          People
+        </h2>
+        <p className="mb-4 mt-2 text-[14px] leading-5 text-muted">
+          Deskmind matches these names when someone takes a task in a meeting.{hasBackend() ? ' To share the board with them, open Team.' : ''}
+        </p>
+        <PeopleForm />
+        <div className="mt-6 flex justify-end">
+          <Button onClick={() => setPeopleOpen(false)}>Done</Button>
+        </div>
+      </Dialog>
+
       <Dialog open={resetOpen} onClose={() => setResetOpen(false)} labelledBy={RESET_TITLE_ID} size="sm" initialFocusRef={keepRef}>
         <h2 id={RESET_TITLE_ID} className="text-[20px] font-medium leading-6 tracking-[-0.01em] text-ink">
-          Reset to the sample workspace?
+          Clear this workspace?
         </h2>
         <p className="mt-2 text-[14px] leading-5 text-muted">
-          This replaces every note and task in this browser with the sample team. This cannot be undone.
+          Every note, task and person in this browser is removed. This cannot be undone.{activeTeam ? ' Tasks already shared with your team stay there and come back here.' : ''}
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <Button ref={keepRef} variant="secondary" onClick={() => setResetOpen(false)}>
@@ -793,7 +813,7 @@ export function Workspace() {
               navigate('/app');
             }}
           >
-            Reset workspace
+            Clear workspace
           </Button>
         </div>
       </Dialog>

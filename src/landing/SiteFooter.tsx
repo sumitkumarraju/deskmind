@@ -40,7 +40,7 @@ export function SiteFooter() {
     <HalftoneWordmarkFooter
       word="deskmind"
       heading="Run your next meeting through it."
-      note="No sign up needed. Your notes stay in this browser."
+      note="Create a free account, or try the demo without one. Your notes stay in this browser."
       actions={
         <>
           <WorkspaceLink className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-[#eceef1] px-5 text-[15px] font-medium text-[#0a0a0b] hover:bg-white">

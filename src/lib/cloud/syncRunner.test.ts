@@ -1,4 +1,4 @@
-// Sync runner against an in-memory Data API (04 review fixes). The store starts as a fresh sample
+// Sync runner against an in-memory Data API (04 review fixes). The store starts as an empty
 // workspace in a fake localStorage; each test resets it and starts a new runner session.
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -166,9 +166,9 @@ test("MD-01: a push sends only the fields changed here, so a teammate's concurre
   assert.equal(store.getState().tasks.find((t) => t.id === 'r1')?.title, 'Renamed here');
 });
 
-test('MD-05: an untouched sample workspace uploads nothing; a sample task the user edits uploads', async () => {
+test('MD-05: an untouched demo uploads nothing; a sample task the user edits uploads', async () => {
   runner.stopSync();
-  store.resetWorkspace(); // a new browser: the 8 sample tasks, marked as sample
+  store.loadDemoWorkspace(); // the 8 sample tasks, marked as sample
   const fake = fakeBackend(USER);
   fake.addTeam(TEAM);
   runner.setBackendForTests(async () => fake.client);
@@ -181,6 +181,31 @@ test('MD-05: an untouched sample workspace uploads nothing; a sample task the us
   store.updateTask(first.id, { title: 'My real task now' });
   await syncOnce();
   assert.deepEqual(fake.db.tasks.map((t) => t.title), ['My real task now']);
+});
+
+test('dropSample: the demo leaves, own work stays, and a changed sample task leaves the team too', async () => {
+  const fake = await start((f) => f.addTeam(TEAM, 'Northwind Product'), () => store.loadDemoWorkspace());
+  const [moved] = store.getState().tasks;
+  store.updateTask(moved.id, { status: 'done' });
+  const [own] = store.addTasks([{ title: 'Call the bank', assignee: 'Priya', due: null, priority: 'medium', sourceNoteId: null, blockedBy: [moved.id] }]);
+  await syncOnce();
+  assert.deepEqual(fake.db.tasks.map((t) => t.id).sort(), [moved.id, own.id].sort());
+  store.dropSample();
+  assert.deepEqual(store.getState().tasks.map((t) => [t.title, t.blockedBy]), [['Call the bank', []]]);
+  assert.deepEqual(store.getState().notes, []);
+  assert.deepEqual(store.getState().members.filter((m) => m !== 'Me'), ['Priya'], 'only the name still in use');
+  assert.equal(store.getState().teamName, 'My team');
+  await syncOnce();
+  assert.ok(fake.db.tasks.find((t) => t.id === moved.id)?.deleted_at, 'gone from the team');
+  assert.equal(fake.db.tasks.find((t) => t.id === own.id)?.deleted_at, null);
+  store.dropSample();
+  assert.equal(store.getState().tasks.length, 1, 'running it again changes nothing');
+});
+
+test('a team named after the sample by an older build is renamed', async () => {
+  const fake = await start((f) => (f.db.teams[0].name = 'Northwind Product'));
+  assert.equal(fake.db.teams[0].name, 'My team');
+  assert.equal(runner.getSyncView().teamName, 'My team');
 });
 
 test('MD-07: cycles take a per-account Web Lock, so two tabs never run one at the same time', async () => {

@@ -1,4 +1,4 @@
-// Sample workspace shown on first open (and after Reset). Pure and React-free so node tests can
+// Sample workspace behind "Try the demo" (demo.ts); a new workspace starts empty (emptyState). Pure and React-free so node tests can
 // run the real engine over it. It is built so every signature feature shows immediately:
 // a decision that drifts (Paperplane -> Northmail), a blocker chain with an overdue blocker, a
 // slipped commitment (the venue) and a vague, ownerless line for the gap coach.
@@ -23,7 +23,13 @@ export const EARLIER_NOTE = `Pre-launch sync.
 We decided to go with Paperplane for transactional email.
 Marco will book the venue for the January offsite by Monday.`;
 
+export const SAMPLE_TEAM = 'Northwind Product';
 export const SAMPLE_MEMBERS: readonly string[] = ['Priya', 'Tomas', 'Marco', 'Amara'];
+
+/** What every new workspace starts with: nothing made up. */
+export function emptyState(): State {
+  return { teamName: 'My team', members: [], notes: [], tasks: [] };
+}
 
 const DAY_MS = 86_400_000;
 
@@ -79,7 +85,7 @@ export function sampleState(today: string, uuid: () => string, now: string = `${
   const send = task('Send the demo recording to Acorn', 'todo', 'Priya', 'medium', { sourceNoteId: currentId, blockedBy: [demo.id] });
 
   return {
-    teamName: 'Northwind Product',
+    teamName: SAMPLE_TEAM,
     members: [...SAMPLE_MEMBERS],
     // One category each, the kind of meeting: never its language or topic.
     notes: [

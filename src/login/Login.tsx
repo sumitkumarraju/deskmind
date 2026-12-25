@@ -9,7 +9,7 @@ import { TypewriterEffectSmooth } from '../components/ui/typewriter-effect.tsx';
 import { cn } from '../lib/utils.ts';
 import { Glass } from '../landing/Glass.tsx';
 import { navigate } from '../lib/router.ts';
-import { displayName, safeNext, saveSession } from '../lib/session.ts';
+import { displayName, loginPath, safeNext, saveSession } from '../lib/session.ts';
 import {
   getBackend,
   hasBackend,
@@ -19,6 +19,7 @@ import {
   type BackendClient,
 } from '../lib/cloud/backend.ts';
 import { useDark } from '../lib/theme.ts';
+import { EmailVerified } from './EmailVerified.tsx';
 
 // Warm skies in the product's own colours, instead of the source's daytime blue.
 const DAWN = { skyTopColor: '#e39a70', skyBottomColor: '#fbe0cb', cloudColor: '#fffaf5' } as const;
@@ -99,6 +100,9 @@ const COPY: Record<Mode, { intro: string; submit: string; busy: string }> = {
   reset: { intro: 'Choose a new password for your account.', submit: 'Save password →', busy: 'Saving…' },
 };
 
+/** Where the emailed confirmation link returns. A bad or expired link never gets here: the backend shows its own page. */
+const verifiedUrl = (next: string) => `${location.origin}/login?verified=1&next=${encodeURIComponent(next)}`;
+
 /** Saves the device copy of the signed-in account and opens `next`. False when there is no session. */
 async function finishSignIn(client: BackendClient, fallbackName: string, email: string, remember: boolean, next: string): Promise<boolean> {
   const { data } = await client.auth.getSession();
@@ -106,6 +110,8 @@ async function finishSignIn(client: BackendClient, fallbackName: string, email: 
   if (!user) return false;
   saveSession({ name: user.name || fallbackName, remember, account: { userId: user.id, email: user.email || email } });
   markAccountUsed();
+  // A demo tried before signing in never becomes part of the account.
+  await import('../lib/store.ts').then((m) => m.dropSample()).catch(() => {});
   navigate(next, { replace: true });
   return true;
 }
@@ -122,6 +128,7 @@ export function Login() {
   // The emailed reset link opens /login?reset=1&token=…
   const [resetToken] = useState(() => (params.get('reset') === '1' ? params.get('token') : null));
   const [mode, setMode] = useState<Mode>(() => (resetToken ? 'reset' : accountUsedHere() ? 'sign-in' : 'sign-up'));
+  const [verified, setVerified] = useState(() => params.get('verified') === '1');
   /** The address waiting for a confirmation email, while "Send it again" is offered. */
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -139,6 +146,14 @@ export function Login() {
     setError(null);
     setNotice(null);
     setUnconfirmed(null);
+  };
+
+  // On to the sign-in form; a reload then opens the form, not the tick again.
+  const continueVerified = () => {
+    markAccountUsed();
+    window.history.replaceState(window.history.state, '', loginPath(next));
+    setVerified(false);
+    change('sign-in');
   };
 
   // Social buttons light up only for providers the backend serves (auth.getMethods()).
@@ -223,7 +238,7 @@ export function Login() {
           email,
           password,
           name,
-          callbackURL: `${location.origin}/login?next=${encodeURIComponent(next)}`,
+          callbackURL: verifiedUrl(next),
         });
         if (r.error) {
           setError(authMessage(r.error));
@@ -258,7 +273,7 @@ export function Login() {
       const client = await getBackend('localStorage').catch(() => null);
       const r = await client?.auth.resendVerificationEmail({
         email,
-        callbackURL: `${location.origin}/login?next=${encodeURIComponent(next)}`,
+        callbackURL: verifiedUrl(next),
       });
       setNotice(null);
       setError(null);
@@ -304,7 +319,7 @@ export function Login() {
 
   return (
     <div className="relative min-h-svh">
-      <title>Sign in to Deskmind</title>
+      <title>{verified ? 'Email verified | Deskmind' : 'Sign in to Deskmind'}</title>
       <div aria-hidden className="fixed inset-0">
         <CloudShader className="h-full min-h-0" {...(dark ? DUSK : DAWN)} />
       </div>
@@ -317,166 +332,172 @@ export function Login() {
 
       <main className="relative z-10 flex min-h-svh items-center justify-center py-20 md:px-4">
         <div className="shadow-input mx-auto w-full max-w-md rounded-none bg-white p-4 md:rounded-2xl md:p-8 dark:bg-black">
-          <h1 className="sr-only">Start with Deskmind.</h1>
-          <div aria-hidden>
-            {reduce ? (
-              <div className="flex">
-                <div className="whitespace-nowrap pb-2 font-bold">
-                  {HEADING.map((w) => (
-                    <span key={w.text} className={cn('text-black dark:text-white', w.className, WORD_SIZE)}>
-                      {w.text}{' '}
-                    </span>
-                  ))}
-                </div>
+          {verified ? (
+            <EmailVerified onContinue={continueVerified} />
+          ) : (
+            <>
+              <h1 className="sr-only">Start with Deskmind.</h1>
+              <div aria-hidden>
+                {reduce ? (
+                  <div className="flex">
+                    <div className="whitespace-nowrap pb-2 font-bold">
+                      {HEADING.map((w) => (
+                        <span key={w.text} className={cn('text-black dark:text-white', w.className, WORD_SIZE)}>
+                          {w.text}{' '}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <TypewriterEffectSmooth
+                    words={HEADING.map((w) => ({ ...w, className: cn(w.className, WORD_SIZE) }))}
+                    className="my-0"
+                    cursorClassName="h-7 sm:h-8 bg-accent"
+                  />
+                )}
               </div>
-            ) : (
-              <TypewriterEffectSmooth
-                words={HEADING.map((w) => ({ ...w, className: cn(w.className, WORD_SIZE) }))}
-                className="my-0"
-                cursorClassName="h-7 sm:h-8 bg-accent"
-              />
-            )}
-          </div>
-          <p className="mt-2 max-w-sm text-sm text-neutral-600 dark:text-neutral-300">
-            {COPY[mode].intro}
-          </p>
+              <p className="mt-2 max-w-sm text-sm text-neutral-600 dark:text-neutral-300">
+                {COPY[mode].intro}
+              </p>
 
-          <form className="my-8" onSubmit={handleSubmit} aria-busy={pending}>
-            {signUp && (
-              <div className="mb-4 flex flex-col space-y-2 md:flex-row md:space-y-0 md:space-x-2">
-                <LabelInputContainer>
-                  <Label htmlFor="firstname">First name</Label>
-                  <Input id="firstname" name="firstname" placeholder="Priya" type="text" autoComplete="given-name" maxLength={40} />
-                </LabelInputContainer>
-                <LabelInputContainer>
-                  <Label htmlFor="lastname">Last name</Label>
-                  <Input id="lastname" name="lastname" placeholder="Shah" type="text" autoComplete="family-name" maxLength={40} />
-                </LabelInputContainer>
-              </div>
-            )}
-            {mode !== 'reset' && (
-              <LabelInputContainer className="mb-4">
-                <Label htmlFor="email">Email address</Label>
-                {/* Sent only to the backend through the SDK; never stored by the app. */}
-                <Input id="email" name="email" placeholder="priya@company.com" type="email" autoComplete="email" required maxLength={320} />
-              </LabelInputContainer>
-            )}
-            {mode !== 'forgot' && (
-              <LabelInputContainer className="mb-4">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">{mode === 'reset' ? 'New password' : 'Password'}</Label>
-                  {mode === 'sign-in' && (
-                    <button
-                      type="button"
-                      onClick={() => change('forgot')}
-                      className="-my-3 inline-flex min-h-11 items-center text-sm text-neutral-700 underline underline-offset-4 hover:text-black dark:text-neutral-300 dark:hover:text-white"
-                    >
-                      Forgot password?
-                    </button>
-                  )}
-                </div>
-                <Input
-                  id="password"
-                  name="password"
-                  placeholder="••••••••"
-                  type="password"
-                  autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-                  required
-                  minLength={mode === 'sign-in' ? undefined : 8}
-                  maxLength={128}
-                  aria-describedby="password-note"
-                />
-                <p id="password-note" className="text-xs text-neutral-600 dark:text-neutral-300">
-                  {mode === 'sign-in' ? '' : 'At least 8 characters. '}
-                  {mode === 'reset' ? '' : 'Your notes stay in this browser. Only tasks and decisions sync to your team.'}
+              <form className="my-8" onSubmit={handleSubmit} aria-busy={pending}>
+                {signUp && (
+                  <div className="mb-4 flex flex-col space-y-2 md:flex-row md:space-y-0 md:space-x-2">
+                    <LabelInputContainer>
+                      <Label htmlFor="firstname">First name</Label>
+                      <Input id="firstname" name="firstname" placeholder="Priya" type="text" autoComplete="given-name" maxLength={40} />
+                    </LabelInputContainer>
+                    <LabelInputContainer>
+                      <Label htmlFor="lastname">Last name</Label>
+                      <Input id="lastname" name="lastname" placeholder="Shah" type="text" autoComplete="family-name" maxLength={40} />
+                    </LabelInputContainer>
+                  </div>
+                )}
+                {mode !== 'reset' && (
+                  <LabelInputContainer className="mb-4">
+                    <Label htmlFor="email">Email address</Label>
+                    {/* Sent only to the backend through the SDK; never stored by the app. */}
+                    <Input id="email" name="email" placeholder="priya@company.com" type="email" autoComplete="email" required maxLength={320} />
+                  </LabelInputContainer>
+                )}
+                {mode !== 'forgot' && (
+                  <LabelInputContainer className="mb-4">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="password">{mode === 'reset' ? 'New password' : 'Password'}</Label>
+                      {mode === 'sign-in' && (
+                        <button
+                          type="button"
+                          onClick={() => change('forgot')}
+                          className="-my-3 inline-flex min-h-11 items-center text-sm text-neutral-700 underline underline-offset-4 hover:text-black dark:text-neutral-300 dark:hover:text-white"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <Input
+                      id="password"
+                      name="password"
+                      placeholder="••••••••"
+                      type="password"
+                      autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+                      required
+                      minLength={mode === 'sign-in' ? undefined : 8}
+                      maxLength={128}
+                      aria-describedby="password-note"
+                    />
+                    <p id="password-note" className="text-xs text-neutral-600 dark:text-neutral-300">
+                      {mode === 'sign-in' ? '' : 'At least 8 characters. '}
+                      {mode === 'reset' ? '' : 'Your notes stay in this browser. Only tasks and decisions sync to your team.'}
+                    </p>
+                  </LabelInputContainer>
+                )}
+                {(mode === 'sign-up' || mode === 'sign-in') && (
+                  <label htmlFor="remember" className="mb-6 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-neutral-700 dark:text-neutral-300">
+                    <input
+                      id="remember"
+                      name="remember"
+                      type="checkbox"
+                      defaultChecked
+                      className="size-4 shrink-0 cursor-pointer rounded accent-[var(--accent-text)]"
+                    />
+                    Remember me on this device
+                  </label>
+                )}
+
+                {error && (
+                  <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-300">
+                    {error}
+                  </p>
+                )}
+                {notice && (
+                  <p role="status" className="mb-4 text-sm text-neutral-700 dark:text-neutral-200">
+                    {notice}
+                  </p>
+                )}
+                {unconfirmed && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => void resend(unconfirmed)}
+                    className="-mt-3 mb-3 inline-flex min-h-11 items-center text-sm font-medium text-black underline underline-offset-4 dark:text-white"
+                  >
+                    Send the email again
+                  </button>
+                )}
+
+                <button
+                  className="group/btn relative block h-10 w-full rounded-md bg-gradient-to-br from-black to-neutral-600 font-medium text-white shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:bg-zinc-800 dark:from-zinc-900 dark:to-zinc-900 dark:shadow-[0px_1px_0px_0px_#27272a_inset,0px_-1px_0px_0px_#27272a_inset]"
+                  type="submit"
+                  disabled={pending}
+                >
+                  {pending ? COPY[mode].busy : COPY[mode].submit}
+                  <BottomGradient />
+                </button>
+
+                <p className="mt-4 text-center text-sm text-neutral-700 dark:text-neutral-300">
+                  {signUp ? 'Already have an account?' : mode === 'sign-in' ? 'New to Deskmind?' : 'Remembered it?'}{' '}
+                  <button
+                    type="button"
+                    onClick={() => change(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
+                    className="inline-flex min-h-11 items-center font-medium text-black underline underline-offset-4 dark:text-white"
+                  >
+                    {mode === 'sign-in' ? 'Create account' : 'Sign in'}
+                  </button>
                 </p>
-              </LabelInputContainer>
-            )}
-            {(mode === 'sign-up' || mode === 'sign-in') && (
-              <label htmlFor="remember" className="mb-6 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-neutral-700 dark:text-neutral-300">
-                <input
-                  id="remember"
-                  name="remember"
-                  type="checkbox"
-                  defaultChecked
-                  className="size-4 shrink-0 cursor-pointer rounded accent-[var(--accent-text)]"
-                />
-                Remember me on this device
-              </label>
-            )}
 
-            {error && (
-              <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
-            {notice && (
-              <p role="status" className="mb-4 text-sm text-neutral-700 dark:text-neutral-200">
-                {notice}
-              </p>
-            )}
-            {unconfirmed && (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => void resend(unconfirmed)}
-                className="-mt-3 mb-3 inline-flex min-h-11 items-center text-sm font-medium text-black underline underline-offset-4 dark:text-white"
-              >
-                Send the email again
-              </button>
-            )}
+                <div className="my-8 h-[1px] w-full bg-gradient-to-r from-transparent via-neutral-300 to-transparent dark:via-neutral-700" />
 
-            <button
-              className="group/btn relative block h-10 w-full rounded-md bg-gradient-to-br from-black to-neutral-600 font-medium text-white shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:bg-zinc-800 dark:from-zinc-900 dark:to-zinc-900 dark:shadow-[0px_1px_0px_0px_#27272a_inset,0px_-1px_0px_0px_#27272a_inset]"
-              type="submit"
-              disabled={pending}
-            >
-              {pending ? COPY[mode].busy : COPY[mode].submit}
-              <BottomGradient />
-            </button>
-
-            <p className="mt-4 text-center text-sm text-neutral-700 dark:text-neutral-300">
-              {signUp ? 'Already have an account?' : mode === 'sign-in' ? 'New to Deskmind?' : 'Remembered it?'}{' '}
-              <button
-                type="button"
-                onClick={() => change(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
-                className="inline-flex min-h-11 items-center font-medium text-black underline underline-offset-4 dark:text-white"
-              >
-                {mode === 'sign-in' ? 'Create account' : 'Sign in'}
-              </button>
-            </p>
-
-            <div className="my-8 h-[1px] w-full bg-gradient-to-r from-transparent via-neutral-300 to-transparent dark:via-neutral-700" />
-
-            {providers.size > 0 && (
-              <div className="flex flex-col space-y-4">
-                {providers.has('github') && (
-                  <SocialButton
-                    icon={<IconBrandGithub className="h-4 w-4 text-neutral-800 dark:text-neutral-300" />}
-                    label="GitHub"
-                    onClick={() => void startSocial('github', rememberChecked())}
-                  />
+                {providers.size > 0 && (
+                  <div className="flex flex-col space-y-4">
+                    {providers.has('github') && (
+                      <SocialButton
+                        icon={<IconBrandGithub className="h-4 w-4 text-neutral-800 dark:text-neutral-300" />}
+                        label="GitHub"
+                        onClick={() => void startSocial('github', rememberChecked())}
+                      />
+                    )}
+                    {providers.has('google') && (
+                      <SocialButton
+                        icon={<IconBrandGoogle className="h-4 w-4 text-neutral-800 dark:text-neutral-300" />}
+                        label="Google"
+                        onClick={() => void startSocial('google', rememberChecked())}
+                      />
+                    )}
+                  </div>
                 )}
-                {providers.has('google') && (
-                  <SocialButton
-                    icon={<IconBrandGoogle className="h-4 w-4 text-neutral-800 dark:text-neutral-300" />}
-                    label="Google"
-                    onClick={() => void startSocial('google', rememberChecked())}
-                  />
-                )}
-              </div>
-            )}
 
-            <div className="mt-6 flex justify-center">
-              <a
-                href={next}
-                onClick={continueAsGuest}
-                className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-neutral-700 underline underline-offset-4 hover:text-black dark:text-neutral-300 dark:hover:text-white"
-              >
-                Continue without an account
-              </a>
-            </div>
-          </form>
+                <div className="mt-6 flex justify-center">
+                  <a
+                    href={next}
+                    onClick={continueAsGuest}
+                    className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-neutral-700 underline underline-offset-4 hover:text-black dark:text-neutral-300 dark:hover:text-white"
+                  >
+                    Continue without an account
+                  </a>
+                </div>
+              </form>
+            </>
+          )}
         </div>
       </main>
     </div>

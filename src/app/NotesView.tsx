@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { CaretLeft, DotsThree, FileText, FolderPlus, Lightning, ListChecks, MagnifyingGlass, Microphone, Notepad, Play, SidebarSimple, Trash, UploadSimple } from '@phosphor-icons/react';
+import { CaretLeft, DotsThree, FileText, FolderPlus, Lightning, ListChecks, MagnifyingGlass, Microphone, Notepad, SidebarSimple, Trash, UploadSimple } from '@phosphor-icons/react';
 import { HighlightEditor, type SelectSpan } from '../components/HighlightEditor.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Dropzone, useFileDrop } from '../components/ui/Dropzone.tsx';
@@ -27,8 +27,9 @@ import { createNote, createNotes, deleteNote, restoreDeleted, saveExtraction, up
 import { MAX_TAGS } from '../lib/tags.ts';
 import { toast } from '../lib/toast.ts';
 import { hasRevealed, markRevealed } from '../lib/typing.ts';
-import { consumeAutoExtract, consumeImportRequest, openPalette, openRecord, requestAutoExtract, requestDemo, useUi } from '../lib/ui.ts';
+import { consumeAutoExtract, consumeImportRequest, openPalette, openRecord, requestAutoExtract, useUi } from '../lib/ui.ts';
 import { AskPanel } from './AskPanel.tsx';
+import { GettingStarted } from './GettingStarted.tsx';
 import { NoteList } from './NoteList.tsx';
 import { NoteTags } from './NoteTags.tsx';
 import { ReviewPanel } from './ReviewPanel.tsx';
@@ -540,29 +541,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   // ---------- render ----------
 
   const onHome = route.view === 'home';
-  const emptyAll = (
-    <EmptyState
-      icon={Notepad}
-      heading="No notes yet"
-      body="Paste meeting notes, import a transcript file or record a meeting. Deskmind finds the tasks on this device."
-      actions={
-        <>
-          <Button variant="ink" onClick={newNote}>
-            New note
-          </Button>
-          <Button variant="secondary" onClick={() => fileInput.current?.click()}>
-            {IMPORT_LABEL}
-          </Button>
-          <Button variant="secondary" onClick={openRecord}>
-            Record a meeting
-          </Button>
-          <Button variant="primary" icon={<Play size={14} weight="fill" aria-hidden />} onClick={requestDemo}>
-            Try the demo
-          </Button>
-        </>
-      }
-    />
-  );
+  const emptyAll = <GettingStarted />;
 
   let main: ReactNode;
   if (!note) {

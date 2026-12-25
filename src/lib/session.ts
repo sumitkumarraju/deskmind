@@ -116,9 +116,9 @@ export function loginPath(next: string): string {
   return `/login?next=${encodeURIComponent(safeNext(next))}`;
 }
 
-/** Where "Open workspace" goes: straight to /app when signed in, else the sign-in page. */
-export function workspaceTarget(signedIn: boolean): string {
-  return signedIn ? '/app' : loginPath('/app');
+/** Where "Open workspace" goes: straight to /app with an account, else the sign-up page (guests too). */
+export function workspaceTarget(hasAccount: boolean): string {
+  return hasAccount ? '/app' : loginPath('/app');
 }
 
 /**

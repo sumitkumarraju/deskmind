@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createNote, deleteNote, getState, saveExtraction, updateNote } from '../store.ts';
+import { createNote, deleteNote, getState, saveExtraction, updateNote, loadDemoWorkspace } from '../store.ts';
 import { ensureIndex, parseDecisionDocId, searchIndex } from './live.ts';
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
@@ -12,6 +12,7 @@ test('parseDecisionDocId splits on the last colon', () => {
 });
 
 test('live index builds lazily and follows store changes incrementally', async () => {
+  loadDemoWorkspace();
   assert.equal(searchIndex('pricing').note.length, 0, 'empty before the first build');
   ensureIndex();
   await tick();
