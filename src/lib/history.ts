@@ -1,5 +1,6 @@
 // Meeting history for the profile page: what every saved meeting is, where it came from, and the
 // transcript file it downloads as. Pure, so node tests can run it.
+import { viewText, type TranscriptView } from './transcriptView.ts';
 import { CALENDAR_TAG, isUpcoming } from './calendarNotes.ts';
 import type { Note, NoteSource } from './persist.ts';
 import { reportDate } from './report.ts';
@@ -77,8 +78,8 @@ export function byMonth(items: readonly HistoryItem[]): HistoryMonth[] {
   return out;
 }
 
-export function transcriptText(note: Pick<Note, 'title' | 'body' | 'createdAt'>): string {
-  return [note.title.trim() || 'Untitled meeting', reportDate(new Date(note.createdAt), true), '', note.body.trim(), ''].join('\n');
+export function transcriptText(note: Pick<Note, 'title' | 'body' | 'createdAt'>, view: TranscriptView = 'both'): string {
+  return [note.title.trim() || 'Untitled meeting', reportDate(new Date(note.createdAt), true), '', viewText(note.body, view).trim(), ''].join('\n');
 }
 
 export function transcriptFileName(note: Pick<Note, 'title' | 'createdAt'>): string {

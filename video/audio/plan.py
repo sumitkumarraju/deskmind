@@ -3,7 +3,7 @@
 import json, re, numpy as np, soundfile as sf
 FPS = 30
 # line, pause before it (s)
-PLAN = [('hi', 0.9), ('ask', 1.1), ('ans', 0.7), ('how', 1.0), ('live', 0.8), ('stop', 0.9), ('board', 0.8), ('lang', 1.0), ('gaps', 0.7),
+PLAN = [('hi', 0.9), ('ask', 1.1), ('ans', 0.7), ('how', 1.0), ('live', 0.8), ('stop', 0.9), ('board', 0.8), ('lang', 1.0), ('more', 0.7), ('es', 0.7), ('keep', 0.8), ('gaps', 0.9),
         ('drift', 0.9), ('plan', 0.9), ('priv', 1.0), ('aws', 0.9), ('end', 1.3), ('comp', 0.8)]
 TAIL = 3.2
 words = json.load(open('audio/build/words.json'))

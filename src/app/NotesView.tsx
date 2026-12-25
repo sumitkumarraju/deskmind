@@ -17,6 +17,7 @@ import { resolveSpan } from '../lib/decisions.ts';
 import { checkFile, decodeText, IMPORT_ACCEPT, IMPORT_LABEL, importMessage, isCalendarFile, MAX_IMPORT_FILES, prepareBody, titleFromFile } from '../lib/importFile.ts';
 import { readMeeting } from './readMeeting.ts';
 import { buildReport, type Report } from '../lib/report.ts';
+import { setTranscriptView, shiftSpans, transcriptParts, useTranscriptView, type TranscriptView } from '../lib/transcriptView.ts';
 import { bodyHash, toExtraction } from '../lib/review.ts';
 import { useRememberedOpen } from '../lib/panels.ts';
 import { navigate, useRoute } from '../lib/router.ts';
@@ -217,6 +218,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   const [panel, setPanel] = useState<boolean | null>(null);
   const [jump, setJump] = useState<SelectSpan | null>(null);
   const [report, setReport] = useState<{ noteId: string; createdAt: string; report: Report } | null>(null);
+  const transcriptView = useTranscriptView();
   const [addingFolder, setAddingFolder] = useState(false);
   const folderReturn = useRef<HTMLElement | null>(null);
   const sidePanel = useRef<HTMLElement>(null);
@@ -417,7 +419,7 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   async function openReport(target: Note) {
     try {
       const r = result && !stale ? result : await readMeeting(target, members);
-      setReport({ noteId: target.id, createdAt: target.createdAt, report: buildReport(target, r, tasks) });
+      setReport({ noteId: target.id, createdAt: target.createdAt, report: buildReport(target, r, tasks, transcriptView) });
     } catch {
       toast({ text: 'Could not build the report. Try again.', tone: 'error' });
     }
@@ -589,6 +591,13 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
   } else {
     const count = result?.actions.length;
     const side: SideTab = tab === 'note' ? 'review' : tab;
+    // A recording in another language can be read as it was spoken, in English, or both. A jump to a
+    // sentence in the hidden part shows the part that holds it.
+    const parts = transcriptParts(note.body);
+    const inside = (r: { start: number; end: number }) => !jump || (jump.start >= r.start && jump.end <= r.end);
+    let shownAs: TranscriptView = parts ? transcriptView : 'both';
+    if (parts && shownAs !== 'both' && !inside(parts[shownAs])) shownAs = inside(parts.english) ? 'english' : inside(parts.spoken) ? 'spoken' : 'both';
+    const shown = parts && shownAs !== 'both' ? parts[shownAs] : null;
     main = (
       <>
         {/* Header: toolbar, then title and folders in the reading column, then the tabs below 1024px */}
@@ -684,14 +693,34 @@ export function NotesView({ onOpenBoard }: { onOpenBoard: () => void }) {
 
         {/* Editor */}
         <section aria-label="Note" className={cn('flex min-h-0 min-w-0 flex-col md:col-start-2 md:row-start-2 lg:col-start-1', tab !== 'note' && 'max-lg:hidden')}>
+          {parts && (
+            <div className="reading-gutter shrink-0 pt-2">
+              <Segmented<TranscriptView>
+                label="Transcript language"
+                layoutId="transcript-language"
+                value={shownAs}
+                onChange={(v) => {
+                  setJump(null);
+                  setTranscriptView(v);
+                }}
+                options={[
+                  { value: 'both', label: 'Both' },
+                  { value: 'spoken', label: parts.language },
+                  { value: 'english', label: 'English' },
+                ]}
+                className="w-full sm:w-72"
+              />
+            </div>
+          )}
           <HighlightEditor
-            label="Note body"
-            value={note.body}
-            onChange={(body) => updateNote(note.id, { body })}
-            result={result}
+            key={shownAs}
+            label={shown ? `Note body, ${shownAs === 'english' ? 'English' : parts!.language}` : 'Note body'}
+            value={shown ? note.body.slice(shown.start, shown.end) : note.body}
+            onChange={(text) => updateNote(note.id, { body: shown ? note.body.slice(0, shown.start) + text + note.body.slice(shown.end) : text })}
+            result={shown && result ? { actions: shiftSpans(result.actions, shown), decisions: shiftSpans(result.decisions, shown) } : result}
             stale={stale}
             animateMarks={mine && ex.animate}
-            selectSpan={jump}
+            selectSpan={jump && shown ? { ...jump, start: jump.start - shown.start, end: jump.end - shown.start } : jump}
             placeholder="Paste a transcript or start typing. Lines like “Priya will send the deck by Friday” become tasks."
             onSubmit={() => void runExtract()}
             className="min-h-0 flex-1"

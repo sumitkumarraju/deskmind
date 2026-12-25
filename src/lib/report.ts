@@ -1,6 +1,7 @@
 // Meeting report: everything a printed copy of one meeting holds. Pure, so node tests can run it.
 import type { MeetingResult, Priority } from '../engine/types.ts';
 import { TRANSLATION_HEADING } from '../speech/languages.ts';
+import type { TranscriptView } from './transcriptView.ts';
 import { noteSentences } from './ask.ts';
 import { CALENDAR_TAG, noteAttendees } from './calendarNotes.ts';
 import { stripBlockerClause } from './dependencies.ts';
@@ -59,7 +60,9 @@ function reportTasks(note: Note, result: MeetingResult, tasks: readonly Task[]):
   ];
 }
 
-function transcriptParts(body: string, result: MeetingResult, speakers: ReadonlySet<string>): TranscriptPart[] {
+const ENGLISH = 'English translation';
+
+function printedParts(body: string, result: MeetingResult, speakers: ReadonlySet<string>): TranscriptPart[] {
   const written = result.format === 'plain' || result.format === 'name-colon';
   // Caption files are read through the parser, which drops cue numbers and markup. One too long for
   // the parser is printed as it is, so the report never loses the end of a meeting.
@@ -74,7 +77,7 @@ function transcriptParts(body: string, result: MeetingResult, speakers: Readonly
     const line = raw.trim();
     if (!line) continue;
     if (line === TRANSLATION_HEADING || PART_HEADING.test(line)) {
-      parts.push({ heading: line === TRANSLATION_HEADING ? 'English translation' : line.slice('Transcript ('.length, -1), lines: [] });
+      parts.push({ heading: line === TRANSLATION_HEADING ? ENGLISH : line.slice('Transcript ('.length, -1), lines: [] });
       continue;
     }
     const m = NAMED_LINE.exec(line);
@@ -84,11 +87,14 @@ function transcriptParts(body: string, result: MeetingResult, speakers: Readonly
   return parts.filter((p) => p.lines.length > 0);
 }
 
-export function buildReport(note: Note, result: MeetingResult, tasks: readonly Task[]): Report {
+export function buildReport(note: Note, result: MeetingResult, tasks: readonly Task[], view: TranscriptView = 'both'): Report {
   const speakers = new Set(result.turns.flatMap((t) => (t.speaker ? [t.speaker] : [])));
   const attendees = note.tags.includes(CALENDAR_TAG) ? noteAttendees(note.body) : [];
   const speakerAt = new Map(result.sentences.map((s) => [s.start, s.speaker]));
-  const transcript = transcriptParts(note.body, result, speakers);
+  const all = printedParts(note.body, result, speakers);
+  // Only the language the person reads, when the note holds what was said and its English.
+  const both = view !== 'both' && all.some((p) => p.heading === ENGLISH) && all.some((p) => p.heading !== null && p.heading !== ENGLISH);
+  const transcript = both ? all.filter((p) => p.heading !== null && (p.heading === ENGLISH) === (view === 'english')) : all;
   return {
     title: note.title.trim() || 'Untitled meeting',
     date: reportDate(new Date(note.createdAt), true),

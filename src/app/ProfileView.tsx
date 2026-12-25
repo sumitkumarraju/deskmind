@@ -11,6 +11,7 @@ import { cn } from '../lib/cn.ts';
 import { formatDue, formatListDate, isOverdue, plural } from '../lib/format.ts';
 import { KIND_LABEL, buildHistory, byMonth, inFilter, kindSummary, searchHistory, transcriptFileName, transcriptText, type HistoryFilter, type HistoryItem, type HistoryKind } from '../lib/history.ts';
 import { buildReport, type Report } from '../lib/report.ts';
+import { getTranscriptView } from '../lib/transcriptView.ts';
 import { navigate } from '../lib/router.ts';
 import { formatRoute } from '../lib/routes.ts';
 import { getSession } from '../lib/session.ts';
@@ -54,7 +55,7 @@ function follow(e: MouseEvent<HTMLAnchorElement>, href: string) {
 }
 
 function downloadTranscript(note: Note) {
-  const url = URL.createObjectURL(new Blob([transcriptText(note)], { type: 'text/plain;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([transcriptText(note, getTranscriptView())], { type: 'text/plain;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = transcriptFileName(note);
@@ -208,7 +209,7 @@ export default function ProfileView({ onTeam }: { onTeam(): void }) {
   async function openReport(note: Note) {
     setBusy(note.id);
     try {
-      setReport({ createdAt: note.createdAt, report: buildReport(note, await readMeeting(note, members), tasks) });
+      setReport({ createdAt: note.createdAt, report: buildReport(note, await readMeeting(note, members), tasks, getTranscriptView()) });
     } catch {
       toast({ text: 'Could not build the report. Try again.', tone: 'error' });
     } finally {

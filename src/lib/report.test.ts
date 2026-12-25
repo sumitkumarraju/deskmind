@@ -45,3 +45,11 @@ test('written notes keep every line and are not called a transcript', () => {
 test('file name is safe on every system', () => {
   assert.equal(reportFileName({ title: 'Q1/Q2: plan?' }, '2026-12-23T12:00:00.000Z'), 'Q1 Q2 plan report 23 Dec 2026');
 });
+
+test('the report prints only the chosen transcript language, with the same tasks', () => {
+  const body = 'English translation (on-device)\nMarta will send the proposal on Monday.\n\nTranscript (Spanish)\nMarta va a enviar la propuesta el lunes.';
+  const lines = (view: 'both' | 'spoken' | 'english') => buildReport(noteOf(body), read(body), [], view).transcript.flatMap((p) => p.lines.map((l) => l.text));
+  assert.deepEqual(lines('spoken'), ['Marta va a enviar la propuesta el lunes.']);
+  assert.deepEqual(lines('english'), ['Marta will send the proposal on Monday.']);
+  assert.equal(lines('both').length, 2);
+});

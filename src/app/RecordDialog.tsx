@@ -52,6 +52,7 @@ import { createSession, type Models, type Session } from '../speech/session.ts';
 import { GapCoach } from './GapCoach.tsx';
 import { LiveCapture } from './LiveCapture.tsx';
 import { useCallLink } from './useCallLink.ts';
+import { setTranscriptView, useTranscriptView, type TranscriptView } from '../lib/transcriptView.ts';
 import { initialRecordState, needsDiscardConfirm, recordReducer, stepsFor, type RecordErrorKind } from './recordMachine.ts';
 
 const TITLE_ID = 'record-title';
@@ -243,6 +244,7 @@ export default function RecordDialog({ onClose, callCode = null, meeting = null 
   /** Language of the current recording: picked, or detected by the first live slice / the final pass. */
   const [heard, setHeard] = useState<{ language: string; detected: boolean } | null>(null);
   const [hindi, setHindi] = useState(readSpeaksHindi);
+  const transcriptView = useTranscriptView();
   const hindiRef = useRef(hindi);
   const choiceRef = useRef<LanguageChoice>('auto');
   const defaultsRef = useRef<Promise<void> | null>(null);
@@ -895,7 +897,7 @@ export default function RecordDialog({ onClose, callCode = null, meeting = null 
                 ))}
               </select>
               <p id={LANGUAGE_HINT_ID} className="mt-1 text-[12px] leading-4 text-muted">
-                Auto switches by itself when it hears another language, and downloads up to {SMALL_MODEL_MB} MB more the first time. Tasks are written in English; the note keeps what was said.
+                Auto switches by itself when it hears another language, and downloads up to {SMALL_MODEL_MB} MB more the first time. Tasks are written in English.
               </p>
               <label className="mt-3 flex min-h-6 cursor-pointer items-center gap-2 text-[14px] leading-5 text-ink">
                 <input
@@ -918,6 +920,21 @@ export default function RecordDialog({ onClose, callCode = null, meeting = null 
               {hindi && extra.hinglish.phase === 'idle' && cached === false && (
                 <p className="mt-1 text-[12px] leading-4 text-muted">Adds a {HINGLISH_MODEL_MB} MB download the first time.</p>
               )}
+              <div className="mt-4">
+                <p className="mb-1 text-[12px] font-medium leading-4 text-muted">If people speak another language, show the transcript in</p>
+                <Segmented<TranscriptView>
+                  label="Transcript language"
+                  layoutId="record-transcript-language"
+                  value={transcriptView}
+                  onChange={setTranscriptView}
+                  options={[
+                    { value: 'spoken', label: 'Their language' },
+                    { value: 'english', label: 'English' },
+                    { value: 'both', label: 'Both' },
+                  ]}
+                  className="w-full"
+                />
+              </div>
             </div>
           </>
         )}

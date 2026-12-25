@@ -374,5 +374,79 @@
    ]
   ]
  },
- "login": {}
+ "login": {},
+ "esEnglish": {
+  "body": "Marta will send the proposal to the client on Monday. Marco has to reserve the room before Friday. We have decided to launch the new version in January.",
+  "note": [
+   265,
+   185,
+   1051,
+   891
+  ],
+  "task": [
+   [
+    1107,
+    156,
+    1309,
+    174
+   ]
+  ],
+  "options": [
+   [
+    350,
+    151,
+    445,
+    183
+   ],
+   [
+    445,
+    151,
+    539,
+    183
+   ],
+   [
+    539,
+    151,
+    634,
+    183
+   ]
+  ]
+ },
+ "esSpanish": {
+  "body": "Marta va a enviar la propuesta al cliente lunes. Marco tiene que reservar la sala antes del viernes. Hemos decidido lanzar la nueva versión en enero.",
+  "note": [
+   265,
+   185,
+   1051,
+   891
+  ],
+  "task": [
+   [
+    1107,
+    156,
+    1309,
+    174
+   ]
+  ],
+  "options": [
+   [
+    350,
+    151,
+    445,
+    183
+   ],
+   [
+    445,
+    151,
+    539,
+    183
+   ],
+   [
+    539,
+    151,
+    634,
+    183
+   ]
+  ]
+ }
 }

@@ -7,7 +7,7 @@ Deadline: January 15, 2027, 11:59 PM Pacific (January 16, 1:29 PM in India). Cat
 | Live app on AWS Amplify, free tier | https://deskmind.amplify.app (Basic plan, $0) |
 | Built with the Amplify skill of the AWS Agent Toolkit | `docs/proof/agent-toolkit-log.md` |
 | Public repository, OSI license, README | https://github.com/sumitkumarraju/deskmind (MIT) |
-| Video under 3 minutes, competition named aloud, public | `deskmind-launch.mp4`, 77 seconds; last spoken line names it |
+| Video under 3 minutes, competition named aloud, public | `deskmind-launch.mp4`, 91 seconds; last spoken line names it |
 | `#AWSAmplifyCompetition` first in the video description | Text below |
 | Article of 500+ words on AWS Builder Center | `docs/article.md` |
 | One category tag | `#workplace-efficiency` |
@@ -24,12 +24,12 @@ Description:
 >
 > Made for the AWS Amplify Your Ideas Competition.
 >
-> Deskmind listens to your meeting and writes down who is doing what, by when. It understands English, Hindi and a mix of both, and the AI runs in your browser, so the meeting never leaves your device. Teams share one task board, hosted and synced with AWS Amplify.
+> Deskmind listens to your meeting and writes down who is doing what, by when. It understands English, Hindi, a mix of both, and many more languages such as Spanish. Tasks come out in English, and you choose the language of the transcript. The AI runs in your browser, so the meeting never leaves your device. Teams share one task board, hosted and synced with AWS Amplify.
 >
 > Try it: https://deskmind.amplify.app
 > Code: https://github.com/sumitkumarraju/deskmind
 >
-> The narration is a synthetic voice and the music is original.
+> The voices are synthetic and the music is original.
 
 ## 2. Article (AWS Builder Center)
 
@@ -43,7 +43,7 @@ One line: Meetings become tasks while you talk, on your own device.
 
 Description:
 
-> Every meeting ends with the same question: who is doing what? Deskmind has the answer ready. Press record, or start the browser extension on an online call, and tasks appear while people talk, with an owner, a due date and a priority. It keeps track of decisions and shows when one changes, notices promises that slip, and asks the questions people forget.
+> Every meeting ends with the same question: who is doing what? Deskmind has the answer ready. Press record, or start the browser extension on an online call, and tasks appear while people talk, with an owner, a due date and a priority. It keeps track of decisions and shows when one changes, notices promises that slip, and asks the questions people forget. People can speak their own language: tasks come out in English, and the transcript can stay as it was spoken.
 >
 > The AI is our own extraction engine and classifier plus open Whisper models, all running in the browser. No recording or transcript is uploaded and there is no AI bill. AWS Amplify Gen 3 hosts the app and provides sign-in and a Postgres database with row-level security, which holds only what a team shares: tasks and decisions.
 

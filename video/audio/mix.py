@@ -67,13 +67,13 @@ def pen(d):
 def air(d=0.9):
     n = int(d * SR); x = np.arange(n) / n
     return flt(rng.standard_normal(n), [250, 1400], 'band') * np.sin(np.pi * x) ** 2
-for t0 in (word('how', 'record') + .1, word('how', 'talk') + .15, word('stop', 'stop') + .2, word('stop', 'one') + .15, word('plan', 'meeting') + .05, word('plan', 'opens') - .1, word('aws', 'tasks') + .1):
+for t0 in (word('how', 'record') + .1, word('how', 'talk') + .15, word('stop', 'stop') + .2, word('stop', 'one') + .15, word('keep', 'keep') - .15, word('plan', 'meeting') + .05, word('plan', 'opens') - .1, word('aws', 'tasks') + .1):
     add(sfx, t0, click(), 0.5)
 for t0, d in ((word('ask', "who's") + .6, .7), (word('ans', 'written') + .1, .7), (word('live', "who's"), .5), (word('live', 'when') + .1, .6), (word('stop', 'check'), .5), (word('stop', 'check') + .6, .5),
-              (word('board', 'fix'), .6), (word('lang', 'hindi'), .8), (word('lang', 'understands') - .1, .8), (word('gaps', 'who') - .05, .5), (word('drift', 'then') - .55, .7), (word('drift', 'saying') - .35, .7),
+              (word('board', 'fix'), .6), (word('lang', 'hindi'), .8), (word('lang', 'understands') - .1, .8), (word('es', 'propuesta'), .7), (word('keep', 'task') - .1, .7), (word('keep', 'keep') + .3, .7), (word('gaps', 'who') - .05, .5), (word('drift', 'then') - .55, .7), (word('drift', 'saying') - .35, .7),
               (word('plan', 'opens') + .65, .65), (word('priv', 'never') - .1, .9), (word('aws', 'amplify') - .4, .7), (word('end', 'keeps') + .2, .7)):
     add(sfx, t0, pen(d), 0.035)
-for k in ('ask', 'how', 'lang', 'drift', 'plan', 'priv', 'aws', 'end'): add(sfx, C[k]['at'] - 0.65, air(), 0.06)
+for k in ('ask', 'how', 'lang', 'es', 'keep', 'gaps', 'drift', 'plan', 'priv', 'aws', 'end'): add(sfx, C[k]['at'] - 0.65, air(), 0.06)
 
 # Room, narration, ducking
 irn = int(2.2 * SR); ir = rng.standard_normal((irn, 2)) * np.exp(-np.arange(irn) / SR * 2.6)[:, None]

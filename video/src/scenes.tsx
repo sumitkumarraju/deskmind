@@ -7,7 +7,6 @@ import T from './timeline.json';
 import { AppWindow, at, C, end, FPS, INOUT, LogoTile, mix, ramp, SANS, SOFT, Title, useT, word, Words, type Box } from './ui';
 
 const mid = (b: Box): { x: number; y: number } => ({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 });
-const grow = (b: Box, x: number, y = x): Box => [b[0] - x, b[1] - y, b[2] + x, b[3] + y];
 const Center = ({ children }: { children: React.ReactNode }) => <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>{children}</AbsoluteFill>;
 
 function Hello() {
@@ -118,24 +117,75 @@ function Record() {
 
 function Understands() {
   const h = F.questions.hindi[0] as Box, e = F.questions.english[0] as Box;
-  const [q3a, q3b] = F.questions.q3 as Box[];
-  const own = word('gaps', 'who');
   const hin = word('lang', 'hindi'), both = word('lang', 'understands') - 0.1;
   return (
     <AppWindow
       screens={[{ t: 0, src: 'questions' }]}
       cams={[
-        { t: at('lang') - 0.9, x: 640, y: 420, z: 1.2 }, { t: hin, x: 600, y: 330, z: 1.75 }, { t: both + 0.4, x: 610, y: 470, z: 1.75 }, { t: end('lang') + 0.2, x: 640, y: 480, z: 1.7 },
-        { t: at('gaps') + 0.9, x: 1090, y: 560, z: 1.85 }, { t: end('gaps') + 0.8, x: 1110, y: 580, z: 2 },
+        { t: at('lang') - 0.9, x: 640, y: 420, z: 1.2 }, { t: hin, x: 600, y: 330, z: 1.75 }, { t: both + 0.4, x: 610, y: 470, z: 1.75 }, { t: at('more') + 1, x: 640, y: 480, z: 1.6 },
       ]}
       pointer={[
         { t: at('lang'), x: 860, y: 420 }, { t: hin - 0.05, x: h[0], y: h[3] }, { t: hin + 0.8, x: h[2] + 5, y: h[3] }, { t: both, x: e[0], y: e[3] }, { t: both + 0.8, x: e[2] + 5, y: e[3] },
-        { t: own - 0.1, x: q3a[0], y: q3a[3] }, { t: own + 0.5, x: q3a[2] + 4, y: q3a[3] }, { t: own + 1, x: q3b[2] + 8, y: q3b[3] },
       ]}
       marks={[
         { box: h, from: hin, dur: 0.8 }, { box: e, from: both, dur: 0.8 },
-        { box: q3a, from: own - 0.05, dur: 0.5 }, { box: q3b, from: own + 0.45, dur: 0.35 },
       ]}
+    />
+  );
+}
+
+// Someone speaks Spanish: the sentence arrives word by word as it is said.
+function Spanish() {
+  const t = useT();
+  const hint = ramp(t, at('es') - 0.35, 0.8);
+  const line = (words: string, first: string, mark?: [number, number]) => (
+    <Words text={words} from={word('es', first) - 0.15} per={0.17} size={128} mark={mark} markAt={word('es', 'propuesta')} />
+  );
+  return (
+    <Center>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ fontFamily: SANS, fontSize: 40, letterSpacing: '-0.02em', color: C.muted, marginBottom: 34, opacity: hint, transform: `translateY(${(1 - hint) * 24}px)` }}>Someone speaks Spanish</div>
+        {line('“Marta va a enviar', 'marta')}
+        {line('la propuesta al cliente', 'propuesta', [0, 2])}
+        {line('el lunes.”', 'lunes')}
+      </div>
+    </Center>
+  );
+}
+
+// The same sentence in the app: an English task, and the transcript switched back to Spanish.
+function Keep() {
+  const task = F.esEnglish.task[0] as Box;
+  const mark = word('keep', 'task') - 0.1;
+  const pick = word('keep', 'keep') - 0.15;
+  const es = F.esEnglish.options[1] as Box, o = mid(es);
+  const said: Box = [348, 205, 684, 225]; // the first sentence of the transcript
+  return (
+    <AppWindow
+      screens={[{ t: 0, src: 'esEnglish' }, { t: pick + 0.05, src: 'esSpanish' }]}
+      cams={[
+        { t: at('keep') - 0.9, x: 800, y: 380, z: 1.2 }, { t: mark, x: 1090, y: 260, z: 1.95 }, { t: word('keep', 'want') - 0.1, x: 1080, y: 262, z: 1.95 },
+        { t: word('keep', 'spanish') + 0.2, x: 640, y: 265, z: 1.95 }, { t: end('keep') + 0.9, x: 625, y: 262, z: 2.1 },
+      ]}
+      pointer={[
+        { t: at('keep') - 0.1, x: 980, y: 420 }, { t: mark, x: task[0], y: task[3] }, { t: mark + 0.7, x: task[2] + 5, y: task[3] }, { t: word('keep', 'want') + 0.1, x: task[2] - 20, y: 300 },
+        { t: pick, ...o, click: true }, { t: pick + 0.45, x: said[0], y: said[3] }, { t: pick + 1.15, x: said[2] + 5, y: said[3] },
+      ]}
+      hovers={[{ box: es, from: pick - 0.35, until: pick + 0.03, radius: 7 }]}
+      marks={[{ box: task, from: mark, dur: 0.7 }, { box: said, from: pick + 0.45, dur: 0.7 }]}
+    />
+  );
+}
+
+function Gaps() {
+  const [q3a, q3b] = F.questions.q3 as Box[];
+  const own = word('gaps', 'who');
+  return (
+    <AppWindow
+      screens={[{ t: 0, src: 'questions' }]}
+      cams={[{ t: at('gaps') - 0.9, x: 900, y: 470, z: 1.3 }, { t: at('gaps') + 1.1, x: 1090, y: 560, z: 1.85 }, { t: end('gaps') + 0.8, x: 1110, y: 580, z: 2 }]}
+      pointer={[{ t: at('gaps'), x: 900, y: 470 }, { t: own - 0.1, x: q3a[0], y: q3a[3] }, { t: own + 0.5, x: q3a[2] + 4, y: q3a[3] }, { t: own + 1, x: q3b[2] + 8, y: q3b[3] }]}
+      marks={[{ box: q3a, from: own - 0.05, dur: 0.5 }, { box: q3b, from: own + 0.45, dur: 0.35 }]}
     />
   );
 }
@@ -246,6 +296,9 @@ export const SCENES: { id: string; from: number; swing: 'zoom' | 'left' | 'up'; 
   { id: 'ask', from: at('ask') - 0.5, swing: 'zoom', C: Ask },
   { id: 'record', from: at('how') - 0.6, swing: 'up', C: Record },
   { id: 'understands', from: at('lang') - 0.6, swing: 'left', C: Understands },
+  { id: 'spanish', from: at('es') - 0.75, swing: 'zoom', C: Spanish },
+  { id: 'keep', from: at('keep') - 0.6, swing: 'up', C: Keep },
+  { id: 'gaps', from: at('gaps') - 0.6, swing: 'left', C: Gaps },
   { id: 'drift', from: at('drift') - 0.5, swing: 'left', C: Drift },
   { id: 'plan', from: at('plan') - 0.5, swing: 'left', C: Plan },
   { id: 'private', from: at('priv') - 0.6, swing: 'zoom', C: Private },
@@ -262,7 +315,10 @@ export function Titles() {
       <Title text="Who, and by when" from={w('live', "who's") - 0.05} until={at('stop') - 0.3} accent={[0, 3]} />
       <Title text="Check it. Add it. Done." from={w('stop', 'check') - 0.1} until={at('board') - 0.45} accent={[4]} />
       <Title text="Everyone sees what’s next" from={at('board')} until={end('board') + 0.25} />
-      <Title text="English, हिन्दी, or both" from={w('lang', 'english') - 0.1} until={end('lang') + 0.25} />
+      <Title text="English, हिन्दी, or both" from={w('lang', 'english') - 0.1} until={at('more') - 0.3} />
+      <Title text="And many more languages" from={w('more', 'lots') - 0.15} until={at('es') - 0.6} accent={[2]} />
+      <Title text="Tasks in English" from={w('keep', 'task') - 0.1} until={w('keep', 'want') - 0.3} accent={[2]} />
+      <Title text="Transcript in your language" from={w('keep', 'transcript') - 0.1} until={end('keep') + 0.3} accent={[3]} />
       <Title text="The questions people forget" from={w('gaps', 'questions') - 0.2} until={end('gaps') + 0.3} />
       <Title text="Then and now, side by side" from={w('drift', 'shows') - 0.1} until={end('drift') + 0.3} />
       <Title text="Opens by itself, on time" from={w('plan', 'opens') - 0.1} until={end('plan') + 0.3} />

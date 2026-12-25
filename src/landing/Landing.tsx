@@ -7,6 +7,7 @@ import { ExtensionLabel, ExtensionLink } from './ExtensionLink.tsx';
 import { WorkspaceLink } from './WorkspaceLink.tsx';
 import { Intro } from './Intro.tsx';
 import { ScrollWords } from './ScrollWords.tsx';
+import { LanguagesSection } from './LanguagesSection.tsx';
 
 const sections = {
   MacbookScroll: () => import('./MacbookScroll.tsx'),
@@ -214,6 +215,7 @@ export function Landing() {
         <Deferred id="features" minHeight="1200px">
           <Signature />
         </Deferred>
+        <LanguagesSection />
         <Deferred id="extension" className={EXTENSION_HEIGHT}>
           <ExtensionSection className={EXTENSION_HEIGHT} />
         </Deferred>

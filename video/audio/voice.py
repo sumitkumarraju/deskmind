@@ -5,6 +5,7 @@ import json, sys, torch, soundfile as sf
 from chatterbox.tts import ChatterboxTTS
 m = ChatterboxTTS.from_pretrained(device='mps')
 for l in json.load(open('audio/script.json')):
+    if 'voice' in l: continue  # another speaker: audio/vo.py <id>
     torch.manual_seed(l.get('seed', 11))
     w = m.generate(l['text'], audio_prompt_path=sys.argv[1], exaggeration=0.55, cfg_weight=0.4, temperature=0.7)
     sf.write(f"audio/build/vo_{l['id']}.wav", w.squeeze().cpu().numpy(), m.sr)
