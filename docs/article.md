@@ -25,7 +25,7 @@ Our best moment came from a bug that produced no error at all. When we first ran
 
 The lesson was that the engine is a good test of the speech model. A clean-looking transcript is not the same as a complete one, and we only noticed because a missing task is obvious in a way a missing sentence is not.
 
-It happened again while we were filming the demo video. We read five sentences aloud and four came back. The missing one was "We decided to ship the new onboarding in January", and it was missing every time. Two sentences had landed in one piece of sound, and the small English model stopped at the pause between them. Turning timestamps off made it worse. What worked was simple: when a piece has too few words for its length, Deskmind now cuts it at its longest pause and listens to both sides again.
+It happened again while we were filming the demo video. We played five spoken sentences into the app and four came back. The missing one was "We decided to ship the new onboarding in January", and it was missing every time. Two sentences had landed in one piece of sound, and the small English model stopped at the pause between them. Turning timestamps off made it worse. What worked was simple: when a piece has too few words for its length, Deskmind now cuts it at its longest pause and listens to both sides again.
 
 The same habit caught a privacy leak we had not planned for. By default the speech library downloads its 27 MB WebAssembly runtime from a public CDN. No meeting data went with it, but "nothing leaves the device" should mean the network tab is boring, so we now serve that file ourselves.
 
