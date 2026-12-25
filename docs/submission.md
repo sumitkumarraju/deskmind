@@ -39,6 +39,8 @@ Paste `docs/article.md` and add the tag `#workplace-efficiency`.
 
 ## 3. Project entry
 
+Published 2026-12-25: https://builder.aws.com/project/3NyYGHiDR0n1jHsqYyYtRjBuBOy (the article is the project page).
+
 Name: Deskmind
 
 One line: Meetings become tasks while you talk, on your own device.
