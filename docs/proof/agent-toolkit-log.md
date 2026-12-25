@@ -440,3 +440,20 @@ Checks against the deployed backend, with throwaway `check-*@example.com` users 
 - Sign-up asks for email confirmation before the first sign-in.
 - `aws amplifygen3 var set DESKMIND_ORIGIN ... --env preview`, redeployed: the extension download is
   built for the deployed address.
+
+## Production launch (2026-12-25)
+```
+$ aws amplifygen3 var set DESKMIND_ORIGIN https://deskmind.amplify.app --env production
+$ aws amplifygen3 deploy --env production
+✓ Migrations applied in 23s (7 applied)
+✓ Deployment succeeded! (54s)
+✓ Backend READY on branch production: 7 migrations applied; /health answers 200 after 1s
+✓ https://deskmind.amplify.app answers 200 after 3s
+$ aws amplifygen3 db lint --env production
+(0 rows)
+```
+
+Checked on https://deskmind.amplify.app with throwaway `check-*@example.com` users, deleted afterwards:
+sign in, close and reopen, sign out, wrong password refused, sign in again, and a task made in one
+browser arriving in a second one 3 to 4 seconds after signing in there. The first sign-in right after the launch, with
+other checks running at the same time, took longer than 12 seconds; later ones took about 5.
