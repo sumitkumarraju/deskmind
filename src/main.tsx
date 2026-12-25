@@ -40,12 +40,18 @@ function viewOf(pathname: string): View {
   return pathname === '/' || pathname === '/index.html' ? 'landing' : 'missing'
 }
 
-// Token-mode redirect sign-ins (social, emailed links) return to the origin root with the SDK's
-// one-time code (backend-sdk-auth.md); the client created here exchanges it and opens the callback
-// page. Only then is the SDK loaded, so the landing page never downloads it otherwise.
-if (new URLSearchParams(location.search).has('amplifygen3_code')) {
-  void import('./lib/cloud/backend.ts').then((m) => m.getBackend(m.redirectStore())).catch(() => {})
-}
+// On a deployed site, links from the backend (a confirmed email, a social sign-in) return to the origin
+// root with `amplifygen3_…` parameters, with or without a one-time code; the SDK client created here
+// reads them and opens the page the link was for. Only then is the SDK loaded, so the landing page
+// never downloads it otherwise. The first render waits for it, so the home page does not flash up.
+const REDIRECT_WAIT_MS = 4000
+const returning = [...new URLSearchParams(location.search).keys()].some((k) => k.startsWith('amplifygen3_'))
+const redirected = returning
+  ? Promise.race([
+      import('./lib/cloud/backend.ts').then((m) => m.getBackend(m.redirectStore())).catch(() => {}),
+      new Promise((r) => setTimeout(r, REDIRECT_WAIT_MS)),
+    ])
+  : null
 
 // A shared demo link (/app?demo=1) opens signed out as a tab-scoped guest, so judges need no account.
 if (viewOf(location.pathname) === 'app' && new URLSearchParams(location.search).get('demo') === '1' && !isSignedIn()) {
@@ -120,8 +126,13 @@ function Root() {
 
 watchTheme()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>,
-)
+function start() {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  )
+}
+
+if (redirected) void redirected.then(start)
+else start()
